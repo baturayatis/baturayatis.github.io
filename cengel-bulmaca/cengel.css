@@ -188,7 +188,7 @@
     }
 }
 .cengel {background:#fff;color:#111;border-radius:12px;padding:12px 12px 14px;--line:#c9c9c9;--muted:#555}
-.cengel button {color:#111}
+.cengel-tools button,.cengel-keyrow button,.active-clue button,.cengel-board button {color:#111}
 .cengel-tools button,.active-clue button,.more-tools summary {background:#fff;border:1px solid #c9c9c9}
 .cengel-tools button[aria-pressed=true] {background:var(--word)}
 .cengel-meta {background:#111;color:#fff;border-color:#111}
@@ -197,7 +197,7 @@
 .cengel-cell.wall-right {border-right-width:1px}
 .cengel-cell.wall-bottom {border-bottom-width:1px}
 .clue-button {
-    font-size:calc(var(--cell) * .17);font-weight:500;line-height:1.1;
+    font-size:calc(var(--cell) * .2);font-weight:500;line-height:1.08;
     letter-spacing:-.01em;color:#111;
 }
 .clue-button + .clue-button {border-top:1px solid #9a9a9a}
