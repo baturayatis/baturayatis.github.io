@@ -1,5 +1,5 @@
 import {initUI,make,button,clamp,finish,record,pointerSurface} from './common.mjs?v=touch3';
-import {BowlingRenderer} from './bowling3d-render.mjs?v=1';
+import {BowlingRenderer,BowlingSoftwareRenderer} from './bowling3d-render.mjs?v=2';
 import {bowlingScore,bowlingProgress,bowlingRack,bowlingPhysics,strokeStart,strokeMove,bowlStroke,BOWL} from './bowling3d-physics.mjs?v=1';
 const W=530,H=650,TARGET=100;
 export function frameCards(rolls){let i=0;return Array.from({length:10},(_,f)=>{const a=rolls[i];if(a===undefined)return '';if(f===9){const r=rolls.slice(i,i+3);return r.map((v,j)=>v===10?'X':j>0&&r[j-1]!==10&&r[j-1]+v===10&&!(j===2&&r[0]!==10)?'/':v===0?'–':String(v)).join(' ')}if(a===10){i++;return 'X'}const b=rolls[i+1];i+=2;return (a===0?'–':a)+' '+(b===undefined?'':a+b===10?'/':b===0?'–':b)})}
@@ -11,14 +11,15 @@ export function advanceRoll(ball,pins,dt,roll){const was=pins.filter(p=>p.alive)
 export function launchBall(ball,power,aim,spin=0){const speed=245+power*3.25;Object.assign(ball,{vx:aim*speed*.23,vy:speed,spin,gutter:false,past:false})}
 function slider(labelText,min,max,value,callback){const root=make('label','b3-slider'),name=make('span','',labelText),valueEl=make('output','',String(value)),input=make('input');input.type='range';input.min=min;input.max=max;input.value=value;input.setAttribute('aria-label',labelText);root.append(name,valueEl,input);input.oninput=()=>{valueEl.textContent=input.value;callback(+input.value)};return {root,input,valueEl}}
 function game(){
- const ui=initUI('bowling'),canvas=make('canvas','b3-canvas'),shell=make('div','b3-shell'),hud=make('div','b3-hud'),badge=make('div','b3-badge','3D BOWLING'),pinsHud=make('div','b3-pins'),result=make('div','b3-result'),hint=make('div','b3-hint'),powerHud=make('div','b3-power'),powerBar=make('div','b3-power-bar'),powerValue=make('strong','','65%');
+ const ui=initUI('bowling');let canvas=make('canvas','b3-canvas');const shell=make('div','b3-shell'),hud=make('div','b3-hud'),badge=make('div','b3-badge','3D BOWLING'),pinsHud=make('div','b3-pins'),result=make('div','b3-result'),hint=make('div','b3-hint'),powerHud=make('div','b3-power'),powerBar=make('div','b3-power-bar'),powerValue=make('strong','','65%');
  canvas.setAttribute('aria-label','3 boyutlu bowling kulvarı. Topu tut, geri çek, ileri it ve bırak.');canvas.tabIndex=0;
  hud.append(badge,pinsHud);powerHud.append(make('span','','Güç'),powerBar,powerValue);shell.append(canvas,hud,result,hint,powerHud);ui.stage.replaceChildren(shell);ui.stage.classList.add('b3-stage');
  let renderer;try{renderer=new BowlingRenderer(canvas)}catch(error){
-  // Load original self-contained 2D bowling if WebGL is unavailable.
-  ui.info('Bu cihazda 3D görüntüleme açılamadı. 2D bowling açılıyor…');ui.stage.classList.remove('b3-stage');ui.stage.parentElement.querySelector('.ng-full-exit')?.remove();document.body.dataset.game='bowling';import('./sports.mjs?v=play4').catch(()=>ui.info('Oyun açılamadı. Lütfen sayfayı yenile.'));return
+  // Preserve the exact 3D scene with a software renderer when the browser has no GPU context.
+  const fallback=make('canvas','b3-canvas');fallback.setAttribute('aria-label',canvas.getAttribute('aria-label'));fallback.tabIndex=0;canvas.replaceWith(fallback);canvas=fallback;
+  try{renderer=new BowlingSoftwareRenderer(canvas)}catch{ui.info('3D görüntüleme açılamadı. Lütfen sayfayı yenile.');return}
  }
- let ball,pins,rolls,aim,power,spin,rolling,ended,gesture,roll,follow=true,lastTime=0,frameId=0,lastResult='',resultUntil=0,lastHits=0,renderKey='',aimControl,powerControl,throwControl,cameraControl;
+ let lastDraw=0;let ball,pins,rolls,aim,power,spin,rolling,ended,gesture,roll,follow=true,lastTime=0,frameId=0,lastResult='',resultUntil=0,lastHits=0,renderKey='',aimControl,powerControl,throwControl,cameraControl;
  const scoreSheet=make('div','b3-sheet');ui.stats.after(scoreSheet);
  const statusText='Topu tut, geri çek, ileri it ve bırak.';
  const state=()=>({ball,pins,rolling,aim,spin,power,follow});
@@ -33,11 +34,11 @@ function game(){
  function syncControls(){if(!aimControl)return;aimControl.input.value=Math.round(-aim*100);aimControl.valueEl.textContent=aimControl.input.value;powerControl.input.value=Math.round(power);powerControl.valueEl.textContent=powerControl.input.value}
  function frame(t){const dt=lastTime?Math.min(.05,Math.max(0,(t-lastTime)/1000)):0;lastTime=t;
   if(rolling&&!ended){if(advanceRoll(ball,pins,dt,roll)){finishRoll()}else if(roll.hits>lastHits){lastHits=roll.hits;pinHUD();ui.play('hit');if(lastHits===10){lastResult='STRIKE!';resultUntil=performance.now()+2200;result.classList.add('success')}else{lastResult=lastHits+' LABUT';resultUntil=performance.now()+850}}}
-  const r=canvas.getBoundingClientRect(),key=[r.width,r.height,ball.x,ball.y,ball.rotation,aim,spin,power,follow,rolling,pins.length,rolls.length].join('|');if(rolling||key!==renderKey){renderer.render(state(),dt);renderKey=key}powerBar.style.setProperty('--power',Math.round(power)+'%');powerValue.textContent=Math.round(power)+'%';powerHud.hidden=rolling||ended;
+  const r=canvas.getBoundingClientRect(),key=[r.width,r.height,ball.x,ball.y,ball.rotation,aim,spin,power,follow,rolling,pins.length,rolls.length].join('|');if((rolling||key!==renderKey)&&(!(renderer instanceof BowlingSoftwareRenderer)||t-lastDraw>=30||!lastDraw)){renderer.render(state(),lastDraw?Math.min(.1,(t-lastDraw)/1000):dt);renderKey=key;lastDraw=t}powerBar.style.setProperty('--power',Math.round(power)+'%');powerValue.textContent=Math.round(power)+'%';powerHud.hidden=rolling||ended;
   hint.textContent=rolling?'':gesture?.mode==='roll'?(bowlStroke(gesture.stroke).fire?'BIRAK → YUVARLA':gesture.stroke.direction<0?'Şimdi ileri it':'Topu ileri it'):ended?'':'Geri çek → ileri it → bırak';
   result.textContent=performance.now()<resultUntil?lastResult:'';result.classList.toggle('visible',!!result.textContent);frameId=requestAnimationFrame(frame)
  }
- function reset(){cancelAnimationFrame(frameId);ball=newBall();pins=rack();rolls=[];aim=spin=0;power=65;rolling=ended=false;gesture=null;roll=null;lastTime=0;lastResult='';resultUntil=0;renderKey='';renderer.resetCamera();ui.stage.replaceChildren(shell);stats();controls();ui.info(statusText);renderer.render(state());frameId=requestAnimationFrame(frame)}
+ function reset(){cancelAnimationFrame(frameId);ball=newBall();pins=rack();rolls=[];aim=spin=0;power=65;rolling=ended=false;gesture=null;roll=null;lastTime=0;lastDraw=0;lastResult='';resultUntil=0;renderKey='';renderer.resetCamera();ui.stage.replaceChildren(shell);stats();controls();ui.info(statusText);renderer.render(state());frameId=requestAnimationFrame(frame)}
  function throwBall(){if(rolling||ended)return;gesture=null;roll={time:0,before:pins.filter(p=>p.alive).length,hits:0,lastImpact:0,settle:0};lastHits=0;rolling=true;lastResult='';resultUntil=0;result.classList.remove('success');launchBall(ball,power,aim,spin);controls();ui.play('piece');ui.info('Top yuvarlanıyor…')}
  function finishRoll(){const hits=roll.hits,before=bowlingProgress(rolls);rolls.push(hits);const p=bowlingProgress(rolls);rolling=false;const strike=hits===10,spare=!strike&&before.ball>1&&hits===before.remaining;lastResult=strike?'STRIKE!':spare?'SPARE!':hits===0?'ISKA':hits+' LABUT';result.classList.toggle('success',strike||spare);resultUntil=performance.now()+1900;ui.play(strike||spare?'win':hits?'hit':'miss');
   if(p.done){ended=true;stats();controls();const score=bowlingScore(rolls);record('bowling',score);finish(ui,score>=TARGET?'win':'loss',score+' puan · Hedef '+TARGET,reset);return}

@@ -108,3 +108,41 @@ export class BowlingRenderer{
  if(!ball.past){const a=ball.rotation||0,axis=[1,0,-(ball.vx||0)/Math.max(1,Math.abs(ball.vy||0))];this.drawMesh('sphere',model(ball.x,ball.gutter?5:14,ball.y,14,14,14,axis,a+.32),[.12,.42,.9],2)}
  }
 }
+
+// CPU 3D fallback for browsers that disable WebGL. Uses the same world
+// meshes, camera, perspective and game physics rather than a different game.
+function polygons(g,kind){const faces=[];if(kind==='disc'){faces.push(Array.from({length:g.p.length/3-2},(_,i)=>i+1));return faces}
+ for(let i=0;i<g.idx.length;i+=6){const a=g.idx.slice(i,i+6);faces.push(kind==='box'?[a[0],a[1],a[2],a[5]]:[a[0],a[1],a[5],a[2]])}return faces}
+function clipped(vertices){let out=[];for(let i=0;i<vertices.length;i++){const a=vertices[i],b=vertices[(i+1)%vertices.length],ia=a[3]>=2,ib=b[3]>=2;if(ia)out.push(a);if(ia!==ib){const t=(2-a[3])/(b[3]-a[3]);out.push(a.map((v,j)=>lerp(v,b[j],t)))}}return out}
+const rgb=(c,a=1)=>'rgba('+c.map(v=>Math.round(clamp(v,0,1)*255)).join(',')+','+a+')';
+const normalToWorld=(m,n)=>unit([m[0]*n[0]+m[4]*n[1]+m[8]*n[2],m[1]*n[0]+m[5]*n[1]+m[9]*n[2],m[2]*n[0]+m[6]*n[1]+m[10]*n[2]]);
+const LIGHT=unit([-.38,.85,-.32]),LIGHT2=unit([.5,.62,.6]);
+export class BowlingSoftwareRenderer{
+ constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});if(!this.ctx)throw Error('Canvas 3D kullanılamıyor');this.camera=[0,143,-151];this.target=[0,8,202];this.vp=null;this.static=[];BowlingRenderer.prototype.build.call(this);
+ const pin=lathe([[0,0],[0,6.5],[2,8.5],[8,10.3],[13,10.4],[23,7.5],[28,5.4],[30.7,4.55],[33.3,4.4],[35.5,4.6],[38.1,5.1],[43,6.9],[46,6.4],[49,4.9],[51,0]],16);
+ const ball=lathe(Array.from({length:21},(_,i)=>{const a=Math.PI*i/20;return[-Math.cos(a),Math.sin(a)]}),28);
+ this.meshes={};for(const [kind,g] of Object.entries({box:box(),sphere:ball,disc:disc(28),pin})){this.meshes[kind]={...g,faces:polygons(g,kind)}}
+ this.commands=[];this.gl={COLOR_BUFFER_BIT:1,DEPTH_BUFFER_BIT:2,BLEND:3,clear(){},useProgram(){},uniformMatrix4fv(){},uniform3fv(){},enable(){},disable(){},depthMask(){}};this.loc={};this.program={};
+ }
+ block(...args){BowlingRenderer.prototype.block.apply(this,args)}
+ resetCamera(){BowlingRenderer.prototype.resetCamera.call(this)}
+ project(...args){return BowlingRenderer.prototype.project.apply(this,args)}
+ resize(){const r=this.canvas.getBoundingClientRect(),dpr=Math.min(1.15,window.devicePixelRatio||1);const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}return w/h}
+ drawMesh(...c){this.commands.push(c)}
+ facePath(vertices){const ctx=this.ctx,w=this.canvas.width,h=this.canvas.height,poly=clipped(vertices);if(poly.length<3)return false;ctx.beginPath();for(let i=0;i<poly.length;i++){const q=poly[i],x=(q[0]/q[3]+1)*w/2,y=(1-q[1]/q[3])*h/2;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)}ctx.closePath();return true}
+ shading(m,p,n,c,mat,alpha){if(mat===4)return rgb(c,alpha);if(mat===5)return rgb([.018,.027,.04],alpha*.52);const local=p,normal=normalToWorld(m,n),W=transform(m,p),V=unit(sub(this.camera,W.slice(0,3)));let color=c.slice(),spec=.22,rough=24;
+ if(mat===1){if((local[1]>=30.7&&local[1]<=33.3)||(local[1]>=35.5&&local[1]<=38.1))color=[.72,.035,.055];spec=.44;rough=38}
+ if(mat===2){const q=unit(local),swirl=Math.sin(q[0]*5+q[2]*3+Math.sin(q[1]*5+q[2]*3)*1.7),k=(.5+.5*swirl)*.83;color=[lerp(.025,.035,k),lerp(.12,.50,k),lerp(.25,.72,k)];const hole=Math.max(...[[-.23,.31,-.93],[.23,.31,-.93],[0,-.14,-.99]].map(h=>dot(q,unit(h))));if(hole>.979)color=[.005,.009,.017];spec=hole>.979?0:.72;rough=58}
+ const diffuse=.62+.49*Math.max(0,dot(normal,LIGHT))+.23*Math.max(0,dot(normal,LIGHT2)),shine=Math.pow(Math.max(0,dot(normal,unit(LIGHT.map((v,i)=>v+V[i])))),rough)*spec;
+ return rgb(color.map((v,i)=>v*diffuse+shine*[1,.89,.71][i]),alpha)
+ }
+ facesFor(command,shadows=false){const [kind,m,color,mat,alpha=1]=command,g=this.meshes[kind],v=[],world=[],out=[];for(let i=0;i<g.p.length;i+=3){const q=transform(m,g.p.slice(i,i+3));world.push(q);v.push(transform(this.vp,q))}
+ for(const f of g.faces){const loc=[0,0,0],norm=[0,0,0];let depth=0;for(const i of f){for(let k=0;k<3;k++){loc[k]+=g.p[i*3+k]/f.length;norm[k]+=g.norm[i*3+k]/f.length}depth+=v[i][3]/f.length}const W=transform(m,loc),N=normalToWorld(m,norm);if(kind!=='disc'&&dot(N,sub(this.camera,W.slice(0,3)))<0)continue;
+ if(f.every(i=>v[i][3]<2))continue;out.push({depth,points:f.map(i=>v[i]),color:this.shading(m,loc,norm,color,mat,alpha),stroke:kind==='pin'||kind==='sphere'})}return out}
+ drawFaces(faces){const c=this.ctx;faces.sort((a,b)=>b.depth-a.depth);for(const f of faces){if(!this.facePath(f.points))continue;c.fillStyle=f.color;c.fill();if(f.stroke){c.strokeStyle=f.color;c.lineWidth=.65;c.stroke()}}}
+ wood(){const c=this.ctx;const line=(x1,z1,x2,z2,color,width)=>{const a=transform(this.vp,[x1,.26,z1]),b=transform(this.vp,[x2,.26,z2]);if(a[3]<2&&b[3]<2)return;let p=a,q=b;if(a[3]<2||b[3]<2){const t=(2-a[3])/(b[3]-a[3]),k=a.map((v,i)=>lerp(v,b[i],t));if(a[3]<2)p=k;else q=k}const w=this.canvas.width,h=this.canvas.height;c.beginPath();c.moveTo((p[0]/p[3]+1)*w/2,(1-p[1]/p[3])*h/2);c.lineTo((q[0]/q[3]+1)*w/2,(1-q[1]/q[3])*h/2);c.strokeStyle=color;c.lineWidth=width;c.stroke()};
+ for(let i=-11;i<=11;i++){const x=i*10.4;line(x,-60,x,720,'rgba(86,47,19,.25)',.75);line(x+2,-60,x+2,720,'rgba(255,224,172,.16)',.75);for(let z=-40+(i*37%80);z<730;z+=82)line(x,z,x+10.4,z,'rgba(91,51,18,.22)',.65)}
+ }
+ render(state,dt=0){this.commands=[];BowlingRenderer.prototype.render.call(this,state,dt);const c=this.ctx,w=this.canvas.width,h=this.canvas.height;c.fillStyle='#0b1422';c.fillRect(0,0,w,h);const main=this.commands.slice(0,this.static.length),dynamic=this.commands.slice(this.static.length);this.drawFaces(main.flatMap(a=>this.facesFor(a)));this.wood();
+ const shadows=dynamic.filter(a=>a[3]===5),guide=dynamic.filter(a=>a[3]===4),models=dynamic.filter(a=>a[3]===1||a[3]===2);for(const a of shadows){for(let i=0;i<3;i++){const m=new Float32Array(a[1]),k=1-i*.25;m[0]*=k;m[2]*=k;m[8]*=k;m[10]*=k;this.drawFaces(this.facesFor([a[0],m,a[2],a[3],a[4]*.46]))}}this.drawFaces(guide.flatMap(a=>this.facesFor(a)));this.drawFaces(models.flatMap(a=>this.facesFor(a)));}
+}
