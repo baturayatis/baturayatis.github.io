@@ -1,4 +1,5 @@
 import { trackGame } from '/assets/portal-analytics.mjs';
+import { localApi } from './yerel-api.mjs';
 import { alphabet, maxGuesses, normalize, dayKey, feedback, streak } from './client.mjs';
 
 const byId = id => document.getElementById(id);
@@ -43,13 +44,9 @@ async function request(action = 'state') {
     busy = true;
     const game = current();
     try {
-        const response = await fetch('./oyun-api.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action, mode, game: game?.id, count: game?.guesses.length,
-                ...(action === 'guess' ? { word: draft.toLocaleLowerCase('tr-TR') } : {}) })
-        });
-        const data = await response.json();
+        const response = await localApi({ action, mode, game: game?.id, count: game?.guesses.length,
+            ...(action === 'guess' ? { word: draft.toLocaleLowerCase('tr-TR') } : {}) });
+        const data = response.data;
         if (data.game) {
             today = data.today;
             nextDay = data.nextDay;

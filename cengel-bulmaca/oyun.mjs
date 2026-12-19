@@ -1,4 +1,5 @@
 import { trackGame } from '/assets/portal-analytics.mjs';
+import { localApi } from './yerel-api.mjs';
 import { directions, gridFor, normalLetter } from './model.mjs';
 
 const byId = id => document.getElementById(id);
@@ -57,10 +58,8 @@ function notice(text = '') {
 }
 
 async function request(data) {
-    const response = await fetch('./oyun-api.php', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-    });
-    const result = await response.json();
+    const response = await localApi(JSON.parse(JSON.stringify(data)));
+    const result = response.data;
     if (!response.ok && response.status !== 409) throw new Error(result.error || 'Oyun açılamadı.');
     return result;
 }
@@ -144,10 +143,8 @@ function save() {
 
 window.addEventListener('pagehide', () => {
     if (!pending || !server || requestBusy) return;
-    fetch('./oyun-api.php', { method: 'POST', keepalive: true,
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save',
-            id: server.id, token: server.token, revision: server.run.revision, letters: progress.letters })
-    }).catch(() => {});
+    localApi({ action: 'save', id: server.id, token: server.token, revision: server.run.revision,
+        letters: { ...progress.letters } }).catch(() => {});
 });
 
 function wordName(entry) {
