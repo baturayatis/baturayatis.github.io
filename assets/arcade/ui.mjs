@@ -26,7 +26,7 @@ export function initUI(id){
 }
 export function canvasFor(ui,w,h){
  const c=make('canvas','ng-canvas');c.width=w;c.height=h;c.setAttribute('aria-label','Oyun alanı');
- c.tabIndex=0;ui.stage.replaceChildren(c);return {
+ c.tabIndex=0;ui.stage.classList.add('ng-has-canvas');ui.stage.replaceChildren(c);return {
   c,ctx:c.getContext('2d'),point:e=>{return mapCanvasPoint(c.getBoundingClientRect(),c.width,c.height,e.clientX,e.clientY)}
  };
 }

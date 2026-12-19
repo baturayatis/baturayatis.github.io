@@ -46,3 +46,9 @@
 .ng-machine.ng-expanded .ng-status,.ng-machine:fullscreen .ng-status{min-height:0;margin:.3rem 0 0}
 .ng-machine.ng-expanded .ng-controls,.ng-machine:fullscreen .ng-controls{flex:none;margin-top:.3rem}
 @media(orientation:landscape) and (max-height:520px){.ng-machine.ng-expanded .ng-stat,.ng-machine:fullscreen .ng-stat{padding:.15rem}.ng-machine.ng-expanded .ng-status,.ng-machine:fullscreen .ng-status{font-size:.72rem}.ng-machine.ng-expanded .ng-controls button,.ng-machine:fullscreen .ng-controls button{min-height:30px;padding:.2rem .5rem}}
+
+/* In expanded mode the canvas is placed in the already-sized flex stage.
+   Absolute positioning prevents its intrinsic dimensions expanding the grid row. */
+.ng-machine.ng-expanded .ng-stage.ng-has-canvas,.ng-machine:fullscreen .ng-stage.ng-has-canvas{position:relative;flex:1 1 0;min-height:0;min-width:0;overflow:hidden}
+.ng-machine.ng-expanded .ng-stage.ng-has-canvas .ng-canvas,.ng-machine:fullscreen .ng-stage.ng-has-canvas .ng-canvas{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain}
+.ng-machine.ng-expanded .ng-stage:not(.ng-has-canvas),.ng-machine:fullscreen .ng-stage:not(.ng-has-canvas){flex:0 1 auto;overflow:auto}

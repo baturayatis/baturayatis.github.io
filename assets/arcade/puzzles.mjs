@@ -1,4 +1,4 @@
-import {initUI,make,button,boardInput,shuffle,delay,pointerSurface} from './ui.mjs?v=touch2';
+import {initUI,make,button,boardInput,shuffle,delay,pointerSurface} from './ui.mjs?v=touch3';
 const levels={easy:{w:8,h:8,n:10},normal:{w:12,h:12,n:24},hard:{w:15,h:15,n:45}};
 export function neighbors(i,w,h){const r=Math.floor(i/w),c=i%w,out=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if((a||b)&&r+a>=0&&r+a<h&&c+b>=0&&c+b<w)out.push((r+a)*w+c+b);return out}
 export function mineCreate(w,h,n){return {w,h,n,cells:Array.from({length:w*h},()=>({mine:false,clue:0,revealed:false,flag:false})),started:false,ended:false,won:false,revealed:0,flags:0}}

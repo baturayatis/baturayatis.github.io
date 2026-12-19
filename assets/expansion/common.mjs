@@ -1,4 +1,4 @@
-export {initUI,make,button,shuffle,clamp,delay,canvasFor,pointerSurface} from '../arcade/ui.mjs?v=touch2';
+export {initUI,make,button,shuffle,clamp,delay,canvasFor,pointerSurface} from '../arcade/ui.mjs?v=touch3';
 export const rand=(n,rng=Math.random)=>Math.floor(rng()*n);
 export const pick=(a,rng=Math.random)=>a[rand(a.length,rng)];
 export function label(el,text){el.setAttribute('aria-label',text);return el}

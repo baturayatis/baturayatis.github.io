@@ -1,4 +1,4 @@
-import {initUI,canvasFor,button,make,clamp,shuffle,pointerSurface} from './ui.mjs?v=touch2';
+import {initUI,canvasFor,button,make,clamp,shuffle,pointerSurface} from './ui.mjs?v=touch3';
 const PI=Math.PI,TAU=2*PI;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mag=v=>Math.hypot(v.vx||0,v.vy||0);
@@ -47,7 +47,7 @@ export function poolOutcome(track,groups,turn,balls){
  return {winner:null,foul,groups:nextGroups,turn:keep?turn:1-turn,keep};
 }
 function pool(){
- const ui=initUI('bilardo'),{c,ctx,point:surfacePoint}=canvasFor(ui,POOL.w,POOL.h);const mq=window.matchMedia?.('(max-width: 760px) and (orientation: portrait)');let rotated=!!mq?.matches,manualRotate=false;const point=e=>{const p=surfacePoint(e);return rotated?{x:p.y,y:POOL.h-p.x}:p};function rotate(value){rotated=value;c.width=rotated?POOL.h:POOL.w;c.height=rotated?POOL.w:POOL.h;drag=null;}mq?.addEventListener?.('change',e=>{if(!manualRotate)rotate(e.matches)});let balls,turn,groups,track,moving,ballInHand,over,serial=0,aim={x:600,y:240},aimLocked=false,power=62,drag=null,botWait=0,lastSound=0,stopped=0,shootButton,slider;
+ const ui=initUI('bilardo'),{c,ctx,point:surfacePoint}=canvasFor(ui,POOL.w,POOL.h);const mq=window.matchMedia?.('(max-width: 760px) and (orientation: portrait)');let rotated=!!mq?.matches,manualRotate=false;const point=e=>{const p=surfacePoint(e);return rotated?{x:POOL.w-p.y,y:p.x}:p};function rotate(value){rotated=value;c.width=rotated?POOL.h:POOL.w;c.height=rotated?POOL.w:POOL.h;drag=null;}mq?.addEventListener?.('change',e=>{if(!manualRotate)rotate(e.matches)});let balls,turn,groups,track,moving,ballInHand,over,serial=0,aim={x:600,y:240},aimLocked=false,power=62,drag=null,botWait=0,lastSound=0,stopped=0,shootButton,slider;
  const cue=()=>balls.find(b=>b.n===0),allowed=(b,side)=>b.on&&b.n>0&&(groups[side]?(!balls.some(x=>x.on&&group(x.n)===groups[side])?b.n===8:group(b.n)===groups[side]):b.n!==8);
  function restart(){serial++;balls=poolRack();turn=0;groups=[null,null];track=null;moving=ballInHand=over=false;aim={x:620,y:240};aimLocked=false;power=62;botWait=0;drag=null;stopped=0;ui.stage.replaceChildren(c);controls();renderStats();ui.info('Hedefi seç, gücü ayarla veya beyaz topu geriye sürükleyip bırak.')}
  function controls(){const p=make('label','ng-select','Güç ');slider=make('input');slider.type='range';slider.min='15';slider.max='100';slider.value=power;slider.setAttribute('aria-label','Vuruş gücü');slider.oninput=()=>power=Number(slider.value);p.append(slider);shootButton=button('Vur',()=>shoot(aim,power),'ng-primary');ui.setControls(button('Masayı çevir',()=>{manualRotate=true;rotate(!rotated)}),p,shootButton);updateControls()}
@@ -79,7 +79,7 @@ function pool(){
   else if(turn===1){botWait+=dt;if(botWait>.82){botWait=0;botShot()}}
  }
  function draw(){
-  ctx.setTransform(...(rotated?[0,1,-1,0,POOL.h,0]:[1,0,0,1,0,0]));ctx.clearRect(0,0,POOL.w,POOL.h);const wood=ctx.createLinearGradient(0,0,0,480);wood.addColorStop(0,'#a27543');wood.addColorStop(.5,'#5b321d');wood.addColorStop(1,'#a27041');rounded(ctx,5,5,890,470,28,wood,'#d5aa70');
+  ctx.setTransform(...(rotated?[0,-1,1,0,0,POOL.w]:[1,0,0,1,0,0]));ctx.clearRect(0,0,POOL.w,POOL.h);const wood=ctx.createLinearGradient(0,0,0,480);wood.addColorStop(0,'#a27543');wood.addColorStop(.5,'#5b321d');wood.addColorStop(1,'#a27041');rounded(ctx,5,5,890,470,28,wood,'#d5aa70');
   for(let i=0;i<12;i++)rounded(ctx,12+i*2,12+i*2,876-i*4,456-i*4,22,null,'#2c1b1530');
   const felt=ctx.createRadialGradient(380,110,20,450,235,600);felt.addColorStop(0,'#4d9872');felt.addColorStop(1,'#246044');rounded(ctx,40,40,820,400,15,'#103f35');rounded(ctx,53,54,794,372,4,felt);
   ctx.setLineDash([4,9]);line(ctx,252,55,252,425,'#e5f6d330');ctx.setLineDash([]);circle(ctx,620,240,2,'#d6f4db7a');

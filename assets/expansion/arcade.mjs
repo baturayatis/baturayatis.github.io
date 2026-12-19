@@ -1,4 +1,4 @@
-import {initUI,make,button,shuffle,clamp,rand,pick,label,finish,rr,text,gradient,circle,sphere,line,loop,canvasFor,pointerSurface,keyHandler,swipe,record} from './common.mjs?v=touch2';
+import {initUI,make,button,shuffle,clamp,rand,pick,label,finish,rr,text,gradient,circle,sphere,line,loop,canvasFor,pointerSurface,keyHandler,swipe,record} from './common.mjs?v=touch3';
 const dirs={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
 function arrowControls(fn){return [['←','left'],['↑','up'],['↓','down'],['→','right']].map(([t,d])=>button(t,()=>fn(d),'ex-arrow'))}
 // SAYI BİRLEŞTİRME · distinctive navy and jewel grid.
