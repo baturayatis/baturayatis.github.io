@@ -8,24 +8,26 @@
 <link rel="canonical" href="https://baturayatis.github.io/">
 <link rel="stylesheet" href="/assets/site.css?v=layout1212">
 <script src="/assets/theme.js?v=noads1"></script>
-<link rel="stylesheet" href="/assets/katalog/catalog.css">
+<link rel="stylesheet" href="/assets/katalog/catalog.css?v=catalog-v2">
 <script type="module" src="/assets/portal-analytics.mjs"></script>
-<style>
-.card-category { margin-top:clamp(1.4rem,4vw,2.5rem); }
-.card-category h2 { font-size:clamp(1.25rem,2.9vw,1.85rem); letter-spacing:-.035em; margin:0 0 .2rem; }
-.card-category p { color:var(--muted); margin:0 0 .85rem; font-size:.88rem; }
-</style>
 </head>
 <body>
 <a class="skip" href="#icerik">İçeriğe geç</a>
 <atis-game-header></atis-game-header>
 <main class="wrap catalog-home" id="icerik">
     <header class="catalog-intro">
-        <h1>Oyun ve bulmaca dünyası</h1>
-        <p>Ücretsiz, doğrudan tarayıcında.</p>
+        <div><h1>Oyunlar</h1><p>Ücretsiz, üyeliksiz ve reklamsız.</p></div>
     </header>
-    <section class="catalog-grid" aria-label="Oyun kataloğu">
-        <article class="catalog-item catalog-item--kelime">
+    <div class="catalog-tools">
+        <nav class="catalog-filters" aria-label="Oyun kategorileri">
+            <button type="button" data-filter="all" aria-pressed="true">Tüm oyunlar</button>
+            <button type="button" data-filter="zeka" aria-pressed="false">Zekâ ve Bulmaca</button>
+            <button type="button" data-filter="masa" aria-pressed="false">Kart ve Masa</button>
+        </nav>
+        <span class="catalog-count" id="catalog-count" aria-live="polite">10 oyun</span>
+    </div>
+    <section class="catalog-grid" id="catalog-grid" aria-label="Oyun kataloğu">
+        <article class="catalog-item catalog-item--kelime" data-category="zeka">
             <a class="catalog-link" href="/kelime-tahmin/" aria-labelledby="title-kelime">
                 <div class="catalog-cover" aria-hidden="true">
                     <img class="catalog-art" src="/assets/katalog/kelime.svg" width="480" height="176" alt="" decoding="async">
@@ -37,7 +39,7 @@
                 </div>
             </a>
         </article>
-        <article class="catalog-item catalog-item--sudoku">
+        <article class="catalog-item catalog-item--sudoku" data-category="zeka">
             <a class="catalog-link" href="/sudoku/" aria-labelledby="title-sudoku">
                 <div class="catalog-cover" aria-hidden="true">
                     <img class="catalog-art" src="/assets/katalog/sudoku.svg" width="480" height="176" alt="" decoding="async">
@@ -49,7 +51,7 @@
                 </div>
             </a>
         </article>
-        <article class="catalog-item catalog-item--hafiza">
+        <article class="catalog-item catalog-item--hafiza" data-category="zeka">
             <a class="catalog-link" href="/hafiza-oyunu/" aria-labelledby="title-hafiza">
                 <div class="catalog-cover" aria-hidden="true">
                     <img class="catalog-art" src="/assets/katalog/hafiza.svg" width="480" height="176" alt="" decoding="async">
@@ -61,7 +63,7 @@
                 </div>
             </a>
         </article>
-        <article class="catalog-item catalog-item--solitaire">
+        <article class="catalog-item catalog-item--solitaire" data-category="masa">
             <a class="catalog-link" href="/solitaire/" aria-labelledby="title-solitaire">
                 <div class="catalog-cover" aria-hidden="true">
                     <span class="catalog-deck">
@@ -77,7 +79,7 @@
                 </div>
             </a>
         </article>
-        <article class="catalog-item catalog-item--okey">
+        <article class="catalog-item catalog-item--okey" data-category="masa">
             <a class="catalog-link" href="/okey/" aria-labelledby="title-okey">
                 <div class="catalog-cover" aria-hidden="true"><img class="catalog-art" src="/assets/okey/table.svg" width="480" height="176" alt="" decoding="async"></div>
                 <div class="catalog-copy">
@@ -87,7 +89,7 @@
                 </div>
             </a>
         </article>
-        <article class="catalog-item catalog-item--okey101">
+        <article class="catalog-item catalog-item--okey101" data-category="masa">
             <a class="catalog-link" href="/101-okey/" aria-labelledby="title-okey101">
                 <div class="catalog-cover" aria-hidden="true"><img class="catalog-art" src="/assets/okey/table-101.svg" width="480" height="176" alt="" decoding="async"></div>
                 <div class="catalog-copy">
@@ -97,7 +99,7 @@
                 </div>
             </a>
         </article>
-        <article class="catalog-item catalog-item--tavla">
+        <article class="catalog-item catalog-item--tavla" data-category="masa">
             <a class="catalog-link" href="/tavla/" aria-labelledby="title-tavla">
                 <div class="catalog-cover" aria-hidden="true"><img class="catalog-art" src="/assets/katalog/tavla.svg" width="480" height="176" alt="" decoding="async"></div>
                 <div class="catalog-copy">
@@ -107,10 +109,7 @@
                 </div>
             </a>
         </article>
-    </section>
-    <header class="card-category"><h2>Kart ve Masa Oyunları</h2><p>Ücretsiz eğlence amaçlı oyunlar. Gerçek para veya maddi ödül yok; sanal jetonların parasal değeri yoktur.</p></header>
-    <section class="catalog-grid" aria-label="Kart ve masa oyunları">
-        <article class="catalog-item catalog-item--poker">
+        <article class="catalog-item catalog-item--poker" data-category="masa">
             <a class="catalog-link" href="/poker/" aria-labelledby="title-poker">
                 <div class="catalog-cover" aria-hidden="true"><img class="catalog-art" src="/assets/katalog/poker.svg" width="480" height="176" alt="" decoding="async" loading="lazy"></div>
                 <div class="catalog-copy">
@@ -120,7 +119,7 @@
                 </div>
             </a>
         </article>
-        <article class="catalog-item catalog-item--blackjack">
+        <article class="catalog-item catalog-item--blackjack" data-category="masa">
             <a class="catalog-link" href="/blackjack/" aria-labelledby="title-blackjack">
                 <div class="catalog-cover" aria-hidden="true"><img class="catalog-art" src="/assets/katalog/blackjack.svg" width="480" height="176" alt="" decoding="async" loading="lazy"></div>
                 <div class="catalog-copy">
@@ -130,7 +129,7 @@
                 </div>
             </a>
         </article>
-        <article class="catalog-item catalog-item--rulet">
+        <article class="catalog-item catalog-item--rulet" data-category="masa">
             <a class="catalog-link" href="/rulet/" aria-labelledby="title-rulet">
                 <div class="catalog-cover" aria-hidden="true"><img class="catalog-art" src="/assets/katalog/rulet.svg" width="480" height="176" alt="" decoding="async" loading="lazy"></div>
                 <div class="catalog-copy">
@@ -141,8 +140,29 @@
             </a>
         </article>
     </section>
+    <p class="catalog-note">Oyunlar yalnızca eğlence amaçlıdır. Gerçek para, maddi kazanç veya ödül içermez. Sanal jetonların parasal değeri yoktur.</p>
 </main>
 <footer class="wrap foot"><span>© Atış Ajans</span><a href="/lisanslar/">Lisanslar</a></footer>
+<script>
+(() => {
+  const controls = [...document.querySelectorAll('.catalog-filters [data-filter]')];
+  const cards = [...document.querySelectorAll('#catalog-grid > .catalog-item')];
+  const count = document.getElementById('catalog-count');
+  function filter(category) {
+    let shown = 0;
+    controls.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === category)));
+    cards.forEach(card => {
+      const visible = category === 'all' || category === card.dataset.category;
+      card.hidden = !visible;
+      if (visible) shown++;
+    });
+    count.textContent = shown + ' oyun';
+  }
+  controls.forEach(button => button.addEventListener('click', () => filter(button.dataset.filter)));
+  filter('all');
+})();
+</script>
 </body>
 </html>
+
 
