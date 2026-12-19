@@ -47,15 +47,16 @@ export function poolOutcome(track,groups,turn,balls){
  return {winner:null,foul,groups:nextGroups,turn:keep?turn:1-turn,keep};
 }
 function pool(){
- const ui=initUI('bilardo'),{c,ctx,point}=canvasFor(ui,POOL.w,POOL.h);let balls,turn,groups,track,moving,ballInHand,over,serial=0,aim={x:600,y:240},power=62,drag=null,botWait=0,lastSound=0,stopped=0,shootButton,slider;
+ const ui=initUI('bilardo'),{c,ctx,point}=canvasFor(ui,POOL.w,POOL.h);let balls,turn,groups,track,moving,ballInHand,over,serial=0,aim={x:600,y:240},aimLocked=false,power=62,drag=null,botWait=0,lastSound=0,stopped=0,shootButton,slider;
  const cue=()=>balls.find(b=>b.n===0),allowed=(b,side)=>b.on&&b.n>0&&(groups[side]?(!balls.some(x=>x.on&&group(x.n)===groups[side])?b.n===8:group(b.n)===groups[side]):b.n!==8);
- function restart(){serial++;balls=poolRack();turn=0;groups=[null,null];track=null;moving=ballInHand=over=false;aim={x:620,y:240};power=62;botWait=0;drag=null;stopped=0;ui.stage.replaceChildren(c);controls();renderStats();ui.info('Hedefi seç, gücü ayarla veya beyaz topu geriye sürükleyip bırak.')}
+ function restart(){serial++;balls=poolRack();turn=0;groups=[null,null];track=null;moving=ballInHand=over=false;aim={x:620,y:240};aimLocked=false;power=62;botWait=0;drag=null;stopped=0;ui.stage.replaceChildren(c);controls();renderStats();ui.info('Hedefi seç, gücü ayarla veya beyaz topu geriye sürükleyip bırak.')}
  function controls(){const p=make('label','ng-select','Güç ');slider=make('input');slider.type='range';slider.min='15';slider.max='100';slider.value=power;slider.setAttribute('aria-label','Vuruş gücü');slider.oninput=()=>power=Number(slider.value);p.append(slider);shootButton=button('Vur',()=>shoot(aim,power),'ng-primary');ui.setControls(p,shootButton);updateControls()}
  function updateControls(){if(!shootButton)return;shootButton.disabled=over||moving||turn!==0||ballInHand;slider.disabled=shootButton.disabled}
  function renderStats(){const remain=side=>groups[side]?balls.filter(b=>b.on&&group(b.n)===groups[side]).length:'—';ui.setStats([['Sen',nameGroup(groups[0])+' · '+remain(0)],['Sıra',turn===0?'Sen':'Rakip'],['Rakip',nameGroup(groups[1])+' · '+remain(1)]]);updateControls()}
  function legalPlace(p){return p.x>POOL.l+POOL.rad&&p.x<POOL.r-POOL.rad&&p.y>POOL.t+POOL.rad&&p.y<POOL.b-POOL.rad&&!balls.some(b=>b.n&&b.on&&dist(b,p)<2*POOL.rad+1)&&!POOL.pockets.some(x=>dist(x,p)<30)}
- function place(p){if(!legalPlace(p))return false;Object.assign(cue(),{x:p.x,y:p.y,vx:0,vy:0,on:true});ballInHand=false;renderStats();ui.info(turn===0?'Beyaz top yerleşti. Vuruşunu yap.':'Rakip vuruşa hazırlanıyor…');return true}
- function shoot(to,p=power){if(over||moving||ballInHand||!cue().on||dist(cue(),to)<1)return false;const q=cue(),v=unit(to.x-q.x,to.y-q.y);track={first:null,potted:[],rail:false,cleared:!!groups[turn]&&!balls.some(b=>b.on&&group(b.n)===groups[turn])};q.vx=v.x*(180+p*9.5);q.vy=v.y*(180+p*9.5);moving=true;stopped=0;ui.play('piece');ui.info(turn===0?'Toplar hareket ediyor…':'Rakip vurdu.');updateControls();return true}
+ function place(p){if(!legalPlace(p))return false;Object.assign(cue(),{x:p.x,y:p.y,vx:0,vy:0,on:true});ballInHand=false;aimLocked=false;
+ const target=balls.find(b=>allowed(b,turn));if(target)aim={x:target.x,y:target.y};renderStats();ui.info(turn===0?'Beyaz top yerleşti. Vuruşunu yap.':'Rakip vuruşa hazırlanıyor…');return true}
+ function shoot(to,p=power){if(over||moving||ballInHand||!cue().on||dist(cue(),to)<1)return false;const q=cue(),v=unit(to.x-q.x,to.y-q.y);track={first:null,potted:[],rail:false,cleared:!!groups[turn]&&!balls.some(b=>b.on&&group(b.n)===groups[turn])};q.vx=v.x*(180+p*9.5);q.vy=v.y*(180+p*9.5);moving=true;aimLocked=false;stopped=0;ui.play('piece');ui.info(turn===0?'Toplar hareket ediyor…':'Rakip vurdu.');updateControls();return true}
  function hit(kind,a,b,v){if(!track)return;if(kind==='pocket'){track.potted.push(a.n);ui.play('tileDrop')}else if(kind==='rail'){if(track.first!==null)track.rail=true;}else if(kind==='collision'){if(track.first===null&&(a.n===0||b.n===0))track.first=a.n===0?b.n:a.n;if(v>28&&performance.now()-lastSound>58){lastSound=performance.now();ui.play('hit')}}}
  function settle(){moving=false;const result=poolOutcome(track,groups,turn,balls);groups=result.groups;turn=result.turn;track=null;if(result.winner!==null){over=true;renderStats();ui.play(result.winner===0?'win':'loss');ui.result(result.winner===0?'Masayı kazandın!':'Rakip kazandı',result.foul?'Faullü son vuruş.':'8 numaralı top cebe girdi.',restart);return}
   if(result.foul){ballInHand=true;cue().on=false;ui.play('miss');ui.info(turn===0?'Faul. Beyaz topu masada boş bir yere koy.':'Faul. Rakip beyaz topu yerleştiriyor.')}
@@ -87,13 +88,21 @@ function pool(){
    if(a.n){circle(ctx,a.x,a.y,6.2,'#f7eddd');ctx.fillStyle='#252626';ctx.font='bold 8px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(a.n,a.x,a.y+.4)}circle(ctx,a.x-r*.34,a.y-r*.35,2.4,'#ffffffa3');
   }
   if(balls&&!moving&&!over&&turn===0){const q=cue();if(ballInHand){circle(ctx,aim.x,aim.y,POOL.rad,legalPlace(aim)?'#eff6d4a6':'#f566666a','#fff8');return}
-   const v=unit(aim.x-q.x,aim.y-q.y);ctx.setLineDash([6,7]);line(ctx,q.x+v.x*16,q.y+v.y*16,q.x+v.x*250,q.y+v.y*250,'#fff8',1.5);ctx.setLineDash([]);const back=drag?18+power*.5:25;
+   const v=unit(aim.x-q.x,aim.y-q.y),r=POOL.rad;
+   const tx=v.x>0?(POOL.r-r-q.x)/v.x:v.x<0?(POOL.l+r-q.x)/v.x:Infinity;
+   const ty=v.y>0?(POOL.b-r-q.y)/v.y:v.y<0?(POOL.t+r-q.y)/v.y:Infinity;
+   let length=Math.min(tx,ty),contact=false;
+   for(const b of balls){if(!b.on||b.n===0)continue;const dx=b.x-q.x,dy=b.y-q.y,advance=dx*v.x+dy*v.y,perp=Math.abs(dx*v.y-dy*v.x);
+    if(advance<=0||perp>=2*r)continue;const near=advance-Math.sqrt(4*r*r-perp*perp);if(near>0&&near<length){length=near;contact=true}}
+   length=Math.max(16,length);
+   ctx.setLineDash([6,7]);line(ctx,q.x+v.x*16,q.y+v.y*16,q.x+v.x*length,q.y+v.y*length,'#fff8',1.5);ctx.setLineDash([]);
+   if(contact)circle(ctx,q.x+v.x*length,q.y+v.y*length,r,'#fff2','#fffa');const back=drag?18+power*.5:25;
    line(ctx,q.x-v.x*back,q.y-v.y*back,q.x-v.x*(back+150),q.y-v.y*(back+150),'#e5c08b',7);line(ctx,q.x-v.x*(back+95),q.y-v.y*(back+95),q.x-v.x*(back+150),q.y-v.y*(back+150),'#583722',9)
   }
  }
  function segmentDistance(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy||1,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/d,0,1);return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
- c.addEventListener('pointerdown',e=>{if(turn!==0||moving||over)return;const p=point(e);c.setPointerCapture?.(e.pointerId);if(ballInHand){place(p);return}const q=cue();if(dist(p,q)<32){drag={id:e.pointerId,start:p};}else aim=p});
- c.addEventListener('pointermove',e=>{if(turn!==0||moving||over)return;const p=point(e);if(ballInHand){aim=p;return}if(drag&&drag.id===e.pointerId){const q=cue(),d=dist(p,q);if(d>8){aim={x:q.x+(q.x-p.x),y:q.y+(q.y-p.y)};power=clamp(d*.95,15,100);if(slider)slider.value=power}}else if(e.pointerType==='mouse')aim=p});
+ c.addEventListener('pointerdown',e=>{if(turn!==0||moving||over)return;const p=point(e);c.setPointerCapture?.(e.pointerId);if(ballInHand){place(p);return}const q=cue();if(dist(p,q)<32){aimLocked=false;drag={id:e.pointerId,start:p};}else{aim=p;aimLocked=true;ui.info('Hedef seçildi. Gücü ayarla ve Vur düğmesine bas.')}});
+ c.addEventListener('pointermove',e=>{if(turn!==0||moving||over)return;const p=point(e);if(ballInHand){aim=p;return}if(drag&&drag.id===e.pointerId){const q=cue(),d=dist(p,q);if(d>8){aim={x:q.x+(q.x-p.x),y:q.y+(q.y-p.y)};power=clamp(d*.95,15,100);if(slider)slider.value=power}}else if(e.pointerType==='mouse'&&!aimLocked)aim=p});
  c.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const d=dist(point(e),cue());drag=null;if(d>16)shoot(aim,power)});
  c.addEventListener('pointercancel',()=>drag=null);
  ui.restart(restart);restart();frameLoop(draw,step);
