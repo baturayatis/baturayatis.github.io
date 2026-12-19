@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 176">
+<defs><radialGradient id="felt"><stop stop-color="#65975f"/><stop offset="1" stop-color="#1b493b"/></radialGradient><linearGradient id="wood" x2="0" y2="1"><stop stop-color="#d09b5d"/><stop offset=".5" stop-color="#926037"/><stop offset="1" stop-color="#593422"/></linearGradient><linearGradient id="bone" x2="0" y2="1"><stop stop-color="#fffbee"/><stop offset="1" stop-color="#e5d2a6"/></linearGradient><pattern id="stitch" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 0 9 9" stroke="#e8f1cb" stroke-opacity=".09"/></pattern><g id="tile"><rect y="4" width="41" height="55" rx="5" fill="#745639"/><rect width="41" height="53" rx="5" fill="url(#bone)" stroke="#ead9ae"/><circle cx="20.5" cy="42" r="2.5" fill="currentColor"/></g></defs>
+<path fill="url(#felt)" d="M0 0h480v176H0z"/><path fill="url(#stitch)" d="M0 0h480v176H0z"/>
+<ellipse cx="240" cy="85" rx="181" ry="67" fill="none" stroke="#e8f1cb" stroke-opacity=".35" stroke-dasharray="4 5"/>
+<g transform="translate(112 54) rotate(-5 122 35)" text-anchor="middle" font-family="system-ui,sans-serif" font-size="30" font-weight="800">
+<rect x="-14" y="52" width="285" height="25" rx="7" fill="url(#wood)"/><path d="M-8 60h272m-267 8h264" stroke="#ebbe85" opacity=".5"/>
+<g color="#a6253f"><use href="#tile"/><text x="20.5" y="34" fill="currentColor">5</text></g>
+<g transform="translate(45)" color="#a6253f"><use href="#tile"/><text x="20.5" y="34" fill="currentColor">6</text></g>
+<g transform="translate(90)" color="#a6253f"><use href="#tile"/><text x="20.5" y="34" fill="currentColor">7</text></g>
+<g transform="translate(144)" color="#196091"><use href="#tile"/><text x="20.5" y="34" fill="currentColor">9</text></g>
+<g transform="translate(189)" color="#8e5d05"><use href="#tile"/><text x="20.5" y="34" fill="currentColor">9</text></g>
+<g transform="translate(234)" color="#262c35"><use href="#tile"/><text x="20.5" y="34" fill="currentColor">9</text></g>
+</g></svg>

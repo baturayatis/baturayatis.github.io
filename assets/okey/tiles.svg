@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ivory" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#fffef7"/><stop offset=".44" stop-color="#f8f1df"/><stop offset="1" stop-color="#ddcba4"/></linearGradient>
+    <linearGradient id="bevel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffbef"/><stop offset=".57" stop-color="#d7bc8c"/><stop offset="1" stop-color="#a48256"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d9c394"/><stop offset="1" stop-color="#866345"/></linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7d5ad"/><stop offset="1" stop-color="#96724e"/></linearGradient>
+    <pattern id="speckles" patternUnits="userSpaceOnUse" width="9" height="9"><path d="M2 5h.2m4-3h.2m1 6h.2" stroke="#9b7847" stroke-opacity=".24" stroke-width=".45" stroke-linecap="round"/></pattern>
+    <symbol id="face" viewBox="0 0 50 68">
+      <rect x="1.4" y="4.5" width="47.2" height="63" rx="7.7" fill="url(#edge)"/>
+      <rect x="1.4" y="1" width="47.2" height="62.3" rx="7.7" fill="url(#bevel)" stroke="#b59d77" stroke-width=".65"/>
+      <rect x="3.1" y="2.6" width="43.8" height="58.7" rx="6.3" fill="url(#ivory)"/>
+      <rect x="3.1" y="2.6" width="43.8" height="58.7" rx="6.3" fill="url(#speckles)"/>
+      <path d="M5 23V9q0-4 5-4h26" fill="none" stroke="#fff" stroke-opacity=".8" stroke-linecap="round"/>
+      <path d="M8 60q15 2 34 0" fill="none" stroke="#bf9e70" stroke-opacity=".45" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="hidden" viewBox="0 0 50 68">
+      <rect x="1" y="4" width="48" height="63" rx="7" fill="#795a41"/>
+      <rect x="1" y="1" width="48" height="61" rx="7" fill="url(#back)" stroke="#b59565"/>
+      <rect x="7" y="7" width="36" height="48" rx="5" fill="none" stroke="#fff1c9" stroke-opacity=".68"/>
+      <path d="M25 12 37 31 25 50 13 31zM25 19l8 12-8 12-8-12zM25 25l4 6-4 6-4-6z" fill="none" stroke="#76593f" stroke-opacity=".81" stroke-width="1.1"/>
+    </symbol>
+  </defs>
+</svg>

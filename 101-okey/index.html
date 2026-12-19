@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>101 Okey | Atış Ajans Oyun</title>
+<meta name="description" content="Üç sanal rakibe karşı 101 Okey oyna. 101 puanla veya beş çiftle aç, masaya taş işle.">
+<link rel="canonical" href="https://oyun.atisajans.com/101-okey/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="101 Okey | Atış Ajans Oyun">
+<meta property="og:description" content="Üç sanal rakibe karşı 101 Okey oyna. 101 puanla veya beş çiftle aç, masaya taş işle.">
+<meta property="og:url" content="https://oyun.atisajans.com/101-okey/">
+<link rel="stylesheet" href="/assets/site.css?v=layout1212">
+<link rel="stylesheet" href="/assets/okey/okey.css">
+<script src="/assets/theme.js?v=game-ads3"></script>
+<script type="module" src="/assets/okey/app.mjs?v=okey-safari1"></script>
+</head>
+<body data-okey="101">
+<a class="skip" href="#icerik">İçeriğe geç</a>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ivory" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#fffef7"/><stop offset=".44" stop-color="#f8f1df"/><stop offset="1" stop-color="#ddcba4"/></linearGradient>
+    <linearGradient id="bevel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffbef"/><stop offset=".57" stop-color="#d7bc8c"/><stop offset="1" stop-color="#a48256"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d9c394"/><stop offset="1" stop-color="#866345"/></linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7d5ad"/><stop offset="1" stop-color="#96724e"/></linearGradient>
+    <pattern id="speckles" patternUnits="userSpaceOnUse" width="9" height="9"><path d="M2 5h.2m4-3h.2m1 6h.2" stroke="#9b7847" stroke-opacity=".24" stroke-width=".45" stroke-linecap="round"/></pattern>
+    <symbol id="face" viewBox="0 0 50 68">
+      <rect x="1.4" y="4.5" width="47.2" height="63" rx="7.7" fill="url(#edge)"/>
+      <rect x="1.4" y="1" width="47.2" height="62.3" rx="7.7" fill="url(#bevel)" stroke="#b59d77" stroke-width=".65"/>
+      <rect x="3.1" y="2.6" width="43.8" height="58.7" rx="6.3" fill="url(#ivory)"/>
+      <rect x="3.1" y="2.6" width="43.8" height="58.7" rx="6.3" fill="url(#speckles)"/>
+      <path d="M5 23V9q0-4 5-4h26" fill="none" stroke="#fff" stroke-opacity=".8" stroke-linecap="round"/>
+      <path d="M8 60q15 2 34 0" fill="none" stroke="#bf9e70" stroke-opacity=".45" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="hidden" viewBox="0 0 50 68">
+      <rect x="1" y="4" width="48" height="63" rx="7" fill="#795a41"/>
+      <rect x="1" y="1" width="48" height="61" rx="7" fill="url(#back)" stroke="#b59565"/>
+      <rect x="7" y="7" width="36" height="48" rx="5" fill="none" stroke="#fff1c9" stroke-opacity=".68"/>
+      <path d="M25 12 37 31 25 50 13 31zM25 19l8 12-8 12-8-12zM25 25l4 6-4 6-4-6z" fill="none" stroke="#76593f" stroke-opacity=".81" stroke-width="1.1"/>
+    </symbol>
+  </defs>
+</svg>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd5a9"/><stop offset="1" stop-color="#d18c65"/></linearGradient>
+    <linearGradient id="skin2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#efb984"/><stop offset="1" stop-color="#a66a4c"/></linearGradient>
+    <radialGradient id="mint"><stop stop-color="#508a81"/><stop offset="1" stop-color="#234d54"/></radialGradient>
+    <radialGradient id="red"><stop stop-color="#aa6476"/><stop offset="1" stop-color="#613d5d"/></radialGradient>
+    <radialGradient id="blue"><stop stop-color="#6484a8"/><stop offset="1" stop-color="#374b71"/></radialGradient>
+    <clipPath id="round"><circle cx="32" cy="32" r="31"/></clipPath>
+    <symbol id="deniz" viewBox="0 0 64 64">
+      <g clip-path="url(#round)">
+        <path fill="url(#mint)" d="M0 0h64v64H0z"/>
+        <path fill="#243e4a" d="M4 64q1-15 20-20h16q17 3 20 20z"/>
+        <path fill="#bd805f" d="M25 38h14v11l-7 6-7-6z"/>
+        <path fill="url(#skin)" d="M16 22q0-13 16-13t16 13v11q-2 15-16 15T16 33z"/>
+        <path fill="#293a40" d="M16 32q-5-11 0-19 3-9 16-9 13 0 17 9 4 6 0 17l-4-8q-6 0-13-8-6 8-14 9z"/>
+        <path d="M20 34q2 9 6 11 6 4 12 0 5-4 6-11-6 5-12 5t-12-5" fill="#694639" opacity=".88"/>
+        <path d="M23 27h4m10 0h4m-13 13q4 2 8 0" fill="none" stroke="#3b2b35" stroke-linecap="round" stroke-width="1.4"/>
+        <path d="M20 50l12 7 12-7" stroke="#80ac9b" stroke-width="2" fill="none"/>
+      </g>
+    </symbol>
+    <symbol id="ece" viewBox="0 0 64 64">
+      <g clip-path="url(#round)">
+        <path fill="url(#red)" d="M0 0h64v64H0z"/>
+        <path fill="#462b38" d="M12 23q0-18 20-19 21 0 21 23l-1 20-7 8H16l-5-10z"/>
+        <path fill="#9b5067" d="M4 64q4-16 23-20h10q20 3 23 20z"/>
+        <path fill="#c78664" d="M26 39h12v11l-6 5-6-4z"/>
+        <path fill="url(#skin)" d="M18 24q10-1 20-13 2 7 9 12v10q-3 15-15 15T18 33z"/>
+        <path d="M23 27h4m10 0h4m-13 13q4 2 8 0" fill="none" stroke="#58333c" stroke-linecap="round" stroke-width="1.4"/>
+        <path fill="#e7c276" d="M18 34a2 2 0 1 0 0 4 2 2 0 1 0 0-4Zm29 0a2 2 0 1 0 0 4 2 2 0 1 0 0-4Z"/>
+        <path d="M24 50q8 8 16 0" stroke="#eeb1a2" stroke-width="2" fill="none"/>
+      </g>
+    </symbol>
+    <symbol id="mert" viewBox="0 0 64 64">
+      <g clip-path="url(#round)">
+        <path fill="url(#blue)" d="M0 0h64v64H0z"/>
+        <path fill="#40597b" d="M3 64q5-17 22-20h14q18 4 22 20z"/>
+        <path fill="#986349" d="M25 37h14v13l-7 5-7-5z"/>
+        <path fill="url(#skin2)" d="M17 21q0-13 15-13t15 13v12q-2 14-15 15-13-2-15-15z"/>
+        <path fill="#352b30" d="M16 29q-4-6-2-14 3-11 17-12 16 0 20 12 2 8-5 15l-3-10q-11 2-18-5-3 8-8 8z"/>
+        <path d="M19 25h10v6H19zm16 0h10v6H35zm-6 2h6" fill="none" stroke="#3c3540" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M28 40q4 2 8 0" fill="none" stroke="#5d3536" stroke-linecap="round" stroke-width="1.4"/>
+        <path d="m22 49 10 8 10-8" fill="none" stroke="#8299b8" stroke-width="2"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="portrait-shine" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#101729" stop-opacity=".28"/></linearGradient><clipPath id="portrait-circle"><circle cx="40" cy="40" r="38"/></clipPath></defs>
+<symbol id="avatar-0" viewBox="0 0 80 80">
+<title>Alp</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#32506f"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#c96849"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#edb391"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#edb391"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#edb391"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M25 47C15 12 66 12 56 46l-5-11q-16 5-24 1Z" fill="#322622"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#322622" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/><path d="M26 48q4 11 14 11t14-11q-2 16-14 16T26 48Z" fill="#322622" opacity=".64"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-1" viewBox="0 0 80 80">
+<title>Ada</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#765179"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#548666"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#efc7a8"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#efc7a8"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#efc7a8"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M18 62V41C16 12 62 12 62 39v26l-10-6 2-21q-12 1-19-8-2 10-11 13l3 19Z" fill="#4a2625"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#4a2625" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><circle cx="24" cy="52" r="1.8" fill="#ffd18a"/><circle cx="56" cy="52" r="1.8" fill="#ffd18a"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-2" viewBox="0 0 80 80">
+<title>Baran</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#2c675f"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#e9bb67"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#af744e"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#af744e"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#af744e"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M23 45q-6-6-3-11-4-6 1-10-1-6 6-7 3-6 10-4 7-5 12 1 8-1 10 7 7 5 4 14l-6 10-4-12q-11 1-19-4-2 5-8 8Z" fill="#252130"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#252130" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><path d="M27 42h11v6H28Zm15 0h11l-1 6H42Zm-4 2h4" fill="none" stroke="#392f3e" stroke-width="1.3"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-3" viewBox="0 0 80 80">
+<title>Lale</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#91515c"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#48678b"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#d79776"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#d79776"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#d79776"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M22 63C10 40 17 15 40 16q26-1 24 28l-2 19-12-1 6-19q-11-3-16-17-4 13-15 16l3 22Z" fill="#34252d"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#34252d" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><circle cx="24" cy="52" r="1.8" fill="#ffd18a"/><circle cx="56" cy="52" r="1.8" fill="#ffd18a"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-4" viewBox="0 0 80 80">
+<title>Mavi</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#375c83"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#7e9ebb"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#f3c8a5"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#f3c8a5"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#f3c8a5"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M23 45q-6-6-3-11-4-6 1-10-1-6 6-7 3-6 10-4 7-5 12 1 8-1 10 7 7 5 4 14l-6 10-4-12q-11 1-19-4-2 5-8 8Z" fill="#554339"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#554339" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-5" viewBox="0 0 80 80">
+<title>Defne</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#577452"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#cc735d"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#c78c65"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#c78c65"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#c78c65"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M18 62V41C16 12 62 12 62 39v26l-10-6 2-21q-12 1-19-8-2 10-11 13l3 19Z" fill="#573f2a"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#573f2a" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><circle cx="24" cy="52" r="1.8" fill="#ffd18a"/><circle cx="56" cy="52" r="1.8" fill="#ffd18a"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-6" viewBox="0 0 80 80">
+<title>Atlas</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#544d79"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#87a6b4"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#9c6144"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#9c6144"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#9c6144"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M24 43q-5-3-3-13-2-13 17-15 23-4 23 16l-2 13-5-13q-19-1-24 5l-4 9Z" fill="#241f23"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#241f23" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><path d="M27 42h11v6H28Zm15 0h11l-1 6H42Zm-4 2h4" fill="none" stroke="#392f3e" stroke-width="1.3"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-7" viewBox="0 0 80 80">
+<title>İpek</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#825c4e"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#719b85"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#f0b693"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#f0b693"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#f0b693"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M22 63C10 40 17 15 40 16q26-1 24 28l-2 19-12-1 6-19q-11-3-16-17-4 13-15 16l3 22Z" fill="#61382d"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#61382d" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><circle cx="24" cy="52" r="1.8" fill="#ffd18a"/><circle cx="56" cy="52" r="1.8" fill="#ffd18a"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-8" viewBox="0 0 80 80">
+<title>Aras</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#6d514e"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#7992b0"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#d3926f"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#d3926f"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#d3926f"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M25 47C15 12 66 12 56 46l-5-11q-16 5-24 1Z" fill="#392721"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#392721" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/><path d="M26 48q4 11 14 11t14-11q-2 16-14 16T26 48Z" fill="#392721" opacity=".64"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-9" viewBox="0 0 80 80">
+<title>Nil</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#335f78"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#d98a78"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#a76951"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#a76951"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#a76951"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M20 57V38q-3-20 15-22 2-11 11-10 12 1 10 13 10 9 6 26l-5 12-6-8 4-13q-17 2-23-9-3 8-8 11l1 17Z" fill="#262234"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#262234" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><circle cx="24" cy="52" r="1.8" fill="#ffd18a"/><circle cx="56" cy="52" r="1.8" fill="#ffd18a"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-10" viewBox="0 0 80 80">
+<title>Ege</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#4f716d"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#7e5775"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#ebb496"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#ebb496"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#ebb496"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M24 43q-5-3-3-13-2-13 17-15 23-4 23 16l-2 13-5-13q-19-1-24 5l-4 9Z" fill="#514039"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#514039" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><path d="M27 42h11v6H28Zm15 0h11l-1 6H42Zm-4 2h4" fill="none" stroke="#392f3e" stroke-width="1.3"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-11" viewBox="0 0 80 80">
+<title>Sera</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#7b586f"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#e8aa67"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#d39478"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#d39478"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#d39478"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M20 57V38q-3-20 15-22 2-11 11-10 12 1 10 13 10 9 6 26l-5 12-6-8 4-13q-17 2-23-9-3 8-8 11l1 17Z" fill="#28242e"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#28242e" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><circle cx="24" cy="52" r="1.8" fill="#ffd18a"/><circle cx="56" cy="52" r="1.8" fill="#ffd18a"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-12" viewBox="0 0 80 80">
+<title>Can</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#425478"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#79a096"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#bd8061"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#bd8061"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#bd8061"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M23 45q-6-6-3-11-4-6 1-10-1-6 6-7 3-6 10-4 7-5 12 1 8-1 10 7 7 5 4 14l-6 10-4-12q-11 1-19-4-2 5-8 8Z" fill="#39232b"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#39232b" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/><path d="M26 48q4 11 14 11t14-11q-2 16-14 16T26 48Z" fill="#39232b" opacity=".64"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-13" viewBox="0 0 80 80">
+<title>Duru</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#527c77"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#936789"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#eebda4"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#eebda4"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#eebda4"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M18 62V41C16 12 62 12 62 39v26l-10-6 2-21q-12 1-19-8-2 10-11 13l3 19Z" fill="#643936"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#643936" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><circle cx="24" cy="52" r="1.8" fill="#ffd18a"/><circle cx="56" cy="52" r="1.8" fill="#ffd18a"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-14" viewBox="0 0 80 80">
+<title>Kuzey</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#6d6351"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#9eaf72"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#a66c51"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#a66c51"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#a66c51"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M24 43q-5-3-3-13-2-13 17-15 23-4 23 16l-2 13-5-13q-19-1-24 5l-4 9Z" fill="#242331"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#242331" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><path d="M27 42h11v6H28Zm15 0h11l-1 6H42Zm-4 2h4" fill="none" stroke="#392f3e" stroke-width="1.3"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+<symbol id="avatar-15" viewBox="0 0 80 80">
+<title>Mina</title><g clip-path="url(#portrait-circle)"><circle cx="40" cy="40" r="39" fill="#775679"/>
+<path d="M-2 46 46-2h19L-2 65Z" fill="#fff" opacity=".10"/><circle cx="19" cy="20" r="2" fill="#fff" opacity=".45"/>
+<path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="#5689a1"/><path d="M8 82c1-14 9-18 23-21h18c14 3 22 7 23 21" fill="url(#portrait-shine)"/>
+<path d="M34 52h12v13q-6 7-12 0Z" fill="#f3c9ac"/><path d="M34 55h12v6q-6 4-12 0Z" fill="#582d30" opacity=".23"/>
+<path d="M25 37c-9-5-9 10 0 10m30-10c9-5 9 10 0 10" fill="#f3c9ac"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="#f3c9ac"/>
+<path d="M24 36q0-14 16-14t16 14v9q-3 17-16 17T24 45Z" fill="url(#portrait-shine)" opacity=".55"/>
+<path d="M22 63C10 40 17 15 40 16q26-1 24 28l-2 19-12-1 6-19q-11-3-16-17-4 13-15 16l3 22Z" fill="#513349"/><path d="M26 29q4-12 22-10" fill="none" stroke="#fff" opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M29 40q3-2 6-1m10 0q3-1 6 1" stroke="#513349" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<ellipse cx="32" cy="44" rx="1.3" ry="1.6" fill="#30232d"/><ellipse cx="48" cy="44" rx="1.3" ry="1.6" fill="#30232d"/>
+<path d="m40 44-2 5 3 1" stroke="#8c4c49" opacity=".52" fill="none" stroke-linecap="round"/>
+<path d="M35 53q5 5 10 0" fill="none" stroke="#793e45" stroke-width="1.25" stroke-linecap="round"/><circle cx="24" cy="52" r="1.8" fill="#ffd18a"/><circle cx="56" cy="52" r="1.8" fill="#ffd18a"/>
+<path d="m31 62 9 9-6 5-8-12m23-2-9 9 6 5 8-12" fill="#fff" opacity=".24"/></g>
+<circle cx="40" cy="40" r="37.5" fill="none" stroke="#fff" opacity=".28"/></symbol>
+</svg>
+<atis-game-header></atis-game-header>
+<main class="wrap okey" id="icerik">
+<header class="okey-heading">
+  <a href="/" class="games-back">Tüm oyunlar</a>
+  <h1>101 Okey</h1>
+  <button type="button" id="profile-open">Profil</button>
+  <button type="button" id="prefs">Ayarlar</button>
+  <button type="button" id="stats">İstatistik</button>
+</header>
+<p class="rotate-advice">Masayı daha geniş görmek için telefonunu yatay çevirebilirsin.</p>
+<section class="okey-table" id="okey-table" data-felt="green" aria-label="Dört kişilik Okey masası">
+  <div class="okey-seat seat-north" data-seat="2"></div>
+  <div class="okey-seat seat-west" data-seat="1"></div>
+  <div class="okey-seat seat-east" data-seat="3"></div>
+  <div class="okey-center">
+    <div class="okey-draws">
+      <div class="indicator"><span>Gösterge</span><div id="indicator"></div></div>
+      <button type="button" id="stock" class="draw-pile"><span>Desteden çek</span><span id="stock-tile"></span><strong id="stock-count"></strong></button>
+      <button type="button" id="previous" class="draw-pile"><span>Yandaki taşı al</span><span id="previous-tile"></span></button>
+      <button type="button" id="discard" class="draw-pile discard-zone"><span>Taş at</span><span class="discard-slot" id="discard-tile"></span></button>
+    </div>
+    <section class="meld-surface" id="meld-surface" aria-labelledby="meld-title" hidden>
+      <h2 id="meld-title">Açılan perler</h2><output id="selection-score" aria-live="polite" hidden></output>
+      <div class="opened-table" id="table-melds"></div>
+    </section>
+  </div>
+  <p id="okey-status" role="status" aria-atomic="true"></p>
+  <div class="okey-seat seat-south" data-seat="0"></div>
+  <div class="player-rack" id="rack" aria-label="Istakan"></div>
+</section>
+<div class="okey-actions" id="actions">
+  <button type="button" id="sort-meld">Seri diz</button><button type="button" id="sort-pair">Çift diz</button>
+  <button type="button" id="show-indicator" hidden>Göstergeyi göster</button>
+  <button type="button" id="prepare" hidden>Per seç</button>
+  <button type="button" id="add-draft" hidden>Peri hazırla</button>
+  <button type="button" id="submit-meld" hidden>Seri aç</button>
+  <button type="button" id="submit-pair" hidden>Çift aç</button>
+  <button type="button" id="cancel-draft" hidden>Vazgeç</button>
+  <button type="button" id="win" hidden>Bitir</button>
+  <button type="button" id="result" hidden>El sonucu</button>
+  <button type="button" id="next-round" hidden>Sonraki el</button>
+  <button type="button" id="new-match">Yeni maç</button>
+</div>
+<p id="xp-notice" class="xp-notice" role="status" hidden></p>
+<p id="draft-summary" class="draft-summary" hidden></p>
+<details class="okey-rules"><summary>Kurallar ve puanlama</summary>
+  <p>Bir taş seçip atabilir, ıstakanda sürükleyerek sıralayabilirsin. Dokunmatik ekranda da aynı kontroller geçerlidir.</p>
+  <p>21 taşla başlarsın. İlk oyuncu 22 taş alır ve çekmeden başlar. Göstergeyle aynı rengin sonraki sayısı okey olur. 13’ten sonra 1 gelir. Sahte okey, okeyin basılı değerini taşır. Perlerde 12–13–1 kullanılamaz.</p>
+      <p>En az 101 değerindeki perlerle veya beş çiftle aç. Yandaki taşı alırsan aynı hamlede açarken ya da işlerken kullan. Çift açtıysan yeni seri açamazsın, açık serilere işleyebilirsin. Açtıktan sonra yerdeki okeyi temsil ettiği taşla değiştirebilirsin. Son taşı mutlaka at. Seriyle elden bitişte 101 sınırı aranmaz.</p>
+      <p>Normal bitiş −101, okeyle veya çiftle bitiş −202 puandır. Çift ve okey birlikteyse −404. İlk açan oyuncu tek hamlede biterse elden bitiş katsayısı uygulanır. Açmayanlara 202, açanlara kalan taşların değeri yazılır. Elde kalan okey 101 eder. Çift açanın el cezası iki katıdır. Bitmeden okey veya işlek taş atmak +101 cezadır. Geçersiz dijital hamleler uygulanmaz. Seçilen el sayısı tamamlandığında en az toplam puanı alan oyuncu öndedir.</p>
+      <a href="https://blog.jawaker.com/en/okey-rules/" target="_blank" rel="noopener">101 Okey kural kaynağı</a>
+</details>
+<noscript>Okey oynamak için JavaScript’i etkinleştir.</noscript>
+</main>
+<dialog id="preferences" aria-labelledby="prefs-title">
+  <form method="dialog"><button>Kapat</button></form><h2 id="prefs-title">Ayarlar</h2>
+  <label>Masa rengi <select id="felt"><option value="green">Yeşil</option><option value="burgundy">Bordo</option><option value="navy">Lacivert</option></select></label>
+  <button type="button" id="sound" aria-pressed="false">Ses</button>
+  <button type="button" id="fullscreen" hidden>Tam ekran</button>
+</dialog>
+<dialog id="statistics" aria-labelledby="stats-title">
+  <form method="dialog"><button>Kapat</button></form><h2 id="stats-title">İstatistik</h2>
+  <dl id="match-stats" class="match-stats"></dl>
+  <h3>Başarılar</h3><ul id="achievements" class="achievements"></ul>
+  <h3>El istatistikleri</h3>
+  <dl><div><dt>Oynanan el</dt><dd id="stat-rounds">0</dd></div><div><dt>Kazanılan el</dt><dd id="stat-wins">0</dd></div>
+  <div><dt>En iyi seri</dt><dd id="stat-streak">0</dd></div><div><dt>En iyi el puanı</dt><dd id="stat-score">—</dd></div></dl>
+</dialog>
+<dialog id="round-result" class="okey-result" aria-labelledby="result-title">
+  <form method="dialog"><button type="submit">Kapat</button></form>
+  <h2 id="result-title">El sonucu</h2><p id="result-note"></p><p id="result-xp" hidden></p>
+  <table><thead><tr><th scope="col">Sıra</th><th scope="col">Oyuncu</th><th scope="col">Bu el</th><th scope="col">Toplam</th></tr></thead>
+  <tbody id="result-rows"></tbody></table>
+</dialog>
+<dialog id="profile-dialog" class="okey-profile" aria-labelledby="profile-title">
+  <form method="dialog"><button>Kapat</button></form>
+  <h2 id="profile-title">Oyuncu profili</h2>
+  <p class="career-level"><strong id="career-level"></strong><span id="career-xp"></span></p>
+  <progress id="career-progress" aria-label="Sonraki seviyeye ilerleme"></progress>
+  <p id="career-next"></p>
+  <p class="career-help">Bu tarayıcıdaki kariyer iki oyunda ortaktır. Tamamlanan maç 25–45 XP, galibiyet zorluğa göre ek 25–45 XP kazandırır. Başarı bonusları bir kez verilir.</p>
+  <form id="profile-form">
+    <label for="nickname">Takma ad</label><input id="nickname" name="nickname" maxlength="20" placeholder="Sen" autocomplete="off">
+    <fieldset><legend>Avatar</legend><div id="avatar-options" class="avatar-options"></div></fieldset>
+    <button type="submit">Kaydet</button>
+  </form>
+</dialog>
+<dialog id="match-dialog" class="okey-match" aria-labelledby="match-title">
+  <form method="dialog"><button>Vazgeç</button></form>
+  <h2 id="match-title">Yeni maç</h2>
+  <form id="match-form">
+    <label>El sayısı <select id="match-hands"></select></label>
+    <label>Rakip zorluğu <select id="difficulty"><option value="easy">Kolay</option><option value="medium">Orta</option><option value="hard">Zor</option></select></label>
+    <p id="match-warning"></p>
+    <button type="submit">Maçı başlat</button>
+  </form>
+</dialog>
+<footer class="wrap foot"><span>© Atış Ajans</span><a href="/lisanslar/#okey-license">Lisanslar</a></footer>
+</body></html>

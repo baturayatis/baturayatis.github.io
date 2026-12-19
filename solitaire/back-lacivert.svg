@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 336">
+<defs>
+  <radialGradient id="navy" cx=".5" cy=".44" r=".76"><stop stop-color="#294a85"/><stop offset="1" stop-color="#101c45"/></radialGradient>
+  <pattern id="lattice" width="18" height="18" patternUnits="userSpaceOnUse">
+    <path d="m9 0 9 9-9 9-9-9Zm0 5 4 4-4 4-4-4Z" fill="none" stroke="#e0ebff" stroke-opacity=".24" stroke-width=".5"/>
+    <circle cx="9" cy="9" r=".65" fill="#ecf4ff" opacity=".44"/>
+  </pattern>
+  <path id="petals" d="M0-49C-18-34-14-18 0-5 14-18 18-34 0-49ZM0-40C-10-31-8-19 0-12 8-19 10-31 0-40ZM0-34v18"/>
+  <path id="sweep" d="M26 73V41c0-8 7-15 15-15h32M33 63V43c0-6 4-10 10-10h20M34 51c13-1 18-7 19-17M44 65c12-7 16-11 21-21m-25 20c1-12 11-15 15-9 3 5-4 12-8 8"/>
+  <g id="crest">
+    <path d="M120 25c-5 8-12 11-21 10-18-1-22 14-13 17 5 2 9-2 8-6m26-21c5 8 12 11 21 10 18-1 22 14 13 17-5 2-9-2-8-6M100 43c12 3 17 9 20 20 3-11 8-17 20-20M110 36c3 5 7 7 10 8 3-1 7-3 10-8"/>
+    <path d="M120 28l3 4-3 4-3-4Z" fill="#dbe6fc" stroke="none"/>
+  </g>
+</defs>
+<rect width="240" height="336" rx="15" fill="#f8f7f3"/>
+<rect x="7" y="7" width="226" height="322" rx="10" fill="url(#navy)"/>
+<rect x="16" y="16" width="208" height="304" rx="5" fill="url(#lattice)"/>
+<g fill="none" stroke="#f0f5ff" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="13" y="13" width="214" height="310" rx="7" stroke-width="1.1"/>
+  <rect x="19" y="19" width="202" height="298" rx="4" stroke-width=".55"/>
+  <path d="M120 67c20 24 48 33 71 44-3 18 10 41 18 57-8 16-21 39-18 57-23 11-51 20-71 44-20-24-48-33-71-44 3-18-10-41-18-57 8-16 21-39 18-57 23-11 51-20 71-44Z" fill="#1a3262" stroke-width="1.15"/>
+  <path d="M120 76c18 20 43 29 64 39-1 18 10 38 17 53-7 15-18 35-17 53-21 10-46 19-64 39-18-20-43-29-64-39 1-18-10-38-17-53 7-15 18-35 17-53 21-10 46-19 64-39Z" stroke-width=".55"/>
+  <g stroke-width=".85"><use href="#sweep"/><use href="#sweep" transform="translate(240) scale(-1 1)"/><use href="#sweep" transform="translate(0 336) scale(1 -1)"/><use href="#sweep" transform="rotate(180 120 168)"/><use href="#crest"/><use href="#crest" transform="rotate(180 120 168)"/></g>
+  <g transform="translate(120 168)" stroke-width=".8">
+    <circle r="59" stroke-dasharray="1 3"/><circle r="54"/>
+    <use href="#petals"/><use href="#petals" transform="rotate(45)"/><use href="#petals" transform="rotate(90)"/><use href="#petals" transform="rotate(135)"/>
+    <use href="#petals" transform="rotate(180)"/><use href="#petals" transform="rotate(225)"/><use href="#petals" transform="rotate(270)"/><use href="#petals" transform="rotate(315)"/>
+    <path d="M0-11 4-4 11 0 4 4 0 11-4 4-11 0-4-4Z" fill="#dbe7ff"/>
+    <circle r="2" fill="#24467e" stroke="none"/>
+  </g>
+</g>
+</svg>

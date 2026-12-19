@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solitaire (Klasik Sabır – Klondike) | Atış Ajans Oyun</title>
+<meta name="description" content="Klasik Klondike Solitaire oyna. Tek veya üç kart çek, günlük ve sınırsız çözülebilir dağılımları dene, rekorunu geliştir.">
+<link rel="canonical" href="https://oyun.atisajans.com/solitaire/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:site_name" content="Atış Ajans Oyun">
+<meta property="og:title" content="Solitaire (Klasik Sabır – Klondike) | Atış Ajans Oyun">
+<meta property="og:description" content="Günlük ve sınırsız modda tek veya üç kart çekmeli klasik Klondike Solitaire.">
+<meta property="og:url" content="https://oyun.atisajans.com/solitaire/">
+<link rel="stylesheet" href="/assets/site.css?v=layout1212">
+<link rel="stylesheet" href="./solitaire.css">
+<script src="/assets/theme.js?v=game-ads3"></script>
+<script type="module" src="./solitaire.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+<atis-game-header></atis-game-header>
+<main class="wrap solitaire" id="icerik">
+    <header class="sol-intro">
+        <a class="games-back" href="/">Tüm oyunlar</a>
+        <div><h1>Solitaire</h1><p>Klasik Sabır · Klondike</p></div>
+    </header>
+    <div class="sol-controls">
+        <div class="modes" role="group" aria-label="Oyun modu">
+            <button type="button" data-mode="daily" aria-pressed="true">Günlük</button>
+            <button type="button" data-mode="endless" aria-pressed="false">Sınırsız</button>
+        </div>
+        <label class="sol-draw">Çekiş <select id="draw"><option value="1">1 kart</option><option value="3">3 kart</option></select></label>
+        <button type="button" id="settings">Görünüm ve ses</button>
+    </div>
+    <section class="sol-table" id="table" data-felt="green" aria-label="Solitaire oyun masası">
+        <dl class="sol-score">
+            <div><dt>Süre</dt><dd id="time">0:00</dd></div>
+            <div><dt>Hamle</dt><dd id="moves">0</dd></div>
+            <div><dt>Puan</dt><dd id="score">0</dd></div>
+        </dl>
+        <div class="sol-upper" id="upper" role="group" aria-label="Çekme ve hedef desteleri"></div>
+        <div class="sol-columns" id="columns" role="group" aria-label="Oyun sütunları"></div>
+        <p id="status" role="status" aria-atomic="true">Dağılım hazırlanıyor…</p>
+        <noscript>Solitaire için JavaScript’i etkinleştir.</noscript>
+    </section>
+    <div class="sol-actions">
+        <button type="button" id="undo">Geri al</button>
+        <button type="button" id="hint">İpucu</button>
+        <button type="button" id="auto">Otomatik tamamla</button>
+        <button type="button" id="restart">Aynı dağılım</button>
+        <button type="button" id="new">Yeni oyun</button>
+        <button type="button" id="stats">İstatistikler</button>
+    </div>
+    <details class="sol-rules"><summary>Nasıl oynanır?</summary>
+        <p>Her kart türünün hedef destesini astan papaza doğru oluştur. Sütunlarda kartları ters renkli ve azalan sırada diz. Boş sütuna yalnız papaz veya papazla başlayan bir dizi koyabilirsin.</p>
+        <p>Kartı sürükle veya önce kartı, sonra hedefi seç. Çift tıklama, uygun kartı hedef destesine taşır. Çekilen kartların yalnızca üstteki kartı oynanabilir. Çekme destesi boşalınca kalan kartları yeniden çevirebilirsin.</p>
+        <p>Günlük dağılım Türkiye saatiyle 00.00’da yenilenir. Tek ve üç kart çekişin günlük dağılımları ayrıdır. Her dağılım için kazanan bir hamle dizisi önceden doğrulanır.</p>
+    </details>
+</main>
+<dialog id="preferences" aria-labelledby="prefs-title">
+    <form method="dialog"><button>Kapat</button></form>
+    <h2 id="prefs-title">Görünüm ve ses</h2>
+    <label>Masa rengi <select id="felt"><option value="green">Zümrüt</option><option value="blue">Gece mavisi</option><option value="plum">Mürdüm</option></select></label>
+    <label>Kart arkası <select id="back"><option value="lacivert">Klasik lacivert</option><option value="bordo">Klasik bordo</option><option value="siyah">Premium siyah</option></select></label>
+    <button type="button" id="sound" aria-pressed="false">Ses efektleri</button>
+</dialog>
+<dialog id="statistics" aria-labelledby="stats-title">
+    <form method="dialog"><button>Kapat</button></form>
+    <h2 id="stats-title">İstatistikler</h2><p id="stats-filter"></p>
+    <dl>
+        <div><dt>Tamamlanan</dt><dd id="wins">0</dd></div>
+        <div><dt>En az hamle</dt><dd id="best-moves">—</dd></div>
+        <div><dt>En kısa süre</dt><dd id="best-time">—</dd></div>
+        <div><dt>En yüksek puan</dt><dd id="best-score">—</dd></div>
+    </dl>
+</dialog>
+<footer class="wrap foot"><span>© Atış Ajans</span><a href="/lisanslar/#solitaire-license">Lisanslar</a></footer>
+</body>
+</html>

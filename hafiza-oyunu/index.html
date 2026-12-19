@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hafıza Oyunu (Eşini Bul) | Atış Ajans Oyun</title>
+<meta name="description" content="Kartları çevir ve eşlerini bul. Beş görsel tema, dört zorluk, günlük bulmaca ve sınırsız oyunla ücretsiz hafıza oyunu oyna.">
+<link rel="canonical" href="https://oyun.atisajans.com/hafiza-oyunu/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:site_name" content="Atış Ajans Oyun">
+<meta property="og:title" content="Hafıza Oyunu (Eşini Bul) | Atış Ajans Oyun">
+<meta property="og:description" content="Kartları çevir, eşleri bul ve kişisel rekorunu geliştir. Günlük bulmaca ve sınırsız oyun.">
+<meta property="og:url" content="https://oyun.atisajans.com/hafiza-oyunu/">
+<link rel="stylesheet" href="/assets/site.css?v=layout1212">
+<link rel="stylesheet" href="./oyun.css">
+<script src="/assets/theme.js?v=game-ads3"></script>
+<script type="module" src="./oyun.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+<atis-game-header></atis-game-header>
+<main class="wrap game memory" id="icerik">
+    <section class="intro">
+        <a class="games-back" href="/">Tüm oyunlar</a>
+        <h1>Hafıza Oyunu</h1>
+        <p class="tagline">Eşini Bul</p>
+        <p>İki kart çevir. Aynı görseli bulursan çift açık kalır. Oyun, tüm çiftleri bulduğunda biter.</p>
+        <details><summary>Günlük ve sınırsız oyun</summary>
+            <p>Günlük dizilim her tema ve zorluk için Türkiye saatiyle gece yarısında değişir. Sınırsız modda her yeni oyunda kartlar yeniden karışır.</p>
+            <p>Süre ilk kartla başlar ve sekmeden ayrıldığında durur. İlerleme ve rekorlar bu tarayıcıya kaydedilir.</p>
+        </details>
+    </section>
+    <section class="panel memory-panel" aria-label="Oyun alanı">
+        <div class="modes" aria-label="Oyun modu" role="group">
+            <button type="button" data-mode="daily" aria-pressed="true">Günlük</button>
+            <button type="button" data-mode="endless" aria-pressed="false">Sınırsız</button>
+        </div>
+        <div class="memory-options">
+            <label>Zorluk
+                <select id="level"><option value="easy">Kolay · 12 kart</option><option value="medium">Orta · 16 kart</option><option value="hard">Zor · 24 kart</option><option value="expert">Uzman · 36 kart</option></select>
+            </label>
+            <label>Kart teması
+                <select id="pack"><option value="fruit">Meyve</option><option value="animals">Hayvan</option><option value="objects">Nesne</option><option value="vehicles">Araç</option><option value="shapes">Geometrik şekil</option></select>
+            </label>
+        </div>
+        <dl class="memory-scores">
+            <div><dt>Süre</dt><dd id="elapsed">0:00</dd></div>
+            <div><dt>Hamle</dt><dd id="moves">0</dd></div>
+            <div><dt>Eşleşme</dt><dd id="pairs">0 / 6</dd></div>
+        </dl>
+        <div id="cards" role="group" aria-label="Hafıza kartları"></div>
+        <p id="status" role="status" aria-atomic="true">İlk kartını seç.</p>
+        <div class="memory-actions">
+            <button type="button" id="restart">Yeniden başlat</button>
+            <button type="button" id="stats">İstatistikler</button>
+            <button type="button" id="sound" aria-pressed="false">Ses</button>
+        </div>
+        <noscript>Hafıza Oyunu için JavaScript’i etkinleştir.</noscript>
+    </section>
+</main>
+<dialog id="statistics" aria-labelledby="stats-title">
+    <form method="dialog"><button type="submit">Kapat</button></form>
+    <h2 id="stats-title">İstatistikler</h2>
+    <p id="stats-filter"></p>
+    <dl>
+        <div><dt>Tamamlanan</dt><dd id="wins">0</dd></div>
+        <div><dt>En az hamle</dt><dd id="best-moves">—</dd></div>
+        <div><dt>En kısa süre</dt><dd id="best-time">—</dd></div>
+    </dl>
+</dialog>
+<footer class="wrap foot"><span>© Atış Ajans</span><a href="/lisanslar/#hafiza-license">Lisanslar</a></footer>
+</body>
+</html>

@@ -1,0 +1,6 @@
+AddCharset UTF-8 .txt
+
+<FilesMatch "^(tahminler|cevaplar)\.txt$">
+    Require all denied
+    Header always set Cache-Control "no-store, max-age=0"
+</FilesMatch>

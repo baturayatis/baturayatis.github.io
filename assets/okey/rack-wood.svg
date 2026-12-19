@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 108" preserveAspectRatio="none">
+<defs>
+  <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#ac7441"/><stop offset=".14" stop-color="#87542e"/><stop offset=".7" stop-color="#673b23"/><stop offset="1" stop-color="#492719"/></linearGradient>
+  <linearGradient id="lip" x2="0" y2="1"><stop stop-color="#d19b63"/><stop offset=".42" stop-color="#a76a3d"/><stop offset="1" stop-color="#57321e"/></linearGradient>
+  <pattern id="grain" patternUnits="userSpaceOnUse" width="240" height="54">
+    <path d="M-10 4C33 4 45 0 81 1s37 5 69 5 44-4 102-1M-8 10c39 0 69-5 108-2q37 6 68 4l84-3M-6 19q70-8 109-4t69 4l82-2M-12 31c36-2 73-1 111-6s59-3 87 0 46 2 70 0M-12 43c43-4 79 3 117-5s54-4 80-1 50 3 72-1M-8 48c47-1 70 2 109-3s55-4 91-1 44 1 63-2" fill="none" stroke="#f5be7f" stroke-opacity=".24" stroke-width=".6"/>
+    <path d="M-12 15q69-8 110-4t69 3l87-3M-12 35c34-3 69 3 110-5s56-3 89 0 46 2 70 0M-8 52q70-9 109-4t69 2l86-3" fill="none" stroke="#392016" stroke-opacity=".55" stroke-width=".8"/>
+    <path d="M75 27q23-7 44-3 10 3-3 4-19 3-33 2m6-3q12-2 23-1" fill="none" stroke="#43261a" stroke-opacity=".4" stroke-width=".55"/>
+  </pattern>
+</defs>
+<rect width="480" height="108" rx="8" fill="url(#wood)"/>
+<rect width="480" height="108" rx="8" fill="url(#grain)"/>
+<path d="M0 49h480v9H0zm0 49h480v10H0z" fill="url(#lip)"/>
+<path d="M3 2h474M3 50h474M3 99h474" stroke="#f9cca0" stroke-opacity=".53" fill="none"/>
+<path d="M3 57h474M3 106h474" stroke="#321a12" stroke-opacity=".7" fill="none"/>
+</svg>

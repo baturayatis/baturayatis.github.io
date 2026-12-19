@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelime Tahmin – Günlük Kelime Oyunu</title>
+<meta name="description" content="Beş harfli Türkçe kelimeyi altı tahminde bul. Günlük ve sınırsız modda ücretsiz oyna, serini takip et.">
+<meta property="og:title" content="Kelime Tahmin – Günlük Kelime Oyunu">
+<meta property="og:description" content="Atış Ajans'ın ücretsiz Türkçe kelime oyunu.">
+<link rel="canonical" href="https://oyun.atisajans.com/kelime-tahmin/">
+<link rel="stylesheet" href="/assets/site.css?v=layout1212">
+<link rel="stylesheet" href="./kelime.css">
+<script src="/assets/theme.js?v=game-ads3"></script>
+<script type="module" src="./oyun.mjs?v=server2"></script>
+</head>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+<atis-game-header></atis-game-header>
+<main class="wrap game word-game" id="icerik">
+<section class="intro">
+<a class="games-back" href="/">Tüm oyunlar</a>
+<h1>Kelime Tahmin</h1><p class="tagline">Günlük Kelime Oyunu</p>
+<p>Beş harfli kelimeyi altı tahminde bul. Her harfin yanındaki işaret sana ipucu verir.</p>
+<ul class="legend"><li><b class="exact">●</b> Doğru yerde</li><li><b class="present">◐</b> Başka yerde</li><li><b class="absent">–</b> Eşleşmedi</li></ul>
+<button type="button" id="stats">İstatistikler</button>
+</section>
+<section class="panel" aria-label="Kelime Tahmin oyun alanı">
+<div class="modes" role="group" aria-label="Oyun modu"><button type="button" data-mode="daily" aria-pressed="true">Günlük</button><button type="button" data-mode="endless" aria-pressed="false">Sınırsız</button></div>
+<div id="board" aria-label="Tahminler"></div>
+<p id="status" role="status">Oyun hazırlanıyor…</p>
+<div id="keyboard" aria-label="Türkçe klavye"></div>
+<div id="actions" hidden><button type="button" id="share">Sonucu paylaş</button><button type="button" id="again" hidden>Yeni oyun</button></div>
+<noscript>Oyunu oynamak için JavaScript’i etkinleştir.</noscript>
+</section>
+</main>
+<footer class="wrap foot"><span>© Atış Ajans</span><a href="/lisanslar/">Lisanslar</a></footer>
+<dialog id="statistics" aria-labelledby="stats-title"><form method="dialog"><button aria-label="Kapat">Kapat</button></form><h2 id="stats-title">İstatistikler</h2><p id="stats-mode"></p><dl id="stats-values"></dl></dialog>
+</body>
+</html>
