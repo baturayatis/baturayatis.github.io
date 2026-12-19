@@ -1,4 +1,4 @@
-import {initUI,make,button,boardInput,shuffle,delay} from './ui.mjs?v=result1';
+import {initUI,make,button,boardInput,shuffle,delay,pointerSurface} from './ui.mjs?v=touch2';
 const levels={easy:{w:8,h:8,n:10},normal:{w:12,h:12,n:24},hard:{w:15,h:15,n:45}};
 export function neighbors(i,w,h){const r=Math.floor(i/w),c=i%w,out=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if((a||b)&&r+a>=0&&r+a<h&&c+b>=0&&c+b<w)out.push((r+a)*w+c+b);return out}
 export function mineCreate(w,h,n){return {w,h,n,cells:Array.from({length:w*h},()=>({mine:false,clue:0,revealed:false,flag:false})),started:false,ended:false,won:false,revealed:0,flags:0}}
@@ -59,15 +59,24 @@ export function gemCreate(rng=Math.random){
  const a=Array.from({length:64},(_,i)=>(i%8+2*Math.floor(i/8))%6);a[0]=1;a[1]=0;a[8]=1;return a;
 }
 export function gemRefill(a,matched,rng=Math.random){const b=[...a];for(const i of matched)b[i]=-1;for(let c=0;c<8;c++){const remaining=[];for(let r=7;r>=0;r--)if(b[r*8+c]>=0)remaining.push(b[r*8+c]);for(let r=7;r>=0;r--)b[r*8+c]=remaining.length?remaining.shift():Math.floor(rng()*6)}return b}
+export function gemSwipeTarget(i,dx,dy){const j=i+(Math.abs(dx)>Math.abs(dy)?(dx>0?1:-1):(dy>0?8:-8));return j>=0&&j<64&&adjacent(i,j)?j:-1}
 function gems(){
  const ui=initUI('mucevher');let a,grid,selected=-1,moves,score,locked,serial=0,ended,goal=2200;
  const colors=['Kırmızı','Mavi','Yeşil','Sarı','Mor','Turuncu'];
- function restart(){serial++;a=gemCreate();selected=-1;moves=25;score=0;locked=ended=false;grid=make('div','ng-gems');grid.setAttribute('aria-label','Mücevher tahtası');ui.stage.replaceChildren(grid);boardInput(grid,choose,()=>!locked&&!ended);ui.setControls(button('İpucu',hint));render();ui.info('Yan yana iki mücevheri değiştir, en az üç aynı rengi eşleştir.')}
+ function restart(){serial++;a=gemCreate();selected=-1;moves=25;score=0;locked=ended=false;grid=make('div','ng-gems');grid.setAttribute('aria-label','Mücevher tahtası');ui.stage.replaceChildren(grid);bindGems();ui.setControls(button('İpucu',hint));render();ui.info('Yan yana iki mücevheri değiştir, en az üç aynı rengi eşleştir.')}
  function hint(){if(locked||ended)return;for(let i=0;i<64;i++)for(const j of [i+1,i+8])if(j<64&&adjacent(i,j)&&gemMatches(gemSwap(a,i,j)).size){selected=i;render();grid.querySelector('[data-square="'+j+'"]').style.outline='2px dashed #ffe3a1';ui.info('İşaretli iki mücevheri değiştir.');ui.play('key');return}}
  function render(pop=new Set(),fall=false){const frag=document.createDocumentFragment();a.forEach((n,i)=>{const b=make('button','ng-gem-cell'+(i===selected?' selected':'')+(pop.has(i)?' pop':'')+(fall?' fall':''));b.type='button';b.dataset.square=i;b.dataset.color=n;b.setAttribute('aria-label',colors[n]+' '+(Math.floor(i/8)+1)+'. satır '+(i%8+1)+'. sütun');b.append(make('span','ng-gem'));frag.append(b)});grid.replaceChildren(frag);ui.setStats([['Puan',score],['Hedef',goal],['Hamle',moves]])}
+ function bindGems(){let gesture=null;
+  function move(e){if(!gesture||gesture.done)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;if(Math.max(Math.abs(dx),Math.abs(dy))<gesture.threshold)return;gesture.done=true;const j=gemSwipeTarget(gesture.i,dx,dy);if(j>=0)swapFrom(gesture.i,j);else{selected=-1;render()}}
+  pointerSurface(grid,{start(e){if(locked||ended)return false;const cell=e.target.closest('[data-square]');if(!cell)return false;gesture={i:Number(cell.dataset.square),x:e.clientX,y:e.clientY,threshold:Math.max(7,cell.getBoundingClientRect().width*.23),done:false};return true},move,end(e){move(e);if(gesture&&!gesture.done)choose(gesture.i);gesture=null},cancel(){gesture=null}});
+  grid.addEventListener('click',e=>{if(e.detail===0){const cell=e.target.closest('[data-square]');if(cell)choose(Number(cell.dataset.square))}});
+ }
  async function choose(i){
   if(locked||ended)return;if(selected<0||selected===i||!adjacent(selected,i)){selected=i;render();return}
-  const original=a,swap=gemSwap(a,selected,i);selected=-1;locked=true;const v=serial;a=swap;render();ui.play('key');await delay(150);if(v!==serial)return;
+  return swapFrom(selected,i)
+ }
+ async function swapFrom(from,i){
+  if(locked||ended||!adjacent(from,i))return;const original=a,swap=gemSwap(a,from,i);selected=-1;locked=true;const v=serial;a=swap;render();ui.play('key');await delay(150);if(v!==serial)return;
   let matched=gemMatches(a);
   if(!matched.size){a=original;ui.play('miss');render();ui.info('Eşleşme oluşmadı. Başka iki mücevher seç.');locked=false;return}
   moves--;let chain=0;

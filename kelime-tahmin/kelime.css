@@ -67,3 +67,8 @@
     .word-game #stats {grid-column:2;grid-row:1;font-size:.85rem}
     .word-game #status {block-size:2.25rem;margin:.15rem 0}
 }
+
+/* Result is content-sized, never constrained to the single-line hint height. */
+.word-game #status.atis-result-card{height:auto!important;block-size:auto!important;min-block-size:5rem!important;box-sizing:border-box;padding:.85rem .7rem!important;margin:1rem 0 .65rem!important;overflow:visible;flex-wrap:wrap;gap:.65rem!important}
+.word-game #status.atis-result-card>*{min-width:0;max-width:100%}
+.word-game [hidden]{display:none!important}

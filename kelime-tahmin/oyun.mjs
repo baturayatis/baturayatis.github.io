@@ -97,6 +97,7 @@ function render() {
         button.className = mark || '';
         button.setAttribute('aria-label', mark ? letter + ', ' + marks[mark][1] : letter);
     }
+    keyboard.hidden = !!game.result;
     byId('actions').hidden = !game.result;
     byId('again').hidden = mode !== 'endless';
     if (game.result) AtisGameResult.show(status, game.result === 'win' ? 'win' : 'loss', 'Kelime: '+normalize(game.answer)+' · '+game.guesses.length+'/6 tahmin');
