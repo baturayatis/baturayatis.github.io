@@ -1,4 +1,3 @@
-import { trackGame } from '/assets/portal-analytics.mjs';
 import {achievementList,careerFrom,completedMatch,difficulties,matchLengths,profileFrom,profileKey,readMatches,storeMatch} from './career.mjs';
 import {capacity,columns,placeTile,restoreSlots,slotTarget} from './rack.mjs';
 import {botAction} from './bots.mjs';
@@ -161,12 +160,21 @@ function outcome(v){
     if(winner===null)return is101?'Deste bitti.':'Deste bitti. Bu el puansız kapandı.';
     return winner===0?'Eli kazandın!':names[winner]+' eli kazandı.';
 }
+function resultDisplay(v){
+    if(!v.result)return null;
+    if(v.result.matchOver){
+        const best=(is101?Math.min:Math.max)(...v.scores),leaders=v.scores.filter(s=>s===best).length;
+        return {kind:v.scores[0]!==best?'loss':leaders>1?'draw':'win',scope:'MAÇ'};
+    }
+    return {kind:v.result.winner===null?'draw':v.result.winner===0?'win':'loss',scope:'EL'};
+}
 function signed(points){return points>0?'+'+points:String(points);}
 function showResult(v=localView()){
     if(!v.result)return;
     const best=(is101?Math.min:Math.max)(...v.scores);
     const leaders=names.filter((_,i)=>v.scores[i]===best).join(', ');
-    $('result-title').textContent=v.result.matchOver?'Maç sonucu':v.round+'. el sonucu';
+    const display=resultDisplay(v);
+    AtisGameResult.show($('result-title'),display.kind,display.scope==='MAÇ'?'Maç sonucu':v.round+'. el sonucu',{flash:false});
     $('result-note').textContent=outcome(v)+(v.result.matchOver?' Maç lideri: '+leaders+'.':'');
     const award=career.awards.get(match.id);
     show('result-xp',Boolean(award));
@@ -302,7 +310,8 @@ function render(before=positions()){
     const summary=$('draft-summary');
     summary.hidden=!draft.length;
     summary.textContent=draft.length?'Hazırlanan gruplar: '+draft.map(group=>group.map(tile=>tileName(tile,v.joker)).join(' + ')).join(' · '):'';
-    $('okey-status').textContent=status(v);
+    if(v.result){const d=resultDisplay(v);AtisGameResult.show($('okey-status'),d.kind,d.scope==='MAÇ'?'Maç sonucu':outcome(v),{flash:false})}
+    else {AtisGameResult.clear($('okey-status'));$('okey-status').textContent=status(v);}
     markers();
     animateTiles(before);
 }
@@ -324,7 +333,6 @@ function move(action,seat=0,before=positions()){
     const prior=state,result=transition(state,seat,{...action,revision:state.revision});
     if(!result.ok){notice=result.error;render(before);if(seat===0)playSound('error');return false;}
     state=result.state;
-    if(seat===0) trackGame(match);
     if(seat===0){
         if(action.type==='draw'){
             const tile=state.hands[0].find(id=>!prior.hands[0].includes(id));
@@ -352,7 +360,6 @@ function move(action,seat=0,before=positions()){
         }
         match.pending=completedMatch(match,variant,state.result,state.scores,Date.now());
         if(match.pending){
-            trackGame(match, match.pending.won ? 'win' : match.pending.tied ? 'draw' : 'loss', true);
             save();settleMatch();
             const award=career.awards.get(match.id);
             if(award)notifyAward(award);

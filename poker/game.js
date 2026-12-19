@@ -15,7 +15,7 @@ log(i,msg){this.history.push({i,msg});this.history=this.history.slice(-12);this.
 commit(i,n){const s=this.seats[i],a=Math.max(0,Math.min(n,s.stack));s.stack-=a;s.round+=a;s.total+=a;return a}
 start(){
  if(!["idle","over"].includes(this.phase)||this.seats[0].stack<=0||this.seats.filter(s=>s.stack>0).length<2)return false;
- this.shoe=C.deck();this.board=[];this.street=0;this.showdown=false;this.winners=[];this.paid=[0,0,0,0];this.lastPot=0;this.history=[];this.pending=new Set();this.acted=new Map();this.lastRaise=BB;
+ this.openingStack=this.seats[0].stack;this.shoe=C.deck();this.board=[];this.street=0;this.showdown=false;this.winners=[];this.paid=[0,0,0,0];this.lastPot=0;this.history=[];this.pending=new Set();this.acted=new Map();this.lastRaise=BB;
  for(const s of this.seats){s.out=s.stack<=0;s.folded=s.out;s.hole=[];s.round=0;s.total=0;s.action=s.out?"Elendi":"";s.rank=null}
  this.button=this.nextSeat(this.button,i=>!this.seats[i].out);
  const playing=this.active,small=playing.length===2?this.button:this.nextSeat(this.button,i=>this.live(i)),big=this.nextSeat(small,i=>this.live(i));
@@ -84,7 +84,7 @@ bot(i){const l=this.legal(i),s=this.seats[i];if(!l)return null;const [a,b]=s.hol
 }
 if(typeof module!=="undefined"&&module.exports){module.exports=Poker;return}
 const $=id=>document.getElementById(id),G=new Poker(),fmt=C.fmt;let busy=false,revealed=false,raiseTarget=20;
-function status(a,b){$("status").textContent=a;$("detail").textContent=b}
+function status(a,b){AtisGameResult.clear($("status"));$("status").textContent=a;$("detail").textContent=b}
 function potChips(n){const el=$("potChips");el.replaceChildren();let left=n;for(const v of [100,50,25,10,5])while(left>=v&&el.children.length<6){el.append(C.chipEl(v,true));left-=v}if(left&&el.children.length<6)el.append(C.chipEl(left,true))}
 function render(opts={}){
  $("bank").textContent=fmt(G.seats[0].stack);$("potValue").textContent=fmt(G.phase==="over"?G.lastPot:G.pot);potChips(G.phase==="over"?G.lastPot:G.pot);$("stage").textContent=G.phase==="over"?(G.showdown?"Kartlar açıldı":"El tamamlandı"):streetNames[G.street]||"El başlıyor";
@@ -104,7 +104,7 @@ async function advance(){
  busy=true;
  while(true){
    const r=G.advance();
-   if(r==="over"){busy=false;const me=G.winners.includes(0),paid=G.paid[0];const names=G.winners.map(i=>G.seats[i].label).join(", ");status(me?"Kazandın!":"El tamamlandı",names?names+(G.winners.length>1?" potu paylaştı.":" potu kazandı."):"Pot dağıtıldı.");$("notice").classList.remove("hidden");C.notify($("notice"),paid?("Sana "+fmt(paid)+" jeton döndü."):"Yeni el ile devam edebilirsin.",me?"win":"");if(me)C.play("win");render();return}
+   if(r==="over"){busy=false;const me=G.winners.includes(0),paid=G.paid[0];const names=G.winners.map(i=>G.seats[i].label).join(", ");status("El tamamlandı",names?names+(G.winners.length>1?" potu paylaştı.":" potu kazandı."):"Pot dağıtıldı.");$("notice").classList.remove("hidden");C.notify($("notice"),paid?("Sana "+fmt(paid)+" jeton döndü."):"Yeni el ile devam edebilirsin.",me?"win":"");const net=G.seats[0].stack-G.openingStack;AtisGameResult.show($("status"),G.seats[0].folded?"loss":net>0?"win":net<0||!me?"loss":"draw","El sonucu · "+(net>0?"+":"")+fmt(net)+" sanal jeton");if(me)C.play("win");render();return}
    if(r==="street"){let from=G.street===1?0:G.board.length-1;status(streetNames[G.street],"Ortak kartlar açılıyor.");render({boardLimit:from});for(let n=from+1;n<=G.board.length;n++){await C.sleep(250);render({boardLimit:n});C.play("deal")}await C.sleep(150);continue}
    if(G.turn===0){busy=false;raiseTarget=G.current+G.lastRaise;const l=G.legal(0);status("Sıra sende",l?.call?"Gör, artır veya çekil.":"Pas geçebilir veya artırabilirsin.");render();return}
    const i=G.turn;status(G.seats[i].label+" düşünüyor","Rakibin karar veriyor.");render();await C.sleep(530+C.randomInt(330));const a=G.bot(i)||{kind:"call"};const res=G.act(i,a.kind,a.target);if(!res){const fallback=G.act(i,"call");if(!fallback)throw Error("No valid bot action")}if(res?.amount>0){C.chipFly($("seat"+i),$("pot"),res.amount);C.play("chip")}render();await C.sleep(220)

@@ -1,4 +1,3 @@
-import { trackGame } from '/assets/portal-analytics.mjs';
 import { dayKey, flip, levels, newGame, validGame } from './model.mjs';
 import { backArt, cardArt } from './art.mjs';
 
@@ -66,6 +65,8 @@ function render() {
     byId('moves').textContent = game.moves;
     byId('pairs').textContent = `${game.matched.length / 2} / ${levels[level]}`;
     updateTime();
+    if (finished()) AtisGameResult.show(status, 'win', 'Tüm çiftleri '+game.moves+' hamlede · '+formatTime(game.elapsed)+' sürede buldun.');
+    else AtisGameResult.clear(status);
 }
 
 function buildBoard() {
@@ -104,8 +105,7 @@ function load(restart = false) {
     modeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
     buildBoard();
     render();
-    status.textContent = finished() ? 'Tüm çiftleri buldun!' :
-        game.open.length || game.moves ? 'Oyunun kaldığı yerden devam ediyor.' : 'İlk kartını seç.';
+    if (!finished()) status.textContent = game.open.length || game.moves ? 'Oyunun kaldığı yerden devam ediyor.' : 'İlk kartını seç.';
     saveSettings();
     save();
 }
@@ -129,10 +129,8 @@ function choose(index) {
         cards[index].button.focus();
         return;
     }
-    const resumed = Boolean(game.moves || game.open.length);
     const result = flip(game, index);
     if (!result) return;
-    trackGame(game, result === 'win' ? 'win' : '', resumed);
     clockStart ??= performance.now();
     playSound(result);
     if (result === 'win') {
@@ -141,7 +139,7 @@ function choose(index) {
         records.bestMoves = Math.min(records.bestMoves ?? Infinity, game.moves);
         records.bestTime = Math.min(records.bestTime ?? Infinity, game.elapsed);
     }
-    status.textContent = {
+    if (result !== 'win') status.textContent = {
         open: `${cards[index].label}. Eşini bulmak için bir kart daha seç.`,
         miss: `Kartlar farklı. ${cards[game.open[0]]?.label ?? ''} ve ${cards[index].label}.`,
         match: `Eşleşti. ${cards[index].label}.`,

@@ -1,4 +1,3 @@
-import { trackGame } from '/assets/portal-analytics.mjs';
 import { apply, autoFinish, dayKey, DRAW, hint, isColumn, legal, rank, replay, sourceCard, suit, suitNames, suitSymbols, top, WASTE, won } from './model.mjs';
 import { findDeal, hash, shuffled } from './solver.mjs';
 
@@ -42,7 +41,7 @@ const formatTime = ms => {
     const seconds = Math.floor(ms / 1000);
     return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
 };
-const say = message => { byId('status').textContent = message; };
+const say = message => { AtisGameResult.clear(byId('status')); byId('status').textContent = message; };
 
 function save() {
     if (!game) return;
@@ -232,6 +231,8 @@ function render(arrival) {
     if (arrival !== undefined) table.querySelector(`[data-target="${arrival}"]`)?.setAttribute('data-arrive','');
     marks();
     const complete = current && won(current);
+    if (complete) AtisGameResult.show(byId('status'), 'win', game.actions.length+' hamle · '+formatTime(game.elapsed)+' · '+current.score+' puan');
+    else AtisGameResult.clear(byId('status'));
     finishPlan = current && !complete ? autoFinish(current, game.draw) : null;
     byId('moves').textContent = game?.actions.length ?? 0;
     byId('score').textContent = current?.score ?? 0;
@@ -263,7 +264,6 @@ function commit(action) {
     game.actions.push(action);
     selected = highlighted = null;
     const solved = won(next);
-    trackGame(game, solved ? 'win' : '', game.actions.length > 1);
     if (solved) {
         pause();
         if (!game.awarded) {
@@ -287,7 +287,7 @@ function commit(action) {
     }
     render(action[2]);
     if (!won(next) && !hint(next,game.draw).action) {
-        say('Geçerli hamle kalmadı. Geri alabilir veya dağılımı baştan oynayabilirsin.');
+        AtisGameResult.show(byId('status'), 'info', 'Geri alabilir veya dağılımı baştan oynayabilirsin.', {title:'HAMLE KALMADI'});
     }
     save();
     return true;
@@ -391,7 +391,7 @@ byId('hint').addEventListener('click', () => {
     selected = null;
     highlighted = result.action;
     marks();
-    if (!highlighted) say('Geçerli hamle kalmadı. Geri alabilir veya dağılımı baştan oynayabilirsin.');
+    if (!highlighted) AtisGameResult.show(byId('status'), 'info', 'Geri alabilir veya dağılımı baştan oynayabilirsin.', {title:'HAMLE KALMADI'});
     else if (result.noProgress) say('İlerleten bir hamle bulunamadı. İşaretlenen sütun değişimi geçerli.');
     else say(highlighted[0] === DRAW ? 'Çekme destesini kullan.' : 'İşaretli kartı işaretli hedefe taşı.');
 });

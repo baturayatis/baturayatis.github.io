@@ -1,4 +1,3 @@
-import { trackGame } from '/assets/portal-analytics.mjs';
 import { localApi } from './yerel-api.mjs';
 import { alphabet, maxGuesses, normalize, dayKey, feedback, streak } from './client.mjs';
 
@@ -56,7 +55,6 @@ async function request(action = 'state') {
             games[mode] = legacy ? legacyDaily : data.game;
             if (!legacy && response.ok && action === 'guess' && data.game.guesses.length > (game?.guesses.length ?? 0)) {
                 effects.play(data.game.result === 'win' ? 'win' : data.game.result ? 'loss' : 'guess');
-                trackGame(mode + ':' + data.game.id, data.game.result === 'win' ? 'win' : data.game.result ? 'loss' : '', data.game.guesses.length > 1);
             }
             save(current());
             render();
@@ -69,7 +67,7 @@ async function request(action = 'state') {
     }
 }
 
-function notice(text = '') { status.textContent = text; }
+function notice(text = '') { AtisGameResult.clear(status); status.textContent = text; }
 
 function render() {
     const game = current();
@@ -101,7 +99,8 @@ function render() {
     }
     byId('actions').hidden = !game.result;
     byId('again').hidden = mode !== 'endless';
-    notice(game.result ? (game.result === 'win' ? 'Bildin! ' : 'Hakların doldu. ') + 'Kelime ' + normalize(game.answer) + '.' : '');
+    if (game.result) AtisGameResult.show(status, game.result === 'win' ? 'win' : 'loss', 'Kelime: '+normalize(game.answer)+' · '+game.guesses.length+'/6 tahmin');
+    else notice();
 }
 
 function syncDay() {

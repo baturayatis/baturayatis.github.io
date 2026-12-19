@@ -1,4 +1,4 @@
-import {initUI,make,button,boardInput,shuffle,delay} from './ui.mjs';
+import {initUI,make,button,boardInput,shuffle,delay} from './ui.mjs?v=result1';
 const levels={easy:{w:8,h:8,n:10},normal:{w:12,h:12,n:24},hard:{w:15,h:15,n:45}};
 export function neighbors(i,w,h){const r=Math.floor(i/w),c=i%w,out=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if((a||b)&&r+a>=0&&r+a<h&&c+b>=0&&c+b<w)out.push((r+a)*w+c+b);return out}
 export function mineCreate(w,h,n){return {w,h,n,cells:Array.from({length:w*h},()=>({mine:false,clue:0,revealed:false,flag:false})),started:false,ended:false,won:false,revealed:0,flags:0}}
@@ -36,7 +36,7 @@ function mines(){
  }
  function action(i,flag){if(s.ended)return;if(flag){if(mineFlag(s,i)){ui.play('key');render()}return}const result=mineReveal(s,i);if(result==='none')return;
   if(!start){start=Date.now();timer=setInterval(()=>{seconds=Math.floor((Date.now()-start)/1000);status()},250)}
-  if(result==='win'||result==='loss'){clearInterval(timer);seconds=Math.floor((Date.now()-start)/1000);ui.play(result);render();const msg=result==='win'?'Bütün güvenli kareleri açtın!':'Mayına bastın. Yeniden deneyebilirsin.';ui.info(msg);const endedGame=s;setTimeout(()=>{if(s===endedGame&&s.ended)ui.result(result==='win'?'Tebrikler!':'Oyun bitti',msg,newGame)},650);return}
+  if(result==='win'||result==='loss'){clearInterval(timer);seconds=Math.floor((Date.now()-start)/1000);ui.play(result);render();const msg=result==='win'?'Bütün güvenli kareleri açtın!':'Mayına bastın. Yeniden deneyebilirsin.';ui.info(msg);const endedGame=s;setTimeout(()=>{if(s===endedGame&&s.ended)ui.result(result,msg,newGame)},650);return}
   ui.play('correct');render()
  }
  ui.restart(newGame);newGame();
@@ -78,7 +78,7 @@ function gems(){
   }
   if(!gemHasMove(a)){a=gemCreate();ui.info('Yeni hamleler için tahta karıştırıldı.')}
   locked=false;render();
-  if(score>=goal||moves===0){ended=true;const win=score>=goal;ui.play(win?'win':'loss');ui.result(win?'Hedef tamam!':'Hamlelerin bitti',score+' puan · hedef '+goal,restart)}
+  if(score>=goal||moves===0){ended=true;const win=score>=goal;ui.play(win?'win':'loss');ui.result(win?'win':'loss',(win?'Hedef tamam · ':'Hamleler bitti · ')+score+' puan · hedef '+goal,restart)}
  }
  ui.restart(restart);restart()
 }

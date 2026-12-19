@@ -1,4 +1,3 @@
-import { trackGame } from '/assets/portal-analytics.mjs';
 import { puzzles } from './bulmacalar.mjs';
 import { solve, difficulty, randomSource, transform, dayKey, dailySeed, peers, isComplete, formatTime } from './motor.mjs';
 
@@ -91,7 +90,8 @@ function render() {
     get('undo').disabled = game.complete || !game.undo.length;
     get('notes').disabled = get('erase').disabled = get('hint').disabled = game.complete;
     get('next').hidden = state.mode !== 'endless';
-    get('status').textContent = game.complete ? 'Tebrikler, bulmaca tamamlandı!' : draftMessage;
+    if (game.complete) AtisGameResult.show(get('status'), 'win', 'Sudoku tamamlandı · '+formatTime(game.seconds)+' · '+game.errors+' hata');
+    else { AtisGameResult.clear(get('status')); get('status').textContent = draftMessage; }
 }
 function select(i, focus = false) {
     selected = i;
@@ -116,7 +116,6 @@ function edit(value, hint = false) {
     elapsed();
     const solved = isComplete(game.values, game.solution);
     effects.play(solved ? 'win' : pencil ? 'note' : !next ? 'erase' : next !== game.solution[i] ? 'miss' : 'correct');
-    trackGame(game, solved ? 'win' : '', game.undo.length > 1);
     if (solved) {
         game.complete = true;
         const stats = state.stats[scope()] ??= { completed:0, best:null, total:0, errors:0 };

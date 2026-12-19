@@ -1,4 +1,4 @@
-import {initUI,make,boardInput} from './ui.mjs';
+import {initUI,make,boardInput} from './ui.mjs?v=result1';
 const row=i=>Math.floor(i/8), col=i=>i%8, idx=(r,c)=>r*8+c, inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
 const color=p=>p?(p===p.toUpperCase()?'w':'b'):null, other=c=>c==='w'?'b':'w';
 const xy=i=>'abcdefgh'[col(i)]+(8-row(i));
@@ -106,7 +106,7 @@ function boardGame(kind){
  let s,selected=-1,last=[],version=0,busy=false,over=false,level='normal',promotion='q',chain=null,repetitions=new Map(),moves=[],count=0;
  const newBoard=()=>{ui.stage.replaceChildren(frame);version++;s=chess?chessStart():damaStart();selected=-1;last=[];busy=over=false;chain=null;count=0;repetitions=new Map();remember();render();};
  function remember(){const k=chess?chessKey(s):s.b.map(x=>x||'.').join('')+'|'+s.turn;repetitions.set(k,(repetitions.get(k)||0)+1);return repetitions.get(k)}
- function finish(result,detail){over=true;busy=false;ui.info(detail);ui.play(result==='win'?'win':result==='loss'?'loss':'guess');ui.result(result==='win'?'Kazandın!':result==='loss'?'Rakip kazandı':'Berabere',detail,newBoard)}
+ function finish(result,detail){over=true;busy=false;ui.info(detail);ui.play(result==='win'?'win':result==='loss'?'loss':'guess');ui.result(result,detail,newBoard)}
  function afterMove(m){
   const old=s;const capture=chess?!!(s.b[m.to]||m.enpassant!==undefined):m.captures.length>0;s=chess?chessApply(s,m):damaApply(s,m);
   last=chess?[m.from,m.to]:[m.from,m.path.at(-1)];selected=-1;chain=null;count++;ui.play(capture?'hit':'piece');

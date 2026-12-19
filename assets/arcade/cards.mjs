@@ -1,4 +1,4 @@
-import {initUI,make,button,shuffle} from './ui.mjs';
+import {initUI,make,button,shuffle} from './ui.mjs?v=result1';
 export const suits=['C','D','H','S'];
 const suitNames={C:'Sinek',D:'Karo',H:'Kupa',S:'Maça'}, symbols={C:'♣',D:'♦',H:'♥',S:'♠'};
 const rankName=r=>({14:'A',13:'K',12:'Q',11:'J',10:'T'}[r]||String(r));
@@ -73,8 +73,8 @@ function batak(){
   turn=(i+1)%4;render();scheduleCard();
  }
  function endRound(){roundEnd=true;const delta=batakScore(tricks,bidder,bid);score=score.map((n,i)=>n+delta[i]);render();ui.info('Tur bitti · '+players.map((p,i)=>p+': '+(delta[i]>=0?'+':'')+delta[i]).join(' / '));ui.setControls();
-  if(round>=5){const best=Math.max(...score),wins=score[0]===best,tie=score.filter(x=>x===best).length>1;ui.play(wins&&!tie?'win':wins?'guess':'loss');ui.result(wins&&!tie?'Kazandın!':wins?'Berabere':'Maç bitti',players.map((p,i)=>p+' '+score[i]).join(' · '),restart)}
-  else{ui.play(delta[0]>0?'correct':'loss');ui.setControls(button('Sonraki tur',newRound,'ng-primary'))}
+  if(round>=5){const best=Math.max(...score),wins=score[0]===best,tie=score.filter(x=>x===best).length>1;ui.play(wins&&!tie?'win':wins?'guess':'loss');ui.result(wins&&!tie?'win':wins?'draw':'loss',players.map((p,i)=>p+' '+score[i]).join(' · '),restart)}
+  else{ui.roundResult(bidder===0?(tricks[0]>=bid?'win':'loss'):'info',bidder===0?(tricks[0]>=bid?'İHALEYİ KAZANDIN!':'İHALEYİ KAYBETTİN'):'TUR BİTTİ','Sen: '+tricks[0]+' el · '+(delta[0]>=0?'+':'')+delta[0]+' puan');ui.play(delta[0]>0?'correct':'loss');ui.setControls(button('Sonraki tur',newRound,'ng-primary'))}
  }
  ui.restart(restart);restart();
 }
@@ -109,7 +109,7 @@ function pisti(){
  }
  function schedule(){if(s.turn!==1||s.ended)return;const v=serial;setTimeout(()=>{if(v!==serial||s.ended)return;const c=pistiBot(s);if(c)play(1,c)},550)}
  function play(seat,c){if(blocked||s.ended)return;const r=pistiPlay(s,seat,c.id);if(!r)return;last={card:r.card,seat};initial=false;ui.play(r.pisti?'match':r.capture?'cardDraw':'card');render();if(r.pisti)ui.info(players[seat]+' pişti yaptı!');else if(r.capture)ui.info(players[seat]+' yerdeki kartları aldı.');
-  if(s.ended){blocked=true;const delta=pistiScores(s);score=score.map((n,i)=>n+delta[i]);render();ui.info('El bitti · Sen +'+delta[0]+' · Rakip +'+delta[1]);if(Math.max(...score)>=101&&score[0]!==score[1]){const won=score[0]>score[1];ui.play(won?'win':'loss');ui.result(won?'Kazandın!':'Rakip kazandı',score[0]+' – '+score[1]+' puan',restart)}else ui.setControls(button('Sonraki el',()=>{ui.setControls();newRound()},'ng-primary'));return}schedule()
+  if(s.ended){blocked=true;const delta=pistiScores(s);score=score.map((n,i)=>n+delta[i]);render();ui.info('El bitti · Sen +'+delta[0]+' · Rakip +'+delta[1]);if(Math.max(...score)>=101&&score[0]!==score[1]){const won=score[0]>score[1];ui.play(won?'win':'loss');ui.result(won?'win':'loss',score[0]+' – '+score[1]+' puan',restart)}else{ui.roundResult(delta[0]>delta[1]?'win':delta[0]<delta[1]?'loss':'draw',delta[0]>delta[1]?'ELİ KAZANDIN!':delta[0]<delta[1]?'ELİ KAYBETTİN':'EL BERABERE','Sen +'+delta[0]+' · Rakip +'+delta[1]);ui.setControls(button('Sonraki el',()=>{ui.setControls();newRound()},'ng-primary'))}return}schedule()
  }
  ui.restart(()=>{ui.setControls();restart()});restart()
 }

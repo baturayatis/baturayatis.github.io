@@ -8,12 +8,13 @@ export function initUI(id){
  const stage=$('ng-stage'),controls=$('ng-controls'),stats=$('ng-stats'),status=$('ng-status');
  const audio=window.AtisGameAudio?.bind($('ng-sound'),'atis-oyun:'+id+':sound')||{play(){}};
  const ui={stage,controls,stats,status,play:(event)=>audio.play(event),
-    info(t){status.textContent=t},
+    info(t){window.AtisGameResult.clear(status);status.textContent=t},
+    roundResult(kind,title,detail){window.AtisGameResult.show(status,kind,detail,{title})},
     setStats(entries){stats.replaceChildren(...entries.map(([label,value])=>{const el=make('div','ng-stat');el.append(make('span','',label),make('strong','',value));return el}))},
     setControls(...nodes){controls.replaceChildren(...nodes)},
     restart(handler){$('ng-new').onclick=handler},
     select(label,items,onChange,selected){const root=make('label','ng-select',label);const sel=make('select');for(const [v,l] of items){const o=make('option','',l);o.value=v;o.selected=v===selected;sel.append(o)}sel.onchange=()=>onChange(sel.value);root.append(sel);return root},
-    result(title,desc,again){const mask=make('div','ng-overlay'),box=make('div','ng-result');box.append(make('span','ng-result-icon','✦'),make('h2','',title),make('p','',desc),button('Yeniden oyna',again,'ng-primary'));mask.append(box);stage.append(mask)}
+    result(kind,desc,again,title){const mask=make('div','ng-overlay'),box=make('div','ng-result'),heading=make('h2','');heading.setAttribute('role','status');heading.setAttribute('aria-live','polite');window.AtisGameResult.show(heading,kind,desc,{title,flash:false});box.append(heading,button('Yeniden oyna',again,'ng-primary'));mask.append(box);stage.append(mask)}
  };
  $('ng-full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.parentElement.requestFullscreen()}catch{ui.info('Tam ekran bu tarayıcıda desteklenmiyor.')}};
  return ui;

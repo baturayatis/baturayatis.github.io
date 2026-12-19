@@ -1,4 +1,4 @@
-import {initUI,canvasFor,button,make,clamp,shuffle} from './ui.mjs';
+import {initUI,canvasFor,button,make,clamp,shuffle} from './ui.mjs?v=result1';
 const PI=Math.PI,TAU=2*PI;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const mag=v=>Math.hypot(v.vx||0,v.vy||0);
@@ -58,13 +58,13 @@ function pool(){
  const target=balls.find(b=>allowed(b,turn));if(target)aim={x:target.x,y:target.y};renderStats();ui.info(turn===0?'Beyaz top yerleşti. Vuruşunu yap.':'Rakip vuruşa hazırlanıyor…');return true}
  function shoot(to,p=power){if(over||moving||ballInHand||!cue().on||dist(cue(),to)<1)return false;const q=cue(),v=unit(to.x-q.x,to.y-q.y);track={first:null,potted:[],rail:false,cleared:!!groups[turn]&&!balls.some(b=>b.on&&group(b.n)===groups[turn])};q.vx=v.x*(180+p*9.5);q.vy=v.y*(180+p*9.5);moving=true;aimLocked=false;stopped=0;ui.play('piece');ui.info(turn===0?'Toplar hareket ediyor…':'Rakip vurdu.');updateControls();return true}
  function hit(kind,a,b,v){if(!track)return;if(kind==='pocket'){track.potted.push(a.n);ui.play('tileDrop')}else if(kind==='rail'){if(track.first!==null)track.rail=true;}else if(kind==='collision'){if(track.first===null&&(a.n===0||b.n===0))track.first=a.n===0?b.n:a.n;if(v>28&&performance.now()-lastSound>58){lastSound=performance.now();ui.play('hit')}}}
- function settle(){moving=false;const result=poolOutcome(track,groups,turn,balls);groups=result.groups;turn=result.turn;track=null;if(result.winner!==null){over=true;renderStats();ui.play(result.winner===0?'win':'loss');ui.result(result.winner===0?'Masayı kazandın!':'Rakip kazandı',result.foul?'Faullü son vuruş.':'8 numaralı top cebe girdi.',restart);return}
+ function settle(){moving=false;const result=poolOutcome(track,groups,turn,balls);groups=result.groups;turn=result.turn;track=null;if(result.winner!==null){over=true;renderStats();ui.play(result.winner===0?'win':'loss');ui.result(result.winner===0?'win':'loss',result.foul?'Faullü son vuruş.':'8 numaralı top cebe girdi.',restart);return}
   if(result.foul){ballInHand=true;cue().on=false;ui.play('miss');ui.info(turn===0?'Faul. Beyaz topu masada boş bir yere koy.':'Faul. Rakip beyaz topu yerleştiriyor.')}
   else ui.info(turn===0?'Sıra sende. Vuruşunu hazırla.':'Rakip masayı inceliyor…');
   botWait=0;renderStats()
  }
  function botShot(){
-  if(ballInHand){const candidates=[{x:240,y:240},{x:370,y:170},{x:210,y:330},{x:435,y:130}];for(let x=POOL.l+40;x<POOL.r-40;x+=45)for(let y=POOL.t+40;y<POOL.b-40;y+=45)candidates.push({x,y});const p=candidates.find(legalPlace);if(!p){over=true;ui.result('Masa kilitlendi','Yeni oyun başlat.',restart);return}place(p)}
+  if(ballInHand){const candidates=[{x:240,y:240},{x:370,y:170},{x:210,y:330},{x:435,y:130}];for(let x=POOL.l+40;x<POOL.r-40;x+=45)for(let y=POOL.t+40;y<POOL.b-40;y+=45)candidates.push({x,y});const p=candidates.find(legalPlace);if(!p){over=true;ui.result('info','Yeni oyun başlat.',restart,'MASA KİLİTLENDİ');return}place(p)}
   const q=cue(),targets=balls.filter(b=>allowed(b,1));let best=null;for(const target of targets)for(const pocket of POOL.pockets){const d=unit(pocket.x-target.x,pocket.y-target.y),ghost={x:target.x-d.x*POOL.rad*2,y:target.y-d.y*POOL.rad*2};if(ghost.x<POOL.l+POOL.rad||ghost.x>POOL.r-POOL.rad||ghost.y<POOL.t+POOL.rad||ghost.y>POOL.b-POOL.rad)continue;
    const a=unit(ghost.x-q.x,ghost.y-q.y),align=a.x*d.x+a.y*d.y;if(align<.15)continue;
    const blocked=balls.some(b=>b.on&&b.n!==0&&b.n!==target.n&&segmentDistance(b,q,ghost)<POOL.rad*2.05);
@@ -72,7 +72,7 @@ function pool(){
    const rating=(blocked?800:0)+(blocked2?400:0)+(1-align)*400+dist(q,ghost)+dist(target,pocket)*.5;
    if(!best||rating<best.rating)best={ghost,rating,power:clamp(52+dist(q,ghost)/14+dist(target,pocket)/22,45,92)};
   }
-  const fallback=targets.sort((a,b)=>dist(a,q)-dist(b,q))[0];if(!fallback){over=true;ui.result('Oyun bitti','Yeni bir masa aç.',restart);return}
+  const fallback=targets.sort((a,b)=>dist(a,q)-dist(b,q))[0];if(!fallback){over=true;ui.result('info','Yeni bir masa aç.',restart);return}
   const target=best&&best.rating<1000?best.ghost:fallback;shoot({x:target.x+(Math.random()-.5)*6,y:target.y+(Math.random()-.5)*6},best?.power||60)
  }
  function step(dt){if(!balls||over)return;if(moving){poolStep(balls,dt,hit);if(balls.every(b=>!b.on||mag(b)<6)){stopped+=dt;if(stopped>.18)settle()}else stopped=0}
@@ -119,7 +119,7 @@ function hockey(){
  function resetPuck(){p={x:240,y:340,vx:(Math.random()-.5)*140,vy:serve*190};player={x:240,y:560,vx:0,vy:0};bot={x:240,y:120,vx:0,vy:0};target={x:240,y:560};waiting=.65}
  function restart(){scores=[0,0];over=false;serve=Math.random()>.5?1:-1;keys.clear();resetPuck();ui.stage.replaceChildren(c);ui.setControls(ui.select('Rakip',[['normal','Normal'],['fast','Hızlı']],v=>difficulty=v,difficulty));stats();ui.info('Tokmağı fareyle veya parmağınla yönet. İlk 7 gol kazandırır.')}
  function stats(){ui.setStats([['Sen',scores[0]],['Hedef','7'],['Rakip',scores[1]]])}
- function goal(i){scores[i]++;stats();ui.play(i===0?'match':'miss');if(scores[i]>=7){over=true;ui.play(i===0?'win':'loss');ui.result(i===0?'Kazandın!':'Rakip kazandı',scores[0]+' – '+scores[1],restart)}else{serve=i===0?-1:1;resetPuck();ui.info(i===0?'Gol!':'Rakip gol attı.')} }
+ function goal(i){scores[i]++;stats();ui.play(i===0?'match':'miss');if(scores[i]>=7){over=true;ui.play(i===0?'win':'loss');ui.result(i===0?'win':'loss',scores[0]+' – '+scores[1],restart)}else{serve=i===0?-1:1;resetPuck();ui.info(i===0?'Gol!':'Rakip gol attı.')} }
  function moveMallet(m,t,limit,h,minY,maxY){const oldX=m.x,oldY=m.y,d=dist(m,t);if(d>0){const delta=Math.min(d,limit*h);m.x+=((t.x-m.x)/d)*delta;m.y+=((t.y-m.y)/d)*delta}m.x=clamp(m.x,AIR.wall+AIR.paddle,AIR.w-AIR.wall-AIR.paddle);m.y=clamp(m.y,minY,maxY);m.vx=(m.x-oldX)/h;m.vy=(m.y-oldY)/h}
  function step(dt){if(!p||over)return;const h=dt/Math.max(1,Math.ceil(dt*200)),steps=Math.max(1,Math.ceil(dt*200));if(h<=0)return;
   for(let i=0;i<steps;i++){const kx=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0),ky=(keys.has('ArrowDown')||keys.has('s')?1:0)-(keys.has('ArrowUp')||keys.has('w')?1:0);if(kx||ky){target.x=player.x+kx*75;target.y=player.y+ky*75}moveMallet(player,target,900,h,370,643);
@@ -162,7 +162,7 @@ function bubbles(){
  function stats(){ui.setStats([['Puan',score],['Atış',shots],['Yeni sıra',5-misses]])}
  function setAngle(p){angle=clamp(Math.atan2(Math.min(-25,p.y-cannon.y),p.x-cannon.x),-PI+.23,-.23)}
  function fire(){if(over||shot)return;shot={x:cannon.x,y:cannon.y,vx:Math.cos(angle)*720,vy:Math.sin(angle)*720,color:current};shots++;ui.play('cardDraw');stats()}
- function finish(win){over=true;shot=null;ui.play(win?'win':'loss');ui.result(win?'Tahta temizlendi!':'Balonlar aşağı indi',score+' puan · '+shots+' atış',restart)}
+ function finish(win){over=true;shot=null;ui.play(win?'win':'loss');ui.result(win?'win':'loss',(win?'Tahta temizlendi · ':'Balonlar aşağı indi · ')+score+' puan · '+shots+' atış',restart)}
  function addRow(){
   const shifted=new Map();for(const [k,v] of board){const [r,c]=k.split(':').map(Number);if(r+1>=BUBBLE.rows)return false;if(c<bubbleColumns(r+1))shifted.set(bubbleKey(r+1,c),v);else shifted.set(bubbleKey(r+1,c-1),v)}
   board=shifted;for(let c=0;c<bubbleColumns(0);c++)board.set(bubbleKey(0,c),pick());return true
