@@ -2,294 +2,40 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e0f13">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101319">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="İzlerim">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>İzlerim</title>
-<style>
-:root{--bg:#0e0f13;--card:#1a1c23;--line:#2a2d36;--tx:#f2f3f5;--mu:#9aa0ab;--ac:#f5c518;--ok:#3ecf8e}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-header{position:sticky;top:0;z-index:5;background:rgba(14,15,19,.92);backdrop-filter:blur(12px);padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid var(--line)}
-h1{font-size:20px;margin:0 0 8px}
-.search{display:flex;gap:8px}
-.search input{flex:1;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:16px}
-main{padding:12px 14px calc(env(safe-area-inset-bottom) + 80px)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:12px}
-.item{cursor:pointer;position:relative}
-.item img,.ph{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--card);display:block}
-.ph{display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:12px;text-align:center;padding:6px}
-.item .t{font-size:13px;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item .y{font-size:12px;color:var(--mu)}
-.badge{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.75);border-radius:6px;padding:2px 6px;font-size:11px}
-.badge.w{background:var(--ok);color:#000}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(14,15,19,.95);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:0;color:var(--mu);padding:10px 0 8px;font-size:12px}
-nav button b{display:block;font-size:20px;font-weight:normal}
-nav button.on{color:var(--ac)}
-.empty{color:var(--mu);text-align:center;padding:40px 10px}
-.sheet{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;display:none}
-.sheet.open{display:block}
-.hero{position:relative;height:230px;background:#000 center/cover}
-.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,var(--bg))}
-.close{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 10px);right:12px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:20px;width:36px;height:36px;font-size:18px}
-.det{padding:0 16px 40px;margin-top:-90px;position:relative}
-.det .top{display:flex;gap:14px;align-items:flex-end}
-.det .top img{width:110px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.6)}
-.det h2{margin:0;font-size:21px}
-.mu{color:var(--mu);font-size:13px}
-.scores{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}
-.sc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:80px}
-.sc b{display:block;font-size:18px}
-.sc span{font-size:11px;color:var(--mu)}
-.acts{display:flex;gap:8px;margin:14px 0}
-.acts button,.btn{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:15px}
-.acts button.on{background:var(--ac);color:#000;border-color:var(--ac)}
-.acts button.on.ok{background:var(--ok);border-color:var(--ok)}
-.prov{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
-.prov img{width:40px;height:40px;border-radius:9px}
-.season{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow:hidden}
-.season summary{padding:12px;cursor:pointer;display:flex;justify-content:space-between}
-.ep{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line)}
-.ep input{width:22px;height:22px;accent-color:var(--ok)}
-.ep .n{flex:1;font-size:14px}
-label.f{display:block;margin:14px 0 4px;font-size:13px;color:var(--mu)}
-.f+input{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:15px}
-.note{font-size:12px;color:var(--mu);margin-top:20px}
-.seg{display:flex;gap:6px;margin-bottom:12px}
-.seg button{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--mu)}
-.seg button.on{color:#000;background:var(--ac);border-color:var(--ac)}
-a{color:var(--ac)}
-</style>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="film.css?v=3">
+<title>İzlerim — Film ve dizi takibi</title>
 </head>
 <body>
-<header>
-  <h1 id="title">Ara</h1>
-  <div class="search" id="searchBar"><input id="q" type="search" placeholder="Film veya dizi ara…" autocomplete="off"></div>
-</header>
-<main id="main"></main>
-<nav>
-  <button data-tab="search" class="on"><b>🔍</b>Ara</button>
-  <button data-tab="watchlist"><b>🍿</b>İzleyeceğim</button>
-  <button data-tab="watched"><b>✓</b>İzlediğim</button>
-  <button data-tab="settings"><b>⚙︎</b>Ayarlar</button>
-</nav>
-<div class="sheet" id="sheet"></div>
-
-<script>
-const IMG = 'https://image.tmdb.org/t/p/';
-const store = {
-  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
-};
-let lib = store.get('lib', {});           // key "movie:123" -> {id,type,title,year,poster,status,eps:{}}
-let keys = store.get('keys', {tmdb:'', omdb:''});
-let tab = 'search', lastResults = [], listFilter = 'all';
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-
-async function tmdb(path, params = {}){
-  if(!keys.tmdb) throw new Error('nokey');
-  const u = new URL('https://api.themoviedb.org/3' + path);
-  u.searchParams.set('language', 'tr-TR');
-  for(const [k,v] of Object.entries(params)) u.searchParams.set(k, v);
-  const opt = {};
-  if(keys.tmdb.length > 60) opt.headers = {Authorization: 'Bearer ' + keys.tmdb};
-  else u.searchParams.set('api_key', keys.tmdb);
-  const r = await fetch(u, opt);
-  if(!r.ok) throw new Error('tmdb ' + r.status);
-  return r.json();
-}
-const omdbCache = store.get('omdb', {});
-async function omdb(imdbId){
-  if(!keys.omdb || !imdbId) return null;
-  const c = omdbCache[imdbId];
-  if(c && Date.now() - c.t < 7*864e5) return c.d;       // 7 gün önbellek: günlük kotayı korur
-  try{
-    const r = await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(keys.omdb)}&i=${imdbId}`);
-    const d = await r.json();
-    if(d.Response === 'False') return null;
-    omdbCache[imdbId] = {t: Date.now(), d}; store.set('omdb', omdbCache);
-    return d;
-  }catch(e){ return null; }
-}
-const save = () => store.set('lib', lib);
-const keyOf = (type, id) => type + ':' + id;
-
-function card(it){
-  const k = keyOf(it.type, it.id), s = lib[k]?.status;
-  const img = it.poster ? `<img loading="lazy" src="${IMG}w342${it.poster}" alt="">` : `<div class="ph">${esc(it.title)}</div>`;
-  const b = s === 'watched' ? '<span class="badge w">✓</span>' : s === 'watchlist' ? '<span class="badge">🍿</span>' : `<span class="badge">${it.type === 'tv' ? 'Dizi' : 'Film'}</span>`;
-  return `<div class="item" data-type="${it.type}" data-id="${it.id}">${img}${b}<div class="t">${esc(it.title)}</div><div class="y">${esc(it.year || '')}</div></div>`;
-}
-function norm(r){
-  const type = r.media_type || (r.first_air_date !== undefined ? 'tv' : 'movie');
-  return {id:r.id, type, title:r.title || r.name, year:(r.release_date || r.first_air_date || '').slice(0,4), poster:r.poster_path};
-}
-
-function render(){
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  $('#searchBar').style.display = tab === 'search' ? 'flex' : 'none';
-  const m = $('#main');
-  if(tab === 'settings'){
-    $('#title').textContent = 'Ayarlar';
-    m.innerHTML = `
-      <label class="f">TMDB API anahtarı (v3 key veya okuma token'ı)</label>
-      <input id="kt" value="${esc(keys.tmdb)}" autocomplete="off">
-      <label class="f">OMDb API anahtarı (IMDb ve Rotten Tomatoes puanları için)</label>
-      <input id="ko" value="${esc(keys.omdb)}" autocomplete="off">
-      <div class="acts"><button class="btn" id="saveKeys">Kaydet</button></div>
-      <div class="acts"><button class="btn" id="exp">Yedeği indir</button><button class="btn" id="imp">Yedek yükle</button></div>
-      <input type="file" id="impFile" accept="application/json" style="display:none">
-      <p class="note">Anahtarlar ve listelerin sadece bu cihazda saklanır.<br>
-      Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmış veya desteklenmiş değildir.
-      Puan verileri OMDb API'sinden alınır.</p>`;
-    $('#saveKeys').onclick = () => { keys = {tmdb: $('#kt').value.trim(), omdb: $('#ko').value.trim()}; store.set('keys', keys); alertMsg('Kaydedildi'); };
-    $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(lib)], {type:'application/json'})); a.download = 'izlerim-yedek.json'; a.click(); };
-    $('#imp').onclick = () => $('#impFile').click();
-    $('#impFile').onchange = async e => { try{ lib = JSON.parse(await e.target.files[0].text()); save(); alertMsg('Yedek yüklendi'); }catch(x){ alertMsg('Dosya okunamadı'); } };
-    return;
-  }
-  if(tab === 'search'){
-    $('#title').textContent = 'Ara';
-    if(!keys.tmdb){ m.innerHTML = `<div class="empty">Başlamak için <a href="#" id="goSet">Ayarlar</a>'a TMDB anahtarını gir.</div>`; $('#goSet').onclick = e => { e.preventDefault(); tab = 'settings'; render(); }; return; }
-    if(!lastResults.length){ loadTrending(); return; }
-    m.innerHTML = `<div class="grid">${lastResults.map(card).join('')}</div>`;
-    return;
-  }
-  const isW = tab === 'watched';
-  $('#title').textContent = isW ? 'İzlediklerim' : 'İzleyeceklerim';
-  let items = Object.values(lib).filter(x => x.status === tab);
-  if(listFilter !== 'all') items = items.filter(x => x.type === listFilter);
-  items.sort((a,b) => (b.at || 0) - (a.at || 0));
-  m.innerHTML = `<div class="seg">${[['all','Hepsi'],['movie','Film'],['tv','Dizi']].map(([v,l]) => `<button data-f="${v}" class="${listFilter===v?'on':''}">${l}</button>`).join('')}</div>` +
-    (items.length ? `<div class="grid">${items.map(card).join('')}</div>` : `<div class="empty">${isW ? 'Henüz izlediğin bir şey işaretlemedin.' : 'Listen boş. Ara sekmesinden ekleyebilirsin.'}</div>`);
-  m.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { listFilter = b.dataset.f; render(); });
-}
-function alertMsg(t){ const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:20px;z-index:20'; document.body.appendChild(d); setTimeout(() => d.remove(), 1600); }
-
-async function loadTrending(){
-  $('#main').innerHTML = '<div class="empty">Yükleniyor…</div>';
-  try{
-    const d = await tmdb('/trending/all/week');
-    lastResults = d.results.filter(r => r.media_type !== 'person').map(norm);
-    $('#main').innerHTML = `<p class="mu">Bu hafta popüler</p><div class="grid">${lastResults.map(card).join('')}</div>`;
-  }catch(e){ $('#main').innerHTML = `<div class="empty">Bağlanılamadı. TMDB anahtarını kontrol et.</div>`; }
-}
-let qt;
-$('#q').addEventListener('input', e => {
-  clearTimeout(qt);
-  const q = e.target.value.trim();
-  qt = setTimeout(async () => {
-    if(!q){ lastResults = []; render(); return; }
-    try{
-      const d = await tmdb('/search/multi', {query: q, include_adult: 'false'});
-      lastResults = d.results.filter(r => r.media_type === 'movie' || r.media_type === 'tv').map(norm);
-      $('#main').innerHTML = lastResults.length ? `<div class="grid">${lastResults.map(card).join('')}</div>` : '<div class="empty">Sonuç yok</div>';
-    }catch(x){ $('#main').innerHTML = '<div class="empty">Arama yapılamadı.</div>'; }
-  }, 350);
-});
-
-document.addEventListener('click', e => {
-  const it = e.target.closest('.item'); if(it) openDetail(it.dataset.type, +it.dataset.id);
-  const nb = e.target.closest('nav button'); if(nb){ tab = nb.dataset.tab; render(); }
-});
-
-async function openDetail(type, id){
-  const sh = $('#sheet'); sh.classList.add('open'); sh.scrollTop = 0;
-  sh.innerHTML = '<button class="close" id="cls">✕</button><div class="empty" style="padding-top:120px">Yükleniyor…</div>';
-  $('#cls').onclick = closeDetail;
-  let d;
-  try{ d = await tmdb(`/${type}/${id}`, {append_to_response: 'external_ids,watch/providers'}); }
-  catch(e){ sh.innerHTML = '<button class="close" id="cls">✕</button><div class="empty" style="padding-top:120px">Yüklenemedi.</div>'; $('#cls').onclick = closeDetail; return; }
-  const base = norm({...d, media_type: type});
-  const k = keyOf(type, id);
-  const imdbId = d.external_ids?.imdb_id || d.imdb_id;
-  const tr = d['watch/providers']?.results?.TR;
-  const provs = [...(tr?.flatrate || []), ...(tr?.free || []), ...(tr?.ads || [])];
-  const meta = [base.year, type === 'tv' ? `${d.number_of_seasons} sezon` : (d.runtime ? d.runtime + ' dk' : ''), (d.genres || []).map(g => g.name).slice(0,3).join(', ')].filter(Boolean).join(' · ');
-  sh.innerHTML = `
-    <button class="close" id="cls">✕</button>
-    <div class="hero" style="background-image:url(${d.backdrop_path ? IMG + 'w780' + d.backdrop_path : ''})"></div>
-    <div class="det">
-      <div class="top">${d.poster_path ? `<img src="${IMG}w342${d.poster_path}" alt="">` : ''}
-        <div><h2>${esc(base.title)}</h2><div class="mu">${esc(meta)}</div></div></div>
-      <div class="scores" id="scores">
-        <div class="sc"><b>${d.vote_average ? d.vote_average.toFixed(1) : '–'}</b><span>TMDB</span></div>
-        ${keys.omdb ? '<div class="sc"><b>…</b><span>IMDb</span></div><div class="sc"><b>…</b><span>RT Eleştirmen</span></div><div class="sc"><b>…</b><span>Metacritic</span></div>' : ''}
-      </div>
-      <div class="acts" id="acts"></div>
-      ${provs.length ? `<div class="mu">Türkiye'de izle</div><div class="prov">${provs.map(p => `<img title="${esc(p.provider_name)}" src="${IMG}w92${p.logo_path}" alt="${esc(p.provider_name)}">`).join('')}</div>` : ''}
-      <p>${esc(d.overview || 'Türkçe özet yok.')}</p>
-      <div id="seasons"></div>
-    </div>`;
-  $('#cls').onclick = closeDetail;
-
-  const drawActs = () => {
-    const s = lib[k]?.status;
-    $('#acts').innerHTML = `<button id="bw" class="${s==='watchlist'?'on':''}">🍿 İzleyeceğim</button><button id="bd" class="${s==='watched'?'on ok':''}">✓ İzledim</button>`;
-    $('#bw').onclick = () => setStatus(s === 'watchlist' ? null : 'watchlist');
-    $('#bd').onclick = () => setStatus(s === 'watched' ? null : 'watched');
-  };
-  const setStatus = st => {
-    if(!st){ if(lib[k]?.eps && Object.keys(lib[k].eps).length){ lib[k].status = 'watchlist'; } else delete lib[k]; }
-    else lib[k] = {...(lib[k] || {eps:{}}), ...base, status: st, at: Date.now()};
-    save(); drawActs();
-  };
-  drawActs();
-
-  if(imdbId && keys.omdb){
-    omdb(imdbId).then(o => {
-      const rt = o?.Ratings?.find(r => r.Source === 'Rotten Tomatoes')?.Value;
-      const meta100 = o?.Metascore && o.Metascore !== 'N/A' ? o.Metascore : null;
-      const imdb = o?.imdbRating && o.imdbRating !== 'N/A' ? o.imdbRating : null;
-      $('#scores').innerHTML = `<div class="sc"><b>${d.vote_average ? d.vote_average.toFixed(1) : '–'}</b><span>TMDB</span></div>
-        <a class="sc" style="color:inherit;text-decoration:none" href="https://www.imdb.com/title/${imdbId}/" target="_blank" rel="noopener"><b>${imdb || '–'}</b><span>IMDb</span></a>
-        <a class="sc" style="color:inherit;text-decoration:none" href="https://www.rottentomatoes.com/search?search=${encodeURIComponent(o?.Title || base.title)}" target="_blank" rel="noopener"><b>${rt || '–'}</b><span>RT Eleştirmen ↗</span></a>
-        <div class="sc"><b>${meta100 || '–'}</b><span>Metacritic</span></div>`;
-    });
-  }
-
-  if(type === 'tv'){
-    const seasons = (d.seasons || []).filter(s => s.season_number > 0);
-    $('#seasons').innerHTML = '<h3>Bölümler</h3>' + seasons.map(s => `<details class="season" data-s="${s.season_number}"><summary><span>${esc(s.name)}</span><span class="mu" id="cnt${s.season_number}">${countSeason(k, s.season_number)}/${s.episode_count}</span></summary><div class="eps"></div></details>`).join('');
-    $('#seasons').querySelectorAll('details').forEach(dt => dt.addEventListener('toggle', async () => {
-      if(!dt.open || dt.dataset.loaded) return;
-      dt.dataset.loaded = 1;
-      const sn = +dt.dataset.s, box = dt.querySelector('.eps');
-      box.innerHTML = '<div class="ep mu">Yükleniyor…</div>';
-      try{
-        const sd = await tmdb(`/tv/${id}/season/${sn}`);
-        box.innerHTML = `<div class="ep"><button class="btn" data-all="1">Sezonun hepsini işaretle</button></div>` + sd.episodes.map(ep => {
-          const ek = sn + 'x' + ep.episode_number;
-          return `<label class="ep"><input type="checkbox" data-ek="${ek}" ${lib[k]?.eps?.[ek] ? 'checked' : ''}><span class="n">${ep.episode_number}. ${esc(ep.name)}</span><span class="mu">${esc((ep.air_date || '').slice(0,10))}</span></label>`;
-        }).join('');
-        const sync = () => { $('#cnt' + sn).textContent = countSeason(k, sn) + '/' + sd.episodes.length; drawActs(); };
-        box.querySelectorAll('input').forEach(cb => cb.onchange = () => { toggleEp(k, base, cb.dataset.ek, cb.checked); sync(); });
-        box.querySelector('[data-all]').onclick = () => {
-          const all = sd.episodes.every(ep => lib[k]?.eps?.[sn + 'x' + ep.episode_number]);
-          box.querySelectorAll('input').forEach(cb => { cb.checked = !all; toggleEp(k, base, cb.dataset.ek, !all); });
-          sync();
-        };
-      }catch(e){ box.innerHTML = '<div class="ep mu">Bölümler yüklenemedi.</div>'; }
-    }));
-  }
-}
-function countSeason(k, sn){ return Object.keys(lib[k]?.eps || {}).filter(e => e.startsWith(sn + 'x')).length; }
-function toggleEp(k, base, ek, on){
-  if(!lib[k]) lib[k] = {...base, status: 'watchlist', eps: {}, at: Date.now()};
-  lib[k].eps = lib[k].eps || {};
-  if(on) lib[k].eps[ek] = Date.now(); else delete lib[k].eps[ek];
-  save();
-}
-function closeDetail(){ $('#sheet').classList.remove('open'); render(); }
-
-render();
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-</script>
+<a class="skip" href="#main">İçeriğe geç</a>
+<div class="layout">
+<aside class="sidebar">
+ <a class="brand" href="#home" data-nav="home"><img src="icon-180.png" alt="" width="39" height="39"><span>İzlerim<small>Film & dizi günlüğü</small></span></a>
+ <nav class="nav" aria-label="Ana menü" id="navigation"></nav>
+ <div class="side-foot"><a href="/" class="site-link">Atış Ajans Oyun</a><span>© Atış Ajans</span></div>
+</aside>
+<div class="workspace">
+ <header class="header">
+  <a class="mobile-brand" href="#home" data-nav="home"><img src="icon-180.png" alt="" width="32" height="32">İzlerim</a>
+  <form class="searchbox" id="search-form" role="search"><span class="search-icon" aria-hidden="true"></span><input id="q" type="search" placeholder="Film, dizi veya oyuncu ara" autocomplete="off" aria-label="Film, dizi veya oyuncu ara"><button type="submit" aria-label="Ara">Ara</button></form>
+  <button id="settings-shortcut" class="icon-button" data-nav="settings" aria-label="Ayarlar" title="Ayarlar">⚙</button>
+ </header>
+ <div id="offline" class="offline" hidden>Çevrimdışısın · kayıtlı listelerin kullanılabilir.</div>
+ <main id="main" tabindex="-1" aria-live="polite"></main>
+</div>
+</div>
+<nav class="mobile-nav" id="mobile-nav" aria-label="Mobil menü"></nav>
+<dialog id="detail" class="dialog" aria-labelledby="detail-title"><div class="dialog-inner" id="detail-body"></div></dialog>
+<dialog id="pick" class="dialog pick-dialog" aria-labelledby="pick-title"><div id="pick-body"></div></dialog>
+<div id="toast" role="status" aria-live="polite" class="toast" hidden></div>
+<noscript>İzlerim'i kullanmak için JavaScript'i etkinleştir.</noscript>
+<script type="module" src="film-app.mjs?v=3"></script>
 </body>
 </html>
