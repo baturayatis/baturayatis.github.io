@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1410">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tavla">
+<title>Tavla</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#1b1410;color:#f3e9dc;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{width:100%;max-width:960px;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:10px}
+header a{color:#e8c38a;text-decoration:none;font-size:15px}
+h1{font-size:20px;margin:0;letter-spacing:.5px}
+.score{font-size:14px;opacity:.9;text-align:right}
+#msg{min-height:26px;font-size:16px;text-align:center;padding:4px 10px}
+#wrap{width:100%;max-width:960px;padding:0 6px}
+svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px}
+button{background:#e8c38a;color:#2a1b0f;border:0;border-radius:10px;padding:12px 20px;font-size:16px;font-weight:600;cursor:pointer;min-width:110px}
+button.sec{background:#3a2c22;color:#f3e9dc}
+.hidden{display:none!important}
+#hint{display:none;font-size:13px;opacity:.6;text-align:center;padding:2px 10px}
+@media (orientation:portrait) and (max-width:600px){#hint{display:block}}
+</style>
+</head>
+<body>
+<header>
+  <a href="/">← Oyunlar</a>
+  <h1>Tavla</h1>
+  <div class="score" id="score"></div>
+</header>
+<div id="msg"></div>
+<div id="wrap"><svg id="board" viewBox="0 0 760 560" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div id="hint">Daha rahat oynamak için telefonu yan çevir.</div>
+<div class="btns">
+  <button id="bStart">Başla</button>
+  <button id="bRoll" class="hidden">Zar At</button>
+  <button id="bDone" class="hidden">Tamam</button>
+  <button id="bUndo" class="sec hidden">Geri Al</button>
+</div>
+<script>
+"use strict";
+const TARGET = 5; // maç kaç sayıya
+const $ = id => document.getElementById(id);
+const svg = $('board');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const K = p => p === 1 ? 0 : 1; // 1 = sen (beyaz), -1 = rakip (koyu)
+
+/* ---------- Kurallar ---------- */
+function initState(){
+  const pts = Array(24).fill(0);
+  pts[23]=2; pts[12]=5; pts[7]=3; pts[5]=5;
+  pts[0]=-2; pts[11]=-5; pts[16]=-3; pts[18]=-5;
+  return {pts, bar:[0,0], off:[0,0]};
+}
+const clone = s => ({pts:s.pts.slice(), bar:s.bar.slice(), off:s.off.slice()});
+function allHome(s,p){
+  if (s.bar[K(p)]) return false;
+  for (let i=0;i<24;i++){
+    if (s.pts[i]*p>0){ if (p===1 && i>5) return false; if (p===-1 && i<18) return false; }
+  }
+  return true;
+}
+const canLand = (s,p,t) => s.pts[t]*p >= -1;
+function singleMoves(s,p,d){
+  const res=[];
+  if (s.bar[K(p)]>0){
+    const t = p===1 ? 24-d : d-1;
+    if (canLand(s,p,t)) res.push({from:'bar',to:t,die:d});
+    return res;
+  }
+  const home = allHome(s,p);
+  for (let i=0;i<24;i++){
+    if (s.pts[i]*p<=0) continue;
+    const t = i - p*d;
+    if (t>=0 && t<24){ if (canLand(s,p,t)) res.push({from:i,to:t,die:d}); }
+    else if (home){
+      const dist = p===1 ? i+1 : 24-i;
+      if (dist===d) res.push({from:i,to:'off',die:d});
+      else if (d>dist){
+        let further=false;
+        if (p===1){ for (let j=i+1;j<6;j++) if (s.pts[j]>0) further=true; }
+        else { for (let j=18;j<i;j++) if (s.pts[j]<0) further=true; }
+        if (!further) res.push({from:i,to:'off',die:d});
+      }
+    }
+  }
+  return res;
+}
+function apply(s,p,m){
+  const n=clone(s);
+  if (m.from==='bar') n.bar[K(p)]--; else n.pts[m.from]-=p;
+  if (m.to==='off') n.off[K(p)]++;
+  else {
+    if (n.pts[m.to]*p===-1){ n.pts[m.to]=0; n.bar[K(-p)]++; }
+    n.pts[m.to]+=p;
+  }
+  return n;
+}
+const memo = new Map();
+const key = (s,rem) => s.pts.join(',')+'|'+s.bar.join(',')+'|'+s.off.join(',')+'|'+rem.slice().sort().join('');
+function maxUse(s,p,rem){
+  if (!rem.length) return 0;
+  const kk = p+':'+key(s,rem);
+  if (memo.has(kk)) return memo.get(kk);
+  let best=0; const tried=new Set();
+  outer: for (let i=0;i<rem.length;i++){
+    const d=rem[i]; if (tried.has(d)) continue; tried.add(d);
+    const r2=rem.slice(); r2.splice(i,1);
+    for (const m of singleMoves(s,p,d)){
+      best=Math.max(best,1+maxUse(apply(s,p,m),p,r2));
+      if (best===rem.length) break outer;
+    }
+  }
+  memo.set(kk,best);
+  return best;
+}
+function legalFirst(s,p,rem){
+  const maxL=maxUse(s,p,rem); if (!maxL) return [];
+  let res=[]; const tried=new Set();
+  for (let i=0;i<rem.length;i++){
+    const d=rem[i]; if (tried.has(d)) continue; tried.add(d);
+    const r2=rem.slice(); r2.splice(i,1);
+    for (const m of singleMoves(s,p,d)) if (1+maxUse(apply(s,p,m),p,r2)===maxL) res.push(m);
+  }
+  if (maxL===1 && rem.length===2 && rem[0]!==rem[1]){
+    const hi=Math.max(...rem);
+    if (res.some(m=>m.die===hi)) res=res.filter(m=>m.die===hi);
+  }
+  return res;
+}
+function allOptions(s,p,dice){
+  const maxL=maxUse(s,p,dice); const out=new Map();
+  if (!maxL) return [];
+  (function rec(st,rem,path){
+    if (path.length===maxL){ const kk=key(st,[]); if (!out.has(kk)) out.set(kk,{path,state:st}); return; }
+    const tried=new Set();
+    for (let i=0;i<rem.length;i++){
+      const d=rem[i]; if (tried.has(d)) continue; tried.add(d);
+      const r2=rem.slice(); r2.splice(i,1);
+      for (const m of singleMoves(st,p,d)){
+        const nx=apply(st,p,m);
+        if (1+maxUse(nx,p,r2) < maxL-path.length) continue;
+        rec(nx,r2,path.concat([m]));
+      }
+    }
+  })(s,dice,[]);
+  let arr=[...out.values()];
+  if (maxL===1 && dice.length===2 && dice[0]!==dice[1]){
+    const hi=Math.max(...dice); const h=arr.filter(o=>o.path[0].die===hi);
+    if (h.length) arr=h;
+  }
+  return arr;
+}
+
+/* ---------- Bilgisayar ---------- */
+function pip(s,p){
+  let t=s.bar[K(p)]*25;
+  for (let i=0;i<24;i++){ const v=s.pts[i]*p; if (v>0) t+=v*(p===1?i+1:24-i); }
+  return t;
+}
+function evalState(s,p){
+  const me=K(p), op=K(-p), o=-p;
+  let sc = s.off[me]*10 + s.bar[op]*12 - s.bar[me]*12 + (pip(s,o)-pip(s,p))*0.4;
+  // rakip taşlarının konumları (kırık dahil)
+  const opPos=[];
+  for (let j=0;j<24;j++) if (s.pts[j]*o>0) opPos.push(j);
+  if (s.bar[op]) opPos.push(o===1?24:-1);
+  // temas var mı?
+  let myBack = p===1 ? -1 : 24;
+  for (let i=0;i<24;i++) if (s.pts[i]*p>0){ if (p===1) myBack=Math.max(myBack,i); else myBack=Math.min(myBack,i); }
+  const contact = opPos.some(j => p===1 ? j < myBack : j > myBack) || s.bar[op]>0 || s.bar[me]>0;
+  for (let i=0;i<24;i++){
+    const v=s.pts[i]*p;
+    const inHome = p===1 ? i<=5 : i>=18;
+    if (v>=2){ sc+=2.5; if (inHome) sc+=2.5; }
+    if (v===1 && contact){
+      let threat=0;
+      for (const j of opPos){ const dist=(i-j)*p; if (dist>=1 && dist<=12) threat += dist<=6 ? 2 : 1; }
+      if (threat){ const depth = p===1 ? (24-i) : (i+1); sc -= 2 + threat*1.2 + depth*0.15; }
+    }
+  }
+  return sc;
+}
+
+/* ---------- Oyun durumu ---------- */
+const G = {state:initState(), phase:'start', dice:null, owner:0, rem:[], moves:[], selected:null, history:[], open:null, score:[0,0]};
+try { const sv=JSON.parse(localStorage.getItem('tavla_skor')||'null'); if (Array.isArray(sv)) G.score=sv; } catch(e){}
+const saveScore = () => { try { localStorage.setItem('tavla_skor', JSON.stringify(G.score)); } catch(e){} };
+const msg = t => { $('msg').textContent=t; };
+const roll = () => { const a=1+Math.floor(Math.random()*6), b=1+Math.floor(Math.random()*6); return a===b?[a,a,a,a]:[a,b]; };
+const setDice = (arr,owner) => { G.dice=arr.map(v=>({v,used:false})); G.owner=owner; };
+const markUsed = d => { const x=G.dice.find(z=>!z.used && z.v===d); if (x) x.used=true; };
+
+/* ---------- Çizim ---------- */
+function geo(i){
+  const top = i>=12; const col = top ? i-12 : 11-i;
+  const x = col<6 ? 35+col*50 : 375+(col-6)*50;
+  return {x,top};
+}
+function chk(x,y,p,hl){
+  const f=p===1?'#f4ecdd':'#2b1d16', st=p===1?'#a8967c':'#000', inn=p===1?'#d8cbb4':'#4a3528';
+  return `<circle cx="${x}" cy="${y}" r="20" fill="${f}" stroke="${hl?'#ffd34d':st}" stroke-width="${hl?4:1.5}"/><circle cx="${x}" cy="${y}" r="12" fill="none" stroke="${inn}" stroke-width="2"/>`;
+}
+const PIPS={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
+function die(x,y,v,used,dark){
+  let h=`<g opacity="${used?.3:1}"><rect x="${x-22}" y="${y-22}" width="44" height="44" rx="8" fill="${dark?'#2b1d16':'#fffaf0'}" stroke="${dark?'#000':'#a8967c'}"/>`;
+  for (const [a,b] of PIPS[v]) h+=`<circle cx="${x+a*11}" cy="${y+b*11}" r="4.2" fill="${dark?'#f4ecdd':'#2b1d16'}"/>`;
+  return h+'</g>';
+}
+function render(){
+  const s=G.state; let h='';
+  h+=`<rect x="0" y="0" width="760" height="560" rx="14" fill="#5a3a22"/>`;
+  h+=`<rect x="10" y="10" width="300" height="540" fill="#dcbf93"/><rect x="350" y="10" width="300" height="540" fill="#dcbf93"/>`;
+  h+=`<rect x="310" y="10" width="40" height="540" fill="#4a2f1b"/>`;
+  h+=`<rect x="670" y="10" width="80" height="265" rx="6" fill="#3e2716"/><rect x="670" y="285" width="80" height="265" rx="6" fill="#3e2716"/>`;
+  const sel = G.selected;
+  const targets = sel!=null ? G.moves.filter(m=>String(m.from)===sel) : [];
+  const tset = new Set(targets.map(m=>String(m.to)));
+  const sources = new Set(G.phase==='move' ? G.moves.map(m=>String(m.from)) : []);
+  for (let i=0;i<24;i++){
+    const {x,top}=geo(i); const y0=top?10:550, y1=top?232:328;
+    h+=`<polygon points="${x-24},${y0} ${x+24},${y0} ${x},${y1}" fill="${i%2?'#8a3322':'#3b322b'}"/>`;
+    if (tset.has(String(i))) h+=`<polygon points="${x-24},${y0} ${x+24},${y0} ${x},${y1}" fill="#4cd964" opacity=".55"/>`;
+    h+=`<text x="${x}" y="${top?248:318}" font-size="11" fill="#7a5a3e" text-anchor="middle">${i+1}</text>`;
+  }
+  for (let i=0;i<24;i++){
+    const v=s.pts[i]; if (!v) continue;
+    const p=Math.sign(v), n=Math.abs(v), {x,top}=geo(i);
+    const isSrc = sources.has(String(i)), isSel = sel===String(i);
+    for (let j=0;j<Math.min(n,5);j++){
+      const y = top ? 31+j*42 : 529-j*42;
+      const last = j===Math.min(n,5)-1;
+      h+=chk(x,y,p,last && (isSel || (isSrc && sel==null)));
+      if (last && n>5) h+=`<text x="${x}" y="${y+5}" font-size="15" font-weight="700" fill="${p===1?'#2b1d16':'#f4ecdd'}" text-anchor="middle">${n}</text>`;
+    }
+  }
+  // kırık taşlar
+  for (let j=0;j<Math.min(s.bar[0],4);j++){
+    const y=330+j*42; const last=j===Math.min(s.bar[0],4)-1;
+    h+=chk(330,y,1,last && (sel==='bar' || (sources.has('bar')&&sel==null)));
+    if (last && s.bar[0]>4) h+=`<text x="330" y="${y+5}" font-size="15" font-weight="700" fill="#2b1d16" text-anchor="middle">${s.bar[0]}</text>`;
+  }
+  for (let j=0;j<Math.min(s.bar[1],4);j++){
+    const y=230-j*42; const last=j===Math.min(s.bar[1],4)-1;
+    h+=chk(330,y,-1,false);
+    if (last && s.bar[1]>4) h+=`<text x="330" y="${y+5}" font-size="15" font-weight="700" fill="#f4ecdd" text-anchor="middle">${s.bar[1]}</text>`;
+  }
+  // toplanan taşlar
+  for (let j=0;j<s.off[0];j++) h+=`<rect x="678" y="${532-j*16}" width="64" height="12" rx="3" fill="#f4ecdd" stroke="#a8967c"/>`;
+  for (let j=0;j<s.off[1];j++) h+=`<rect x="678" y="${16+j*16}" width="64" height="12" rx="3" fill="#2b1d16" stroke="#000"/>`;
+  if (tset.has('off')) h+=`<rect x="670" y="285" width="80" height="265" rx="6" fill="#4cd964" opacity=".45"/>`;
+  // zarlar
+  if (G.open){
+    h+=die(160,280,G.open[1],false,true)+die(500,280,G.open[0],false,false);
+  } else if (G.dice){
+    const cx = G.owner===1 ? 500 : 160, n=G.dice.length;
+    G.dice.forEach((d,k)=>{ h+=die(cx+(k-(n-1)/2)*54,280,d.v,d.used,G.owner!==1); });
+  }
+  // tıklama alanları
+  for (let i=0;i<24;i++){ const {x,top}=geo(i); h+=`<rect data-pt="${i}" x="${x-25}" y="${top?10:285}" width="50" height="265" fill="transparent"/>`; }
+  h+=`<rect data-pt="bar" x="310" y="285" width="40" height="265" fill="transparent"/>`;
+  h+=`<rect data-pt="off" x="670" y="285" width="80" height="265" fill="transparent"/>`;
+  svg.innerHTML=h;
+  // butonlar ve skor
+  $('bStart').classList.toggle('hidden', !(G.phase==='start'||G.phase==='over'));
+  $('bRoll').classList.toggle('hidden', G.phase!=='roll');
+  $('bDone').classList.toggle('hidden', !(G.phase==='move' && !G.moves.length));
+  $('bUndo').classList.toggle('hidden', !(G.phase==='move' && G.history.length));
+  $('score').textContent = `Sen ${G.score[0]} – ${G.score[1]} Rakip · ${TARGET}'e`;
+}
+
+/* ---------- Akış ---------- */
+async function startGame(){
+  if (G.phase==='over' && (G.score[0]>=TARGET || G.score[1]>=TARGET)){ G.score=[0,0]; saveScore(); }
+  memo.clear();
+  G.state=initState(); G.dice=null; G.moves=[]; G.selected=null; G.history=[];
+  G.phase='opening';
+  let a,b; do { a=1+Math.floor(Math.random()*6); b=1+Math.floor(Math.random()*6); } while (a===b);
+  G.open=[a,b];
+  msg(`Başlangıç zarı — Sen: ${a}, Rakip: ${b}. ${a>b?'Sen başlıyorsun!':'Rakip başlıyor.'}`);
+  render(); await sleep(1500);
+  G.open=null;
+  if (a>b){ setDice([a,b],1); beginHumanMoves([a,b]); }
+  else botTurn([a,b]);
+}
+function startHumanRoll(){ G.phase='roll'; G.dice=null; G.moves=[]; msg('Sıra sende — zar at.'); render(); }
+function humanRoll(){ const d=roll(); setDice(d,1); beginHumanMoves(d); }
+function beginHumanMoves(d){
+  memo.clear();
+  G.rem=d.slice(); G.history=[]; G.selected=null; G.phase='move';
+  refreshMoves(true);
+}
+function refreshMoves(first){
+  G.moves = G.rem.length ? legalFirst(G.state,1,G.rem) : [];
+  G.selected = null;
+  if (G.moves.length && G.moves.every(m=>m.from==='bar')) G.selected='bar';
+  const zar = G.dice.map(z=>z.v).slice(0, G.dice.length===4?2:2).join('-');
+  if (!G.moves.length) msg(first ? `Zar: ${zar} — oynanacak hamle yok.` : 'Hamlen bitti. Onaylamak için Tamam.');
+  else if (first) msg(`Zar: ${zar} — oynamak için taşına dokun.`);
+  render();
+}
+function humanMove(m){
+  G.history.push({state:clone(G.state), rem:G.rem.slice(), dice:G.dice.map(z=>({...z}))});
+  G.state=apply(G.state,1,m);
+  markUsed(m.die);
+  G.rem.splice(G.rem.indexOf(m.die),1);
+  if (G.state.off[0]===15){ endRound(1); return; }
+  refreshMoves(false);
+}
+function undo(){
+  const h=G.history.pop(); if (!h) return;
+  G.state=h.state; G.rem=h.rem; G.dice=h.dice;
+  refreshMoves(false);
+  if (G.moves.length) msg('Geri alındı.');
+}
+async function botTurn(given){
+  G.phase='bot'; G.history=[]; G.moves=[]; G.selected=null; memo.clear();
+  const d = given || roll(); setDice(d,-1);
+  msg(`Rakip ${given?'başlangıç zarıyla oynuyor':'zar attı'}: ${d[0]}-${d[1]}`);
+  render(); await sleep(800);
+  const opts=allOptions(G.state,-1,d.slice());
+  if (!opts.length){ msg('Rakip oynayamadı.'); await sleep(1000); }
+  else {
+    let best=null, bs=-Infinity;
+    for (const o of opts){ const sc=evalState(o.state,-1)+Math.random()*0.3; if (sc>bs){ bs=sc; best=o; } }
+    for (const m of best.path){
+      G.state=apply(G.state,-1,m); markUsed(m.die); render();
+      await sleep(550);
+      if (G.state.off[1]===15){ endRound(-1); return; }
+    }
+  }
+  startHumanRoll();
+}
+function endRound(w){
+  const loserOff = G.state.off[K(-w)];
+  const pts = loserOff===0 ? 2 : 1;
+  G.score[K(w)] += pts; saveScore();
+  G.phase='over'; G.moves=[]; G.selected=null;
+  const mars = pts===2 ? ' (mars, 2 sayı)' : ' (1 sayı)';
+  if (G.score[K(w)]>=TARGET){
+    msg(w===1 ? `Maçı kazandın! 🎉 ${G.score[0]}-${G.score[1]}` : `Maçı rakip kazandı. ${G.score[0]}-${G.score[1]}`);
+    $('bStart').textContent='Yeni Maç';
+  } else {
+    msg((w===1?'Eli kazandın':'Eli rakip kazandı')+mars);
+    $('bStart').textContent='Yeni El';
+  }
+  render();
+}
+
+/* ---------- Etkileşim ---------- */
+svg.addEventListener('click', e=>{
+  const t=e.target.closest('[data-pt]'); if (!t || G.phase!=='move') return;
+  const v=t.dataset.pt;
+  if (G.selected!=null){
+    const ms=G.moves.filter(m=>String(m.from)===G.selected && String(m.to)===v);
+    if (ms.length){ ms.sort((a,b)=>a.die-b.die); humanMove(ms[0]); return; }
+  }
+  if (G.moves.some(m=>String(m.from)===v)){
+    G.selected = G.selected===v ? null : v;
+    // tek hedef varsa direkt oyna
+    const ts=[...new Set(G.moves.filter(m=>String(m.from)===v).map(m=>String(m.to)))];
+    if (G.selected && ts.length===1 && G.moves.filter(m=>String(m.from)===v).every(m=>String(m.to)===ts[0]) && G.rem.length && new Set(G.rem).size===1){
+      const ms=G.moves.filter(m=>String(m.from)===v); humanMove(ms[0]); return;
+    }
+    render(); return;
+  }
+  G.selected=null; render();
+});
+$('bStart').onclick=startGame;
+$('bRoll').onclick=humanRoll;
+$('bDone').onclick=()=>botTurn();
+$('bUndo').onclick=undo;
+
+msg('Rakibe karşı tavla. Başlamak için Başla\'ya dokun.');
+render();
+</script>
+</body>
+</html>
