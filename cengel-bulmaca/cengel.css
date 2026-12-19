@@ -173,3 +173,37 @@
 .cengel-cell .letter:is(.correct,.wrong) .letter-value {
     display:inline-grid;place-items:center;min-width:1.15em;min-height:1.08em;border-radius:2px
 }
+
+/* Gazete görünümü (2026-12-19): tahta her temada açık renk, soru kutuları gri,
+   sorular tek tip küçük yazı, hücre çizgileri ince ve düzenli. */
+.cengel,
+:root[data-theme=dark] .cengel {
+    --paper:#fff;--ink:#111;--rule:#3a3a3a;--question:#e4e4e4;--word:#fff3c4;
+    --selected:#ffd84d;--selected-ink:#111;--accent:#7a5a00;--separator:#c9c9c9;
+}
+@media (prefers-color-scheme:dark) {
+    :root:not([data-theme]) .cengel {
+        --paper:#fff;--ink:#111;--rule:#3a3a3a;--question:#e4e4e4;--word:#fff3c4;
+        --selected:#ffd84d;--selected-ink:#111;--accent:#7a5a00;--separator:#c9c9c9;
+    }
+}
+.cengel {background:#fff;color:#111;border-radius:12px;padding:12px 12px 14px;--line:#c9c9c9;--muted:#555}
+.cengel button {color:#111}
+.cengel-tools button,.active-clue button,.more-tools summary {background:#fff;border:1px solid #c9c9c9}
+.cengel-tools button[aria-pressed=true] {background:var(--word)}
+.cengel-meta {background:#111;color:#fff;border-color:#111}
+.cengel-board {border:2px solid #111}
+.cengel-cell {border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.cengel-cell.wall-right {border-right-width:1px}
+.cengel-cell.wall-bottom {border-bottom-width:1px}
+.clue-button {
+    font-size:calc(var(--cell) * .17);font-weight:500;line-height:1.1;
+    letter-spacing:-.01em;color:#111;
+}
+.clue-button + .clue-button {border-top:1px solid #9a9a9a}
+.cengel-cell .letter {font-weight:700;color:#111}
+.cengel-cell .letter.selected {color:#111}
+.start {color:#111}
+.clue-axis {color:#111}
+.cengel-keyrow button {background:#fff;color:#111;border:1px solid #c9c9c9}
+.cengel-keyrow button:hover {background:var(--word)}
