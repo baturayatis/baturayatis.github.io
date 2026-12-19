@@ -130,3 +130,8 @@ body:has(.catalog-home) .foot a {color:var(--catalog-muted)}
     .catalog-item,.catalog-art,.catalog-deck,.catalog-arrow {transition:none!important}
     main.catalog-home .catalog-grid>.catalog-item:hover,.catalog-item:hover .catalog-art,.catalog-item:hover .catalog-deck {transform:none}
 }
+
+.catalog-search{display:flex;align-items:center;min-width:0;gap:.35rem;margin-left:auto}
+.catalog-search-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.catalog-search input{width:clamp(9rem,16vw,13.5rem);min-height:38px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:.65rem;padding:.5rem .7rem;font:inherit;font-size:.88rem}
+@media(max-width:640px){.catalog-search{order:2;margin-left:0;flex:1}.catalog-search input{width:100%}.catalog-count{order:3}.catalog-tools{flex-wrap:wrap}}
