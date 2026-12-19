@@ -505,7 +505,7 @@ month.addEventListener('change', () => archiveOptions('', year.value, month.valu
 calendar.addEventListener('change', () => { if (calendar.value) load(calendar.value); });
 sharing.addEventListener('click', async () => {
     if (!progress?.finish) return;
-    const result = `Atış Ajans Oyun · Çengel Bulmaca 13×13\n${server.id} · ${clock.textContent} · ${progress.hints ? 'İpuçlu' : 'İpucusuz'}\nhttps://oyun.atisajans.com/cengel-bulmaca/`;
+    const result = `Atış Ajans Oyun · Çengel Bulmaca 13×13\n${server.id} · ${clock.textContent} · ${progress.hints ? 'İpuçlu' : 'İpucusuz'}\nhttps://baturayatis.github.io/cengel-bulmaca/`;
     try {
         await navigator.clipboard.writeText(result);
         notice('Sonuç kopyalandı.');

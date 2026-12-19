@@ -61,5 +61,5 @@ export function shareText(game, mode) {
     return ['Kelime Tahmin · ' + (mode === 'daily' ? game.id : 'Sınırsız'),
         (game.result === 'win' ? game.guesses.length : '×') + '/6',
         ...game.guesses.map(guess => feedback(guess, game.answer).map(mark => symbols[mark]).join('')),
-        'https://oyun.atisajans.com/kelime-tahmin/'].join('\n');
+        'https://baturayatis.github.io/kelime-tahmin/'].join('\n');
 }

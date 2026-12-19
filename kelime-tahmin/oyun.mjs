@@ -244,7 +244,7 @@ byId('share').addEventListener('click', async () => {
     const text = ['Kelime Tahmin · ' + (mode === 'daily' ? game.id : 'Sınırsız'),
         (game.result === 'win' ? game.guesses.length : '×') + '/6',
         ...game.guesses.map(row => row.marks.map(mark => symbols[mark]).join('')),
-        'https://oyun.atisajans.com/kelime-tahmin/'].join('\n');
+        'https://baturayatis.github.io/kelime-tahmin/'].join('\n');
     try {
         if (navigator.share) await navigator.share({ text });
         else if (navigator.clipboard?.writeText) {
