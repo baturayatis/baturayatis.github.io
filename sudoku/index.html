@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="/assets/site.css?v=layout1212s">
 <link rel="stylesheet" href="./sudoku.css">
 <script src="/assets/theme.js?v=noads1"></script>
-<script type="module" src="./oyun.mjs"></script>
+<script src="/assets/game-audio.js?v=1"></script>
+<script type="module" src="./oyun.mjs?v=sound1"></script>
 </head>
 <body>
 <a class="skip" href="#icerik">İçeriğe geç</a>
@@ -25,6 +26,7 @@
         <label for="level">Zorluk</label>
         <select id="level"><option value="0">Kolay</option><option value="1">Orta</option><option value="2">Zor</option><option value="3">Uzman</option></select>
         <button type="button" id="stats">İstatistikler</button>
+        <button type="button" id="sound" aria-pressed="true">♪ Ses açık</button>
     </div>
     <details><summary>Klavye kısayolları</summary><p>Ok tuşlarıyla gezin. Sayı gir, Backspace ile sil, N ile notları aç veya kapat, Ctrl/⌘ + Z ile geri al.</p></details>
 </section>

@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="/assets/site.css?v=layout1212">
 <link rel="stylesheet" href="./kelime.css">
 <script src="/assets/theme.js?v=noads1"></script>
-<script type="module" src="./oyun.mjs?v=yerel1"></script>
+<script src="/assets/game-audio.js?v=1"></script>
+<script type="module" src="./oyun.mjs?v=sound1"></script>
 </head>
 <body>
 <a class="skip" href="#icerik">İçeriğe geç</a>
@@ -23,6 +24,7 @@
 <p>Beş harfli kelimeyi altı tahminde bul. Her harfin yanındaki işaret sana ipucu verir.</p>
 <ul class="legend"><li><b class="exact">●</b> Doğru yerde</li><li><b class="present">◐</b> Başka yerde</li><li><b class="absent">–</b> Eşleşmedi</li></ul>
 <button type="button" id="stats">İstatistikler</button>
+        <button type="button" id="sound" aria-pressed="true">♪ Ses açık</button>
 </section>
 <section class="panel" aria-label="Kelime Tahmin oyun alanı">
 <div class="modes" role="group" aria-label="Oyun modu"><button type="button" data-mode="daily" aria-pressed="true">Günlük</button><button type="button" data-mode="endless" aria-pressed="false">Sınırsız</button></div>

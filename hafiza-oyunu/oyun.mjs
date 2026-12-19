@@ -23,9 +23,9 @@ const settings = read('settings');
 let level = Object.hasOwn(levels, settings?.level) ? settings.level : 'easy';
 let pack = [...packSelect.options].some(option => option.value === settings?.pack) ? settings.pack : 'fruit';
 let mode = settings?.mode === 'endless' ? 'endless' : 'daily';
-let sound = settings?.sound === true;
+let sound = settings?.sound !== false;
 let day, game, records, cards, key;
-let mismatchTimer, clockStart = null, audio;
+let mismatchTimer, clockStart = null;
 let lastSaved = 0;
 
 const formatTime = milliseconds => {
@@ -100,6 +100,7 @@ function load(restart = false) {
     levelSelect.value = level;
     packSelect.value = pack;
     soundButton.setAttribute('aria-pressed', String(sound));
+    soundButton.textContent = sound ? '♪ Ses açık' : '♪ Ses kapalı';
     modeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
     buildBoard();
     render();
@@ -118,28 +119,9 @@ function rollDay() {
     return false;
 }
 
+const effects = window.AtisGameAudio.create(() => sound);
 function playSound(event) {
-    if (!sound) return;
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
-    try {
-        audio ??= new Audio();
-        audio.resume().catch(() => {});
-        const notes = { open: [440], miss: [240], match: [523, 659], win: [523, 659, 784] }[event];
-        notes.forEach((frequency, index) => {
-            const start = audio.currentTime + index * .095;
-            const oscillator = audio.createOscillator();
-            const volume = audio.createGain();
-            oscillator.frequency.value = frequency;
-            volume.gain.setValueAtTime(.0001, start);
-            volume.gain.exponentialRampToValueAtTime(.08, start + .012);
-            volume.gain.exponentialRampToValueAtTime(.0001, start + .13);
-            oscillator.connect(volume);
-            volume.connect(audio.destination);
-            oscillator.start(start);
-            oscillator.stop(start + .14);
-        });
-    } catch {}
+    effects.play(({open:'cardFlip',miss:'miss',match:'match',win:'win'})[event] || 'cardFlip');
 }
 
 function choose(index) {
@@ -187,8 +169,9 @@ byId('restart').addEventListener('click', () => load(true));
 soundButton.addEventListener('click', () => {
     sound = !sound;
     soundButton.setAttribute('aria-pressed', String(sound));
+    soundButton.textContent = sound ? '♪ Ses açık' : '♪ Ses kapalı';
     saveSettings();
-    if (sound) playSound('match');
+    if (sound) { effects.unlock(); playSound('open'); } else effects.stop();
 });
 byId('stats').addEventListener('click', () => {
     rollDay();

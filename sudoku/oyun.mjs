@@ -5,6 +5,7 @@ import { solve, difficulty, randomSource, transform, dayKey, dailySeed, peers, i
 const get = id => document.getElementById(id);
 const levels = ['Kolay','Orta','Zor','Uzman'];
 const key = 'atis-oyun:sudoku:v1';
+const effects = window.AtisGameAudio.bind(get('sound'), key + ':sound');
 const cells = [];
 const grid = get('grid');
 let state = { games: {}, stats: {}, mode: 'daily', level: 0 };
@@ -114,6 +115,7 @@ function edit(value, hint = false) {
     draftMessage = hint ? 'Doğru sayı yerleştirildi.' : next && next !== game.solution[i] ? 'Bu sayı çözümle eşleşmiyor.' : '';
     elapsed();
     const solved = isComplete(game.values, game.solution);
+    effects.play(solved ? 'win' : pencil ? 'note' : !next ? 'erase' : next !== game.solution[i] ? 'miss' : 'correct');
     trackGame(game, solved ? 'win' : '', game.undo.length > 1);
     if (solved) {
         game.complete = true;
@@ -135,6 +137,7 @@ function undo() {
     const restoreFocus = grid.contains(document.activeElement);
     selected = last.i;
     draftMessage = 'Son hamle geri alındı.';
+    effects.play('undo');
     save();
     render();
     if (restoreFocus) cells[selected].button.focus({preventScroll:true});

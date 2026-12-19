@@ -26,10 +26,10 @@ const options = {
     felt: ['green','blue','plum'].includes(savedOptions?.felt) ? savedOptions.felt : 'green',
     back: ['lacivert','bordo','siyah'].includes(savedOptions?.back) ? savedOptions.back :
         savedOptions?.back === 'zumrut' ? 'siyah' : 'lacivert',
-    sound: savedOptions?.sound === true
+    sound: savedOptions?.sound !== false
 };
 
-let game, selected, highlighted, pointer, skipClick, audio, finishPlan;
+let game, selected, highlighted, pointer, skipClick, finishPlan;
 let serial = 0;
 let clock = null;
 let auto = false;
@@ -243,27 +243,9 @@ function render(arrival) {
     updateClock();
 }
 
+const effects = window.AtisGameAudio.create(() => options.sound);
 function playSound(kind) {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!options.sound || !Audio) return;
-    try {
-        audio ||= new Audio();
-        audio.resume().catch(() => {});
-        const tones = kind === 'win' ? [523,659,784] : kind === 'draw' ? [300] : [470];
-        tones.forEach((frequency, i) => {
-            const at = audio.currentTime + i * .08;
-            const oscillator = audio.createOscillator();
-            const volume = audio.createGain();
-            oscillator.frequency.value = frequency;
-            volume.gain.setValueAtTime(.0001,at);
-            volume.gain.exponentialRampToValueAtTime(.07,at+.014);
-            volume.gain.exponentialRampToValueAtTime(.0001,at+.12);
-            oscillator.connect(volume);
-            volume.connect(audio.destination);
-            oscillator.start(at);
-            oscillator.stop(at+.13);
-        });
-    } catch {}
+    effects.play(({win:'win',draw:'cardDraw',move:'card',undo:'undo'})[kind] || 'card');
 }
 
 function rollDay() {
@@ -396,6 +378,7 @@ byId('undo').addEventListener('click', () => {
     game.states.pop();
     selected = highlighted = null;
     say('Son hamle geri alındı.');
+    playSound('undo');
     render();
     save();
 });
@@ -447,7 +430,7 @@ byId('back').addEventListener('change', event => { options.back = event.target.v
 byId('sound').addEventListener('click', () => {
     options.sound = !options.sound;
     settingsDisplay();
-    if (options.sound) playSound('move');
+    if (options.sound) { effects.unlock(); playSound('move'); } else effects.stop();
 });
 byId('stats').addEventListener('click', () => {
     const record = read('records:' + keyFor()) || game?.records;
