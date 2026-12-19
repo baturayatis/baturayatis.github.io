@@ -1,0 +1,9 @@
+body[data-game="top-yagmuru"] .ng-machine{background:linear-gradient(145deg,#21334c,#0e182d 55%,#091528);border-color:#3c5579}
+body[data-game="top-yagmuru"] .ng-stat{background:#94b7e710;border-color:#9bbce72a}
+body[data-game="top-yagmuru"] .ng-stat span{color:#b6cbe2}
+body[data-game="top-yagmuru"] .ng-canvas{max-height:73vh;background:#0b172d;border-radius:1rem}
+body[data-game="top-yagmuru"] .ng-primary{background:linear-gradient(135deg,#b4f9df,#6ad7c4);border-color:#b2f5eb;color:#102f37}
+body[data-game="top-yagmuru"] .ng-select select{background:#253c56;color:#e3f3fa;border-color:#95b5d34d}
+body[data-game="top-yagmuru"] .ng-status{color:#deedf8}
+body[data-game="top-yagmuru"] .ng-machine.ng-expanded .ng-canvas,body[data-game="top-yagmuru"] .ng-machine:fullscreen .ng-canvas{max-height:100%;background:transparent}
+@media(max-width:500px){body[data-game="top-yagmuru"] .ng-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem;margin-bottom:.4rem}body[data-game="top-yagmuru"] .ng-stat{padding:.42rem .08rem}body[data-game="top-yagmuru"] .ng-stat span{font-size:.61rem}body[data-game="top-yagmuru"] .ng-stat strong{font-size:1.05rem}body[data-game="top-yagmuru"] .ng-controls{gap:.3rem}body[data-game="top-yagmuru"] .ng-controls select{min-height:36px}body[data-game="top-yagmuru"] .ng-status{margin-top:.45rem}}
