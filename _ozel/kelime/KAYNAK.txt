@@ -1,0 +1,10 @@
+Türkçe Hunspell sözlüğünden türetilmiştir. Mozilla Public License 2.0.
+Debian paketi: hunspell-tr_25.2.3-1_all.deb
+https://packages.debian.org/trixie/hunspell-tr
+https://github.com/tdd-ai/hunspell-tr
+https://github.com/LibreOffice/dictionaries/tree/master/tr_TR
+Debian telif bildirimi: Harun Reşit Zafer.
+LibreOffice katkıcıları: Ali Safaya, Arda Göktoğan, Deniz Yuret, Emirhan Kurtuluş, Taner Sezer.
+Değişiklikler: Hunspell ek kuralları çıkarıldı. Yalnız Türk alfabesindeki beş harfli, küçük harfli ana girdiler NFC biçimine getirildi, tekilleştirildi ve sıralandı. tahminler.txt düzenlenebilir veri kaynağıdır.
+Özgün .dic SHA-256: 48e5352c5770956b24f355265aef7649b25bcb4d933c0b254ea8b419c241f4bd
+cevaplar.txt, tahmin listesinden editoryal olarak seçilen ve sıralanan günlük cevapları içerir. İki veri dosyası da MPL 2.0 kapsamında dağıtılır.
