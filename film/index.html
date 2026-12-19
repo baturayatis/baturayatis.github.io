@@ -220,7 +220,7 @@ async function openDetail(type, id){
         <div><h2>${esc(base.title)}</h2><div class="mu">${esc(meta)}</div></div></div>
       <div class="scores" id="scores">
         <div class="sc"><b>${d.vote_average ? d.vote_average.toFixed(1) : '–'}</b><span>TMDB</span></div>
-        ${keys.omdb ? '<div class="sc"><b>…</b><span>IMDb</span></div><div class="sc"><b>…</b><span>Rotten Tomatoes</span></div>' : ''}
+        ${keys.omdb ? '<div class="sc"><b>…</b><span>IMDb</span></div><div class="sc"><b>…</b><span>RT Eleştirmen</span></div><div class="sc"><b>…</b><span>Metacritic</span></div>' : ''}
       </div>
       <div class="acts" id="acts"></div>
       ${provs.length ? `<div class="mu">Türkiye'de izle</div><div class="prov">${provs.map(p => `<img title="${esc(p.provider_name)}" src="${IMG}w92${p.logo_path}" alt="${esc(p.provider_name)}">`).join('')}</div>` : ''}
@@ -245,10 +245,12 @@ async function openDetail(type, id){
   if(imdbId && keys.omdb){
     omdb(imdbId).then(o => {
       const rt = o?.Ratings?.find(r => r.Source === 'Rotten Tomatoes')?.Value;
+      const meta100 = o?.Metascore && o.Metascore !== 'N/A' ? o.Metascore : null;
       const imdb = o?.imdbRating && o.imdbRating !== 'N/A' ? o.imdbRating : null;
       $('#scores').innerHTML = `<div class="sc"><b>${d.vote_average ? d.vote_average.toFixed(1) : '–'}</b><span>TMDB</span></div>
         <a class="sc" style="color:inherit;text-decoration:none" href="https://www.imdb.com/title/${imdbId}/" target="_blank" rel="noopener"><b>${imdb || '–'}</b><span>IMDb</span></a>
-        <div class="sc"><b>${rt || '–'}</b><span>Rotten Tomatoes</span></div>`;
+        <a class="sc" style="color:inherit;text-decoration:none" href="https://www.rottentomatoes.com/search?search=${encodeURIComponent(o?.Title || base.title)}" target="_blank" rel="noopener"><b>${rt || '–'}</b><span>RT Eleştirmen ↗</span></a>
+        <div class="sc"><b>${meta100 || '–'}</b><span>Metacritic</span></div>`;
     });
   }
 
