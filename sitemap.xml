@@ -1,2 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://baturayatis.github.io/</loc></url><url><loc>https://baturayatis.github.io/kelime-tahmin/</loc></url><url><loc>https://baturayatis.github.io/sudoku/</loc></url><url><loc>https://baturayatis.github.io/hafiza-oyunu/</loc></url><url><loc>https://baturayatis.github.io/solitaire/</loc></url><url><loc>https://baturayatis.github.io/okey/</loc></url><url><loc>https://baturayatis.github.io/101-okey/</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://baturayatis.github.io/</loc></url>
+  <url><loc>https://baturayatis.github.io/kelime-tahmin/</loc></url>
+  <url><loc>https://baturayatis.github.io/sudoku/</loc></url>
+  <url><loc>https://baturayatis.github.io/hafiza-oyunu/</loc></url>
+  <url><loc>https://baturayatis.github.io/solitaire/</loc></url>
+  <url><loc>https://baturayatis.github.io/okey/</loc></url>
+  <url><loc>https://baturayatis.github.io/101-okey/</loc></url>
+  <url><loc>https://baturayatis.github.io/tavla/</loc></url>
+  <url><loc>https://baturayatis.github.io/poker/</loc></url>
+  <url><loc>https://baturayatis.github.io/blackjack/</loc></url>
+  <url><loc>https://baturayatis.github.io/rulet/</loc></url>
+  <url><loc>https://baturayatis.github.io/bilardo/</loc></url>
+  <url><loc>https://baturayatis.github.io/satranc/</loc></url>
+  <url><loc>https://baturayatis.github.io/batak/</loc></url>
+  <url><loc>https://baturayatis.github.io/pisti/</loc></url>
+  <url><loc>https://baturayatis.github.io/turk-damasi/</loc></url>
+  <url><loc>https://baturayatis.github.io/balon-patlatma/</loc></url>
+  <url><loc>https://baturayatis.github.io/air-hockey/</loc></url>
+  <url><loc>https://baturayatis.github.io/mayin-tarlasi/</loc></url>
+  <url><loc>https://baturayatis.github.io/mucevher/</loc></url>
+</urlset>
