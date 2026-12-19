@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="176" viewBox="0 0 480 176">
+<rect width="480" height="176" fill="#5a3a22"/>
+<rect x="12" y="10" width="216" height="156" rx="4" fill="#dcbf93"/>
+<rect x="252" y="10" width="216" height="156" rx="4" fill="#dcbf93"/>
+<rect x="228" y="10" width="24" height="156" fill="#4a2f1b"/>
+<g>
+<polygon points="12,10 48,10 30,80" fill="#8a3322"/><polygon points="48,10 84,10 66,80" fill="#3b322b"/><polygon points="84,10 120,10 102,80" fill="#8a3322"/><polygon points="120,10 156,10 138,80" fill="#3b322b"/><polygon points="156,10 192,10 174,80" fill="#8a3322"/><polygon points="192,10 228,10 210,80" fill="#3b322b"/>
+<polygon points="252,10 288,10 270,80" fill="#8a3322"/><polygon points="288,10 324,10 306,80" fill="#3b322b"/><polygon points="324,10 360,10 342,80" fill="#8a3322"/><polygon points="360,10 396,10 378,80" fill="#3b322b"/><polygon points="396,10 432,10 414,80" fill="#8a3322"/><polygon points="432,10 468,10 450,80" fill="#3b322b"/>
+<polygon points="12,166 48,166 30,96" fill="#3b322b"/><polygon points="48,166 84,166 66,96" fill="#8a3322"/><polygon points="84,166 120,166 102,96" fill="#3b322b"/><polygon points="120,166 156,166 138,96" fill="#8a3322"/><polygon points="156,166 192,166 174,96" fill="#3b322b"/><polygon points="192,166 228,166 210,96" fill="#8a3322"/>
+<polygon points="252,166 288,166 270,96" fill="#3b322b"/><polygon points="288,166 324,166 306,96" fill="#8a3322"/><polygon points="324,166 360,166 342,96" fill="#3b322b"/><polygon points="360,166 396,166 378,96" fill="#8a3322"/><polygon points="396,166 432,166 414,96" fill="#3b322b"/><polygon points="432,166 468,166 450,96" fill="#8a3322"/>
+</g>
+<g stroke-width="1.5">
+<circle cx="30" cy="27" r="15" fill="#f4ecdd" stroke="#a8967c"/><circle cx="30" cy="57" r="15" fill="#f4ecdd" stroke="#a8967c"/>
+<circle cx="450" cy="27" r="15" fill="#2b1d16" stroke="#000"/><circle cx="450" cy="57" r="15" fill="#2b1d16" stroke="#000"/>
+<circle cx="174" cy="149" r="15" fill="#f4ecdd" stroke="#a8967c"/><circle cx="174" cy="119" r="15" fill="#f4ecdd" stroke="#a8967c"/>
+<circle cx="102" cy="149" r="15" fill="#2b1d16" stroke="#000"/><circle cx="102" cy="119" r="15" fill="#2b1d16" stroke="#000"/>
+<circle cx="270" cy="149" r="15" fill="#f4ecdd" stroke="#a8967c"/><circle cx="270" cy="119" r="15" fill="#f4ecdd" stroke="#a8967c"/><circle cx="270" cy="89" r="15" fill="#f4ecdd" stroke="#a8967c"/>
+<circle cx="342" cy="27" r="15" fill="#2b1d16" stroke="#000"/>
+</g>
+<g transform="translate(330 72) rotate(-12)"><rect width="30" height="30" rx="6" fill="#fffaf0" stroke="#a8967c"/><circle cx="8" cy="8" r="3" fill="#2b1d16"/><circle cx="22" cy="22" r="3" fill="#2b1d16"/><circle cx="15" cy="15" r="3" fill="#2b1d16"/></g>
+<g transform="translate(368 76) rotate(10)"><rect width="30" height="30" rx="6" fill="#fffaf0" stroke="#a8967c"/><circle cx="8" cy="8" r="3" fill="#2b1d16"/><circle cx="22" cy="8" r="3" fill="#2b1d16"/><circle cx="8" cy="22" r="3" fill="#2b1d16"/><circle cx="22" cy="22" r="3" fill="#2b1d16"/><circle cx="8" cy="15" r="3" fill="#2b1d16"/><circle cx="22" cy="15" r="3" fill="#2b1d16"/></g>
+</svg>
