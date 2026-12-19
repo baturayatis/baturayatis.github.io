@@ -60,6 +60,7 @@
 <details class="rules"><summary>Nasıl oynanır?</summary><p>Zarlarına göre taşlarını kendi iç hanene (sağ alt) doğru ilerlet. Tek rakip taşını kırabilirsin; iki veya daha fazla rakip taşı olan haneye gidemezsin. Kırık taşın varsa önce onu oyuna sok. Tüm taşların iç hanede olduğunda toplamaya başla. İki zarın da oynanabildiği durumlarda ikisini de kullanmak zorundasın. Çift zar dört hamle yaptırır. İlk 5 sayıya ulaşan maçı kazanır; rakip hiç taş toplamamışsa mars 2 sayıdır.</p></details>
 </aside>
 </main>
+<script src="/assets/game-audio.js?v=1"></script>
 <script>
 "use strict";
 const TARGET=5;
@@ -338,20 +339,13 @@ function render(){drawPieces();drawHighlights();drawDice();drawUI()}
 function setDice(d,p){G.dice=d.map(v=>({v,used:false}));G.owner=p}
 function markUsed(d){const z=G.dice.find(x=>x.v===d&&!x.used);if(z)z.used=true}
 function record(p,m,hit){G.last={from:String(m.from),to:String(m.to)};G.log.push({...m,p,hit});if(G.log.length>40)G.log.shift()}
-let soundOn=true,ac=null,toastTimer;
+let soundOn=true,toastTimer;
 try{soundOn=localStorage.getItem("tavla_ses")!=="off"}catch{}
 function soundLabel(){$("sound").textContent=soundOn?"♪ Ses açık":"♪ Ses kapalı";$("sound").setAttribute("aria-pressed",String(soundOn))}
 soundLabel();
-function audio(){if(!soundOn)return null;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=ac||new C();if(ac.state==="suspended")ac.resume().catch(()=>{});return ac}catch{return null}}
-function sound(type){
-  const c=audio();if(!c)return;
-  const t=c.currentTime,seq=type==="dice"?[0,.075,.14,.23]:type==="hit"?[0,.095]:[0];
-  seq.forEach((delay,j)=>{
-    const len=type==="dice"?.06:.09,buf=c.createBuffer(1,Math.ceil(c.sampleRate*len),c.sampleRate),arr=buf.getChannelData(0);
-    for(let i=0;i<arr.length;i++){const x=i/arr.length;arr[i]=(Math.random()*2-1)*Math.exp(-x*9)}
-    const src=c.createBufferSource(),f=c.createBiquadFilter(),gain=c.createGain();src.buffer=buf;f.type="bandpass";f.frequency.value=type==="dice"?1700+j*240:type==="hit"?950:540;f.Q.value=.7;gain.gain.value=type==="dice"?.15:.27;src.connect(f).connect(gain).connect(c.destination);src.start(t+delay)
-  })
-}
+const effects=window.AtisGameAudio.create(()=>soundOn);
+function audio(){effects.unlock()}
+function sound(type){effects.play(type)}
 function toast(s){clearTimeout(toastTimer);$("toast").textContent=s;$("toast").classList.remove("hidden");toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),1100)}
 function ghost(p,xy){const el=checker(p,xy.x,xy.y,0,"flying");$("float").append(el);return el}
 function place(el,xy){el.style.left=xy.x+"%";el.style.top=xy.y+"%"}
@@ -475,6 +469,7 @@ async function botTurn(given){
   await sleep(reduced?0:200);humanRollReady()
 }
 function endRound(w){
+  sound(w===1?"win":"loss");
   G.busy=false;G.phase="over";G.moves=[];G.selected=null;G.rem=[];G.view=null;const points=G.state.off[K(-w)]===0?2:1;G.score[K(w)]+=points;persist();
   const won=G.score[K(w)]>=TARGET;status(w===1?(won?"Maçı kazandın!":"Eli kazandın!"):(won?"Rakip maçı kazandı":"Rakip eli kazandı"),(points===2?"Mars! 2 sayı.":"1 sayı.")+(won?"":" Yeni el başlıyor…"));render();if(!won){clearTimeout(roundTimer);roundTimer=setTimeout(()=>{if(G.phase==="over")start()},reduced?300:3300)}
 }
@@ -536,7 +531,7 @@ $("primary").onclick=()=>{audio();if(G.phase==="over")start()};
 document.addEventListener("pointerdown",()=>audio(),{once:true});
 $("boardRoll").onclick=()=>{audio();humanRoll()};$("undo").onclick=undo;$("reset").onclick=reset;
 $("difficulty").onchange=e=>{G.difficulty=e.target.value;persist()};
-$("sound").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem("tavla_ses",soundOn?"on":"off")}catch{}soundLabel();if(soundOn)sound("piece")};
+$("sound").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem("tavla_ses",soundOn?"on":"off")}catch{}soundLabel();if(soundOn){effects.unlock();sound("piece")}else effects.stop()};
 $("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast("Bu tarayıcı tam ekranı desteklemiyor.")}catch{toast("Tam ekran kullanılamıyor.")}};
 document.addEventListener("fullscreenchange",()=>{$("fullscreen").textContent=document.fullscreenElement?"⛶ Çık":"⛶ Tam ekran"});
 render();

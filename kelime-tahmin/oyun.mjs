@@ -8,6 +8,7 @@ const keyboard = byId('keyboard');
 const status = byId('status');
 const dialog = byId('statistics');
 const storageKey = 'atis-oyun:kelime-tahmin:v1';
+const effects = window.AtisGameAudio.bind(byId('sound'), storageKey + ':sound');
 const marks = { exact: ['●', 'doğru yerde'], present: ['◐', 'başka yerde'], absent: ['–', 'eşleşmedi'] };
 const rankings = ['absent', 'present', 'exact'];
 const modeButtons = document.querySelectorAll('[data-mode]');
@@ -54,12 +55,13 @@ async function request(action = 'state') {
             if (legacy || response.ok || game?.id !== data.game.id) draft = '';
             games[mode] = legacy ? legacyDaily : data.game;
             if (!legacy && response.ok && action === 'guess' && data.game.guesses.length > (game?.guesses.length ?? 0)) {
+                effects.play(data.game.result === 'win' ? 'win' : data.game.result ? 'loss' : 'guess');
                 trackGame(mode + ':' + data.game.id, data.game.result === 'win' ? 'win' : data.game.result ? 'loss' : '', data.game.guesses.length > 1);
             }
             save(current());
             render();
         }
-        if (data.error) notice(data.error);
+        if (data.error) { notice(data.error); if (action === 'guess') effects.play('miss'); }
     } catch {
         notice('Bağlantı kurulamadı. Biraz sonra tekrar dene.');
     } finally {
@@ -117,12 +119,12 @@ function play(action) {
         return;
     }
     if (current().result) return;
-    if (action === 'sil') draft = draft.slice(0, -1);
+    if (action === 'sil') { if (draft.length) effects.play('erase'); draft = draft.slice(0, -1); }
     else if (action === 'gönder') {
-        if (draft.length !== 5) return notice('Beş harf gir.');
+        if (draft.length !== 5) { effects.play('miss'); return notice('Beş harf gir.'); }
         request('guess');
         return;
-    } else if (draft.length < 5) draft += action;
+    } else if (draft.length < 5) { draft += action; effects.play('key'); }
     render();
 }
 

@@ -47,7 +47,7 @@ settleMatch();
 refreshCareer();
 const preferences={
     felt:profile.felt||(['green','burgundy','navy'].includes(saved?.preferences?.felt)?saved.preferences.felt:'green'),
-    sound:profile.sound??(saved?.preferences?.sound===true)
+    sound:profile.sound??(saved?.preferences?.sound!==false)
 };
 const stats=saved?.stats||{rounds:0,wins:0,streak:0,bestStreak:0,best:null};
 let slots=Array.isArray(saved?.slots)?saved.slots:Array.isArray(saved?.order)?saved.order:[];
@@ -59,7 +59,7 @@ const cells=Array.from({length:capacity},()=>{
 });
 const rackNodes=new Map(),motions=new WeakMap(),transfers=new Map();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let selected=new Set(),draft=[],grouping=false,source='rack',notice='',drag,skipClick,timer,audio;
+let selected=new Set(),draft=[],grouping=false,source='rack',notice='',drag,skipClick,timer;
 
 function save(){
     try{localStorage.setItem(key,JSON.stringify({state,preferences,stats,slots,match}));}catch{}
@@ -272,6 +272,7 @@ function render(before=positions()){
     table.dataset.felt=preferences.felt;
     $('felt').value=preferences.felt;
     $('sound').setAttribute('aria-pressed',String(preferences.sound));
+    $('sound').textContent=preferences.sound?'♪ Ses açık':'♪ Ses kapalı';
     renderSeats(v);
     $('indicator').replaceChildren(createTile(v.indicator,v));
     $('indicator').setAttribute('aria-label','Gösterge: '+tileName(v.indicator,v.joker));
@@ -306,19 +307,11 @@ function render(before=positions()){
     animateTiles(before);
 }
 
+const effects = window.AtisGameAudio.create(() => preferences.sound);
 function playSound(type){
-    const Audio=window.AudioContext||window.webkitAudioContext;
-    if(!preferences.sound||!Audio)return;
-    try{
-        audio ||= new Audio();
-        audio.resume().catch(()=>{});
-        const at=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
-        osc.frequency.value=type==='draw'?355:type==='discard'?234:495;
-        gain.gain.setValueAtTime(.0001,at);
-        gain.gain.exponentialRampToValueAtTime(.08,at+.012);
-        gain.gain.exponentialRampToValueAtTime(.0001,at+.12);
-        osc.connect(gain);gain.connect(audio.destination);osc.start(at);osc.stop(at+.13);
-    }catch{}
+    const kind={draw:'tileDraw',take:'tileDraw',discard:'tileDrop',lay:'tileGroup',takeLay:'tileGroup',
+        add:'tileDrop',takeAdd:'tileDrop',exchange:'tileGroup',move:'tile',win:'win',loss:'loss',drawEnd:'guess',error:'miss'}[type]||'tile';
+    effects.play(kind);
 }
 function record(){
     stats.rounds++;
@@ -329,7 +322,7 @@ function record(){
 }
 function move(action,seat=0,before=positions()){
     const prior=state,result=transition(state,seat,{...action,revision:state.revision});
-    if(!result.ok){notice=result.error;render(before);return false;}
+    if(!result.ok){notice=result.error;render(before);if(seat===0)playSound('error');return false;}
     state=result.state;
     if(seat===0) trackGame(match);
     if(seat===0){
@@ -365,7 +358,8 @@ function move(action,seat=0,before=positions()){
             if(award)notifyAward(award);
         }
     }
-    if(action.type!=='show')playSound(action.type);
+    if(state.result&&!prior.result)playSound(state.result.winner===0?'win':state.result.winner===null?'drawEnd':'loss');
+    else if(action.type!=='show')playSound(action.type);
     render(before);save();schedule();
     if(state.result&&!prior.result)showResult();
     return true;
@@ -389,7 +383,7 @@ function arrange(kind){
     const remaining=v.hand.filter(tile=>!used.includes(tile)).sort((a,b)=>faceOf(a,v.joker)-faceOf(b,v.joker));
     slots=restoreSlots([...used.filter(tile=>v.hand.includes(tile)),...remaining],v.hand);
     notice=groups.length?(kind==='pair'?'Çiftler':'Perler')+' ıstakada birlikte dizildi.':'Uygun grup bulunamadı. Taşlar renge ve sayıya göre dizildi.';
-    render();save();
+    render();save();effects.play('tileGroup');
 }
 function collect(){
     const v=localView(),group=[...selected];
@@ -529,7 +523,7 @@ window.addEventListener('pointerup',event=>{
     skipClick=true;
     if(slot!==undefined){
         slots=layout.map(tile=>state.hands[0].includes(tile)?tile:null);
-        render(before);save();return;
+        render(before);save();playSound('move');return;
     }
     if(target?.closest('#discard')&&!grouping){move({type:'discard',tile},0,before);return;}
     if(target?.closest('#win')){move({type:'win',tile},0,before);return;}
@@ -580,7 +574,7 @@ $('stats').addEventListener('click',()=>{
     renderStats();$('statistics').showModal();
 });
 $('felt').addEventListener('change',e=>{preferences.felt=profile.felt=e.target.value;persistProfile();render();save();});
-$('sound').addEventListener('click',()=>{preferences.sound=profile.sound=!preferences.sound;persistProfile();render();save();playSound('move');});
+$('sound').addEventListener('click',()=>{preferences.sound=profile.sound=!preferences.sound;persistProfile();render();save();if(preferences.sound){effects.unlock();playSound('move');}else effects.stop();});
 
 function updateSelectionScore(){
     if(!is101)return;
@@ -662,6 +656,7 @@ addEventListener('storage',event=>{
         profile=loadProfile();names[0]=profile.name;
         preferences.felt=profile.felt??preferences.felt;
         preferences.sound=profile.sound??preferences.sound;
+        if(!preferences.sound)effects.stop();
         render();
     }
     if($('profile-dialog').open)renderCareer();
