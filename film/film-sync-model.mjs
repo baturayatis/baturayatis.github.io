@@ -1,6 +1,6 @@
 // Changes are stored by title, not as one overwritable account snapshot.
 // Concurrent edits to different fields/episodes merge; explicit deletions stay deleted.
-import {cleanEntry,loadLibrary,recalculate} from './film-model.mjs?v=8';
+import {cleanEntry,loadLibrary,recalculate} from './film-model.mjs?v=9';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const validKey=k=>/^(movie|tv):[1-9]\d{0,14}$/.test(k);

@@ -43,7 +43,8 @@ export function mergeSearchRows(previous, incoming, type, language){
   }
   return [...found.values()];
 }
-export function rankSearchRows(q,rows){return [...rows].sort((a,b)=>searchScore(q,b)-searchScore(q,a)||Math.min(10000,+b.popularity||0)-Math.min(10000,+a.popularity||0)||a.id-b.id)}
+export function splitSearch(q){const raw=String(q||'').trim(),m=/^(.*?)\s*\(?((?:18|19|20)\d{2})\)?$/.exec(raw);return m&&m[1].trim().length>=2?{title:m[1].trim(),year:m[2]}:{title:raw,year:''}}
+export function rankSearchRows(q,rows){const {title,year}=splitSearch(q);const score=r=>{const text=searchScore(title,r),pop=Math.log1p(Math.max(0,+r.popularity||0))*18,votes=Math.log1p(Math.max(0,+r.vote_count||0))*12;return text+Math.min(220,pop+votes)+(year&&String(r.release_date||r.first_air_date||'').startsWith(year)?500:0)};return [...rows].sort((a,b)=>score(b)-score(a)||a.id-b.id)}
 export function fallbackQueries(query){
   const q=String(query).trim(),f=foldTitle(q),words=f.split(' ').filter(Boolean),out=[];
   if(f&&f!==q.toLowerCase())out.push(f);
@@ -53,7 +54,7 @@ export function fallbackQueries(query){
 }
 export function createSearchSession(query){
   const q=String(query).trim().slice(0,120);
-  return {query:q,rows:[],streams:[['movie','tr-TR'],['movie','en-US'],['tv','tr-TR'],['tv','en-US'],['person','tr-TR']].map(([type,language])=>({type,language,query:q,page:0,total:1})),failed:0,success:0,partial:false,loading:false,started:false};
+  const term=splitSearch(q).title;return {query:q,term,rows:[],streams:[['movie','tr-TR'],['movie','en-US'],['tv','tr-TR'],['tv','en-US'],['person','tr-TR']].map(([type,language])=>({type,language,query:term,page:0,total:1})),failed:0,success:0,partial:false,loading:false,started:false};
 }
 export const searchHasMore=s=>s.streams.some(x=>x.page<x.total);
 async function advance(s,streams,fetcher,active){
@@ -64,7 +65,7 @@ async function advance(s,streams,fetcher,active){
     if(!active())return;
     for(let j=0;j<results.length;j++){
       const x=batch[j],r=results[j];
-      if(r.status==='fulfilled'){x.page++;x.total=Math.min(500,Math.max(0,+r.value.total_pages||0));s.success++;let incoming=r.value.results||[];if(x.query!==s.query)incoming=incoming.filter(v=>searchScore(s.query,v)>=480);s.rows=mergeSearchRows(s.rows,incoming,x.type,x.language)}
+      if(r.status==='fulfilled'){x.page++;x.total=Math.min(500,Math.max(0,+r.value.total_pages||0));s.success++;let incoming=r.value.results||[];if(x.query!==s.term)incoming=incoming.filter(v=>searchScore(s.term,v)>=480);s.rows=mergeSearchRows(s.rows,incoming,x.type,x.language)}
       else{s.failed++;s.partial=true;if(!s.error)s.error=r.reason;}
     }
   }
@@ -82,27 +83,27 @@ async function enrichCatalogue(s,fetcher,active,year){
     if(!active())return;
     for(let j=0;j<results.length;j++){
       const r=results[j];if(r.status!=='fulfilled')continue;
-      const matched=(r.value?.results||[]).filter(x=>searchScore(s.query,x)>=680);
+      const matched=(r.value?.results||[]).filter(x=>searchScore(s.term,x)>=680);
       s.rows=mergeSearchRows(s.rows,matched,batch[j].type,'tr-TR');
     }
   }
 }
-export async function runSearchPage(s,fetcher,{active=()=>true,year=new Date().getFullYear(),catalogue=true}={}){
+export async function runSearchPage(s,fetcher,{active=()=>true,year=new Date().getFullYear(),catalogue=true,onProgress=()=>{}}={}){
   if(s.loading)return s;s.loading=true;s.partial=false;s.error=null;s.failed=0;s.success=0;
   try{
     const initial=!s.started;s.started=true;
     await advance(s,s.streams.filter(x=>x.page<x.total),fetcher,active);
-    if(!active()||!initial)return s;
+    if(!active()||!initial)return s;onProgress(s);
     // Search the next English movie/TV page for partial names as well, not only a popularity-heavy first page.
-    if(foldTitle(s.query).length>=3)await advance(s,s.streams.filter(x=>x.language==='en-US'&&x.page===1&&x.total>1),fetcher,active);
-    if(!active()||!s.success)return s;
-    if(catalogue&&foldTitle(s.query).length>=3&&foldTitle(s.query).length<=14)await enrichCatalogue(s,fetcher,active,year);
-    if(!s.rows.some(r=>r.media_type!=='person'&&searchScore(s.query,r)>=480)&&foldTitle(s.query).length>=4){
-      for(const q of fallbackQueries(s.query)){
+    if(foldTitle(s.term).length>=3)await advance(s,s.streams.filter(x=>x.language==='en-US'&&x.page===1&&x.total>1),fetcher,active);
+    if(!active()||!s.success)return s;onProgress(s);
+    if(catalogue&&foldTitle(s.term).length>=3&&foldTitle(s.term).length<=14){await enrichCatalogue(s,fetcher,active,year);onProgress(s)}
+    if((!s.rows.some(r=>r.media_type!=='person'&&searchScore(s.term,r)>=480)|| (s.rows.some(r=>r.media_type!=='person'&&searchScore(s.term,r)===1000)&&!s.rows.some(r=>r.media_type!=='person'&&searchScore(s.term,r)>=480&&(+r.vote_count>=30||+r.popularity>=8))))&&foldTitle(s.term).length>=5){
+      for(const q of fallbackQueries(s.term)){
         if(!active())break;
         const fallback=['movie','tv'].map(type=>({type,language:'en-US',query:q,page:0,total:1}));
         await advance(s,fallback,fetcher,active);
-        if(s.rows.some(r=>r.media_type!=='person'&&searchScore(s.query,r)>=480))break;
+        if(s.rows.some(r=>r.media_type!=='person'&&searchScore(s.term,r)>=480&&(+r.vote_count>=30||+r.popularity>=8)))break;
       }
     }
     return s;
