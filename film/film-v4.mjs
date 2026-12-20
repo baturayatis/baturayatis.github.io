@@ -1,5 +1,5 @@
 // V4 helpers: no credentials, contact information or add-on URLs are imported.
-import {cleanEntry,keyOf,recalculate,todayISO,validDate} from './film-model.mjs?v=10';
+import {cleanEntry,keyOf,recalculate,todayISO,validDate} from './film-model.mjs?v=11';
 export const fold=s=>String(s??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const imdb=s=>typeof s==='string'&&/^tt\d{7,12}$/.test(s)?s:null;
 const date=s=>{const t=Date.parse(s);return Number.isFinite(t)&&t>0?t:0};
@@ -67,6 +67,51 @@ export function parseStremioLinks(text){
  const re=/(?:#\/|https?:\/\/web\.stremio\.com\/(?:#\/)?|(?:^|[\s"'=])\/?)(?:detail|details)\/(movie|series|tv)\/(tt\d{7,12})(?!\d)/gi;
  const input=String(text??'');while((match=re.exec(input)))rows.push({_id:match[2].toLowerCase(),type:match[1].toLowerCase()});
  return parseStremio(rows);
+}
+// Read Safari's property-list archive without opening HTML or touching subresources.
+// The binary decoder traverses only WebMainResource, and limits all offsets and lengths.
+const WEBARCHIVE_HTML_MAX=20*1024*1024;
+function binaryArchiveMain(bytes){
+ const tail=bytes.length-32;if(tail<8)throw Error('truncated archive');
+ const read=(at,n,limit=bytes.length)=>{if(!Number.isSafeInteger(at)||n<1||n>8||at<0||at+n>limit)throw Error('invalid plist offset');let v=0;for(let i=0;i<n;i++){v=v*256+bytes[at+i];if(!Number.isSafeInteger(v))throw Error('plist overflow')}return v};
+ const offsetSize=bytes[tail+6],refSize=bytes[tail+7],count=read(tail+8,8),top=read(tail+16,8),table=read(tail+24,8);
+ if(!count||count>1000000||top>=count||table<8||table>tail||!offsetSize||offsetSize>8||!refSize||refSize>8||count*offsetSize>tail-table)throw Error('invalid plist table');
+ const offset=id=>{if(id<0||id>=count)throw Error('invalid plist reference');const at=read(table+id*offsetSize,offsetSize,tail);if(at<8||at>=table)throw Error('invalid plist object');return at};
+ const object=id=>{const at=offset(id),marker=bytes[at],kind=marker>>4;let len=marker&15,start=at+1;
+  if(len===15){if(start>=table||bytes[start]>>4!==1||(bytes[start]&15)>3)throw Error('invalid plist length');const n=2**(bytes[start++]&15);len=read(start,n,table);start+=n}
+  return{kind,len,start};
+ };
+ const span=(start,len)=>{if(!Number.isSafeInteger(len)||len<0||start<8||start+len>table)throw Error('invalid plist object size');return bytes.subarray(start,start+len)};
+ const string=id=>{const {kind,len,start}=object(id);if(len>1048576||![5,6,7].includes(kind))throw Error('invalid plist string');return new TextDecoder(kind===6?'utf-16be':'utf-8').decode(span(start,len*(kind===6?2:1)))};
+ const lookup=(id,key)=>{const {kind,len,start}=object(id);if(kind!==13||len>10000)throw Error('invalid plist dictionary');span(start,len*refSize*2);
+  for(let i=0;i<len;i++){const k=read(start+i*refSize,refSize,table);if(string(k)===key)return read(start+(len+i)*refSize,refSize,table)}return null;
+ };
+ const main=lookup(top,'WebMainResource');if(main===null)throw Error('missing main resource');
+ const resource=lookup(main,'WebResourceData');if(resource===null)throw Error('missing main HTML');
+ const mime=lookup(main,'WebResourceMIMEType');if(mime!==null&&!/^(text\/html|application\/xhtml\+xml)(?:;|$)/i.test(string(mime)))throw Error('not an HTML archive');
+ const encoding=lookup(main,'WebResourceTextEncodingName'),{kind,len,start}=object(resource);
+ if(kind!==4||len>WEBARCHIVE_HTML_MAX)throw Error('invalid main HTML');
+ return decodeArchiveHTML(span(start,len),encoding===null?'utf-8':string(encoding));
+}
+function decodeArchiveHTML(bytes,encoding){
+ try{return new TextDecoder(encoding||'utf-8').decode(bytes)}catch{return new TextDecoder('utf-8').decode(bytes)}
+}
+function xmlArchiveMain(bytes){
+ const xml=new TextDecoder('utf-8').decode(bytes),main=/<key>\s*WebMainResource\s*<\/key>\s*<dict>([\s\S]*?)<\/dict>/i.exec(xml)?.[1];
+ if(!main)throw Error('missing main resource');
+ const field=key=>new RegExp('<key>\\s*'+key+'\\s*</key>\\s*<string>([^<]*)</string>','i').exec(main)?.[1];
+ const mime=field('WebResourceMIMEType');if(mime&&!/^(text\/html|application\/xhtml\+xml)(?:;|$)/i.test(mime))throw Error('not an HTML archive');
+ const value=/<key>\s*WebResourceData\s*<\/key>\s*<data>([\s\S]*?)<\/data>/i.exec(main)?.[1]?.replace(/\s/g,'');
+ if(!value||value.length>Math.ceil(WEBARCHIVE_HTML_MAX/3)*4||!/^[A-Za-z0-9+/]*={0,2}$/.test(value))throw Error('invalid main HTML');
+ const raw=atob(value);if(raw.length>WEBARCHIVE_HTML_MAX)throw Error('main HTML too large');
+ return decodeArchiveHTML(Uint8Array.from(raw,c=>c.charCodeAt(0)),field('WebResourceTextEncodingName'));
+}
+export function parseStremioWebArchive(input){
+ const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
+ if(bytes.length<8||bytes.length>150*1024*1024)throw Error('invalid webarchive size');
+ const magic=new TextDecoder().decode(bytes.subarray(0,8));
+ const html=magic==='bplist00'?binaryArchiveMain(bytes):xmlArchiveMain(bytes);
+ return parseStremioLinks(html);
 }
 export function mergeImported(lib,entries){
  const out={...lib};let added=0,merged=0;
