@@ -288,3 +288,10 @@ body{background:var(--bg)}
 }
 @media(max-width:355px){.hero-featured .hero-pagination .hero-dot{width:23px;min-width:23px}.hero-featured .hero-dot.active span{width:21px}.hero-featured .hero-dot span{width:15px}}
 @media(prefers-reduced-motion:reduce){.hero-featured .hero-layer,.hero-copy-enter{animation:none!important}.hero-featured .hero-dot span,.hero-featured .hero-arrow{transition:none!important}}
+
+/* Pause/play matches the existing carousel navigation rather than adding a new bar. */
+.hero-featured .hero-nav .hero-toggle{color:var(--accent)}
+.hero-featured .hero-nav .hero-toggle span{width:11px;height:13px;border:0;border-left:3px solid currentColor;border-right:3px solid currentColor;transform:none;margin:0}
+.hero-featured .hero-nav .hero-toggle.is-paused span{width:0;height:0;border:0;border-left:11px solid currentColor;border-top:7px solid transparent;border-bottom:7px solid transparent;margin-left:2px}
+.hero-featured .hero-nav .hero-toggle:hover{color:#181511}
+@media(max-width:355px){.hero-featured .hero-nav .hero-arrow{min-width:39px;width:39px;height:42px}}

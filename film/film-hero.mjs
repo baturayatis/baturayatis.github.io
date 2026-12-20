@@ -18,3 +18,17 @@ export function loadSlideArt(backdrop,poster,{makeImage=()=>new Image(),timeout=
   img.src=backdrop||poster;
  });
 }
+
+// Single cancellable clock; manual navigation restarts the full interval.
+export function createSlideClock({advance,canAdvance=()=>true,delay=8000,schedule=setTimeout,cancel=clearTimeout}){
+ let timer=null,generation=0;
+ function stop(){generation++;if(timer!==null)cancel(timer);timer=null}
+ function restart(){
+  stop();const current=generation;
+  timer=schedule(async()=>{
+   timer=null;if(current!==generation)return;
+   try{if(canAdvance())await advance()}finally{if(current===generation)restart()}
+  },delay);
+ }
+ return {restart,stop};
+}

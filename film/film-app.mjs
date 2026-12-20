@@ -5,7 +5,7 @@ import {CloudLibrary} from './film-cloud.mjs?v=15';
 import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,rankedPersonal,pairExport,parsePair,pairMatches,personalMediaMatches,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage,trackingPage} from './film-v4.mjs?v=15';
 import {fetchReportedSources,sourceRequestKey,sourceErrorMessage} from './film-sources.mjs?v=15';
 import {libraryPage} from './film-view.mjs?v=15';
-import {wrapSlide,swipeSlide,loadSlideArt} from './film-hero.mjs?v=17';
+import {wrapSlide,swipeSlide,loadSlideArt,createSlideClock} from './film-hero.mjs?v=18';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imgPath=(p,size='w342')=>typeof p==='string'&&/^\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(p)?'https://image.tmdb.org/t/p/'+size+p:'';
@@ -21,6 +21,8 @@ const defaultTrackView=()=>({query:'',type:'all',state:'all',sort:'checked',size
 let trackView=defaultTrackView(),trackAlertsPage=1,trackData=null,trackSection='list';
 let libPage=1,libSize=24,libLayout=prefs.libraryLayout==='list'?'list':'poster',libYear='',homeFeatured=[],heroIndex=0,heroRequest=0;
 const heroArtCache=new Map();
+let heroAutoEnabled=!window.matchMedia('(prefers-reduced-motion: reduce)').matches,heroHovered=false,heroKeyFocus=false;
+const heroClock=createSlideClock({advance:()=>showHero(heroIndex+1),canAdvance:canHeroAdvance});
 const scopedKey=name=>'izlerim-v4:'+name+':'+(activeCloudUID||'guest');
 const scopedGet=(name,d)=>store.get(scopedKey(name),d);
 const scopedSet=(name,v)=>store.set(scopedKey(name),v);
@@ -104,24 +106,42 @@ function navButton([id,icon,label]){return '<button data-nav="'+id+'" class="'+(
 function syncNav(){$('#navigation').innerHTML=navs.map(navButton).join('');$('#mobile-nav').innerHTML=navs.filter(n=>!['settings','stats'].includes(n[0])).map(navButton).join('')}
 function go(to,changeHash=true){hideSuggestions();if(!navs.some(n=>n[0]===to))to='home';tab=to;if(to!=='discover'){$('#q').value='';searchQuery='';clearTimeout(queryTimer)}if(changeHash&&location.hash!=='#'+to)history.pushState(null,'','#'+to);render();window.scrollTo({top:0,behavior:'instant'})}
 const snapshot=()=>Object.values(lib);
-function render(){const token=++renderToken;syncNav();document.title=({home:'İzlerim',discover:'Keşfet',library:'Listelerim',calendar:'Takvim',stats:'İstatistik',settings:'Ayarlar',tracking:'Takip merkezi'})[tab]+' — Film ve dizi takibi';const main=$('#main');if(tab==='home')renderHome(main,token);else if(tab==='discover')renderDiscover(main,token);else if(tab==='library')renderLibrary(main);else if(tab==='calendar')renderCalendar(main,token);else if(tab==='stats')renderStats(main);else if(tab==='tracking')renderTracking(main);else renderSettings(main)}
+function render(){heroClock.stop();heroHovered=heroKeyFocus=false;const token=++renderToken;syncNav();document.title=({home:'İzlerim',discover:'Keşfet',library:'Listelerim',calendar:'Takvim',stats:'İstatistik',settings:'Ayarlar',tracking:'Takip merkezi'})[tab]+' — Film ve dizi takibi';const main=$('#main');if(tab==='home')renderHome(main,token);else if(tab==='discover')renderDiscover(main,token);else if(tab==='library')renderLibrary(main);else if(tab==='calendar')renderCalendar(main,token);else if(tab==='stats')renderStats(main);else if(tab==='tracking')renderTracking(main);else renderSettings(main)}
 function heroCopy(item){const k=keyOf(item.type,item.id);return '<div class="hero-content"><div class="hero-kicker">Haftanın öne çıkanları</div><h2>'+esc(item.title)+'</h2><div class="hero-meta">'+(item.vote?'★ '+item.vote.toFixed(1)+' · ':'')+esc(item.year||'')+' · '+(item.type==='tv'?'Dizi':'Film')+'</div><p class="hero-desc">'+esc(item.overview||'Detaylara göz at.')+'</p><div class="actions"><button class="btn primary" data-open="'+k+'">Detayları gör</button><button class="btn ghost" data-quick="'+k+'">'+(lib[k]?'✓ Listemde':'+ İzleyeceğim')+'</button></div></div>'}
 function hero(item){if(!item)return '<div class="hero no-key"><img class="hero-icon" src="izlerim-icon-192.png" alt=""><div class="hero-content"><h2>İzleyeceklerini keşfet.</h2><p class="hero-desc">Film ve dizilerini düzenle, kaldığın bölümü bul.</p><div class="actions">'+setupButton+'</div></div></div>';
- return '<div class="hero hero-featured" aria-label="Haftanın öne çıkanları" role="region" aria-roledescription="Slayt gösterisi" data-slide-index="'+heroIndex+'">'+backdropImage(item,'hero-bg hero-layer')+heroCopy(item)+(homeFeatured.length>1?'<div class="hero-controls"><div class="hero-pagination" aria-label="Öne çıkan yapımlar">'+homeFeatured.map((x,i)=>'<button class="hero-dot '+(i===heroIndex?'active':'')+'" data-hero-page="'+i+'" title="'+esc(x.title)+'" aria-label="'+esc(x.title)+'" aria-current="'+(i===heroIndex?'true':'false')+'"><span></span></button>').join('')+'</div><div class="hero-nav" aria-label="Film geçişleri"><button class="hero-arrow hero-prev" data-hero-page="prev" aria-label="Önceki film" title="Önceki film"><span aria-hidden="true"></span></button><button class="hero-arrow hero-next" data-hero-page="next" aria-label="Sonraki film" title="Sonraki film"><span aria-hidden="true"></span></button></div></div>':'')+'</div>';
+ return '<div class="hero hero-featured" aria-label="Haftanın öne çıkanları" role="region" aria-roledescription="Slayt gösterisi" data-slide-index="'+heroIndex+'">'+backdropImage(item,'hero-bg hero-layer')+heroCopy(item)+(homeFeatured.length>1?'<div class="hero-controls"><div class="hero-pagination" aria-label="Öne çıkan yapımlar">'+homeFeatured.map((x,i)=>'<button class="hero-dot '+(i===heroIndex?'active':'')+'" data-hero-page="'+i+'" title="'+esc(x.title)+'" aria-label="'+esc(x.title)+'" aria-current="'+(i===heroIndex?'true':'false')+'"><span></span></button>').join('')+'</div><div class="hero-nav" aria-label="Film geçişleri"><button class="hero-arrow hero-toggle '+(heroAutoEnabled?'':'is-paused')+'" data-hero-toggle="1" aria-label="'+(heroAutoEnabled?'Otomatik geçişi durdur':'Otomatik geçişi başlat')+'" title="'+(heroAutoEnabled?'Otomatik geçişi durdur':'Otomatik geçişi başlat')+'"><span aria-hidden="true"></span></button><button class="hero-arrow hero-prev" data-hero-page="prev" aria-label="Önceki film" title="Önceki film"><span aria-hidden="true"></span></button><button class="hero-arrow hero-next" data-hero-page="next" aria-label="Sonraki film" title="Sonraki film"><span aria-hidden="true"></span></button></div></div>':'')+'</div>';
 }
 function heroArt(item){const key=keyOf(item.type,item.id);if(!heroArtCache.has(key)){if(heroArtCache.size>=15)heroArtCache.delete(heroArtCache.keys().next().value);heroArtCache.set(key,loadSlideArt(imgPath(item.backdrop,'w1280'),imgPath(item.poster,'w342')))}return heroArtCache.get(key)}
 function primeHero(){if(homeFeatured.length<2)return;for(const offset of [-1,1])heroArt(homeFeatured[wrapSlide(heroIndex+offset,homeFeatured.length)])}
+function canHeroAdvance(){
+ const shell=$('#home-hero .hero-featured');
+ if(!heroAutoEnabled||!shell?.isConnected||tab!=='home'||homeFeatured.length<2||document.hidden||heroHovered||heroKeyFocus||document.querySelector('dialog[open]')||shell.hasAttribute('aria-busy'))return false;
+ const rect=shell.getBoundingClientRect();return rect.bottom>0&&rect.top<window.innerHeight;
+}
+function restartHeroClock(){heroClock.stop();if(heroAutoEnabled&&tab==='home'&&homeFeatured.length>1&&!document.hidden&&!heroHovered&&!heroKeyFocus&&$('#home-hero .hero-featured'))heroClock.restart()}
+function toggleHeroAuto(){
+ heroAutoEnabled=!heroAutoEnabled;
+ const button=$('[data-hero-toggle]'),label=heroAutoEnabled?'Otomatik geçişi durdur':'Otomatik geçişi başlat';
+ if(button){button.classList.toggle('is-paused',!heroAutoEnabled);button.setAttribute('aria-label',label);button.title=label}
+ restartHeroClock();
+}
+async function selectHero(index){heroClock.stop();await showHero(index);restartHeroClock()}
+document.addEventListener('visibilitychange',()=>restartHeroClock());
 function wireHero(shell){
  let start=null;
- shell.addEventListener('pointerdown',e=>{if((e.pointerType==='touch'||e.pointerType==='pen')&&!e.target.closest('button,a'))start={id:e.pointerId,x:e.clientX,y:e.clientY}});
- shell.addEventListener('pointercancel',()=>{start=null});
- shell.addEventListener('pointerup',e=>{if(!start||start.id!==e.pointerId)return;const direction=swipeSlide(e.clientX-start.x,e.clientY-start.y);start=null;if(direction)showHero(heroIndex+direction)});
- shell.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key)||!e.target.closest('.hero-controls'))return;e.preventDefault();showHero(heroIndex+(e.key==='ArrowRight'?1:-1))});
+ shell.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){heroHovered=true;heroClock.stop()}});
+ shell.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){heroHovered=false;restartHeroClock()}});
+ shell.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')){heroKeyFocus=true;heroClock.stop()}});
+ shell.addEventListener('focusout',e=>{if(!shell.contains(e.relatedTarget)){heroKeyFocus=false;restartHeroClock()}});
+ shell.addEventListener('pointerdown',e=>{heroKeyFocus=false;if((e.pointerType==='touch'||e.pointerType==='pen')&&!e.target.closest('button,a')){start={id:e.pointerId,x:e.clientX,y:e.clientY};heroClock.stop()}});
+ shell.addEventListener('pointercancel',()=>{start=null;restartHeroClock()});
+ shell.addEventListener('pointerup',e=>{if(!start||start.id!==e.pointerId)return;const direction=swipeSlide(e.clientX-start.x,e.clientY-start.y);start=null;if(direction)selectHero(heroIndex+direction);else restartHeroClock()});
+ shell.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key)||!e.target.closest('.hero-controls'))return;e.preventDefault();selectHero(heroIndex+(e.key==='ArrowRight'?1:-1))});
 }
 async function showHero(index){
  const host=$('#home-hero');if(!homeFeatured.length||!host)return;
  heroIndex=wrapSlide(index,homeFeatured.length);const token=++heroRequest,item=homeFeatured[heroIndex],shell=host.querySelector('.hero-featured');
- if(!shell){host.innerHTML=hero(item);wireHero(host.querySelector('.hero-featured'));primeHero();return}
+ if(!shell){host.innerHTML=hero(item);wireHero(host.querySelector('.hero-featured'));primeHero();restartHeroClock();return}
  if(Number(shell.dataset.slideIndex)===heroIndex){shell.removeAttribute('aria-busy');return}
  shell.setAttribute('aria-busy','true');
  const art=await heroArt(item);
@@ -312,7 +332,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-epis
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button,a[data-nav]');if(!b)return;
  if(b.dataset.detailTab){switchDetailTab(b.dataset.detailTab);return}
- if(b.dataset.heroPage!==undefined){const v=b.dataset.heroPage;showHero(v==='prev'?heroIndex-1:v==='next'?heroIndex+1:+v);return}
+ if(b.dataset.heroToggle){toggleHeroAuto();return}
+ if(b.dataset.heroPage!==undefined){const v=b.dataset.heroPage;selectHero(v==='prev'?heroIndex-1:v==='next'?heroIndex+1:+v);return}
  if(b.dataset.libPage){changeLibraryPage(+b.dataset.libPage);return}
  if(b.dataset.libLayout){libLayout=b.dataset.libLayout;prefs.libraryLayout=libLayout;store.set('izlerim-prefs',prefs);renderLibrary($('#main'));return}
  if(b.dataset.trackJump){jumpTracking(b.dataset.trackJump);return}
