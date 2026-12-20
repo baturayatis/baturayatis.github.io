@@ -164,8 +164,11 @@ const HOME_PROVIDERS=[8,119,337,1899,11,1791,1904,2235,1833,1826,342];
 async function homeExtras(){const today=todayISO();
  const [up,...plat]=await Promise.allSettled([tmdb('/movie/upcoming',{region:'TR'}),...HOME_PROVIDERS.flatMap(p=>['movie','tv'].map(t=>tmdb('/discover/'+t,{watch_region:'TR',with_watch_providers:p,sort_by:'popularity.desc'}).then(r=>({t,r}))))]);
  const upcoming=up.status==='fulfilled'?fromResults(up.value,'movie').filter(x=>!x.releaseDate||x.releaseDate>=today).sort((a,b)=>String(a.releaseDate||'9').localeCompare(String(b.releaseDate||'9'))).slice(0,20):[];
- const seen=new Set(),pool=[];for(const x of plat)if(x.status==='fulfilled')for(const m of fromResults(x.value.r,x.value.t)){const k=keyOf(m.type,m.id);if(!seen.has(k)){seen.add(k);pool.push({m,p:(x.value.r.results||[]).find(r=>r.id===m.id)?.popularity||0})}}
- return {upcoming,platforms:pool.sort((a,b)=>b.p-a.p).slice(0,20).map(x=>x.m)};
+ // Round-robin across platforms so one service or long-running catalogue shows don't dominate; prefer the last three years.
+ const minYear=String(new Date().getFullYear()-3),lists=plat.filter(x=>x.status==='fulfilled').map(x=>fromResults(x.value.r,x.value.t));
+ const pick=fresh=>{const seen=new Set(),out=[];for(let i=0;i<20&&out.length<20;i++)for(const l of lists){const m=l.filter(m=>!fresh||String(m.releaseDate||m.year||'')>=minYear)[i];if(!m)continue;const k=keyOf(m.type,m.id);if(!seen.has(k)){seen.add(k);out.push(m)}if(out.length>=20)break}return out};
+ const fresh=pick(true);
+ return {upcoming,platforms:fresh.length>=8?fresh:pick(false)};
 }
 async function renderHome(main,token){const hasKey=hasTMDB();main.innerHTML=heading('Ana sayfa','', '<button class="btn primary" data-action="pick">✦ Bu akşam ne izlesem?</button>')+'<div id="home-hero">'+(hasKey?loader():hero(null))+'</div><div id="home-local">'+localHome()+'</div><div id="home-remote">'+(hasKey?loader():'<section class="section">'+empty('Kütüphanen her zaman yanında','Kaydettiğin listelere bağlantı olmasa da erişebilirsin.','<button class="btn" data-nav="library">Listelerim</button>')+'</section>')+'</div>';
  if(!hasKey)return;try{
