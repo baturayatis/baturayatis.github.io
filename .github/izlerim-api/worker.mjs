@@ -41,6 +41,12 @@ export function normalizeRequest(url){
   if(!/^tt\d{7,12}$/.test(id)||[...url.searchParams.keys()].some(k=>!['service','imdb'].includes(k)))throw Error('invalid request');
   return {type,params:new URLSearchParams({i:id})};
  }
+ if(type==='mubi'){
+  const title=url.searchParams.get('title')||'',year=url.searchParams.get('year')||'',slug=url.searchParams.get('slug')||'';
+  if([...url.searchParams.keys()].some(k=>!['service','title','year','slug'].includes(k))||url.searchParams.getAll('title').length>1)throw Error('invalid request');
+  if(!/^[^\u0000-\u001f\u007f]{1,120}$/.test(title)||(year&&!/^(18|19|20)\d{2}$/.test(year))||(slug&&!/^[a-z0-9][a-z0-9-]{0,159}$/.test(slug)))throw Error('invalid parameter');
+  return {type,params:new URLSearchParams({title,year,slug})};
+ }
  if(type!=='tmdb')throw Error('invalid service');
  const path=url.searchParams.get('path')||'',rule=allowedRoutes.find(([rx])=>rx.test(path));
  if(!rule)throw Error('invalid route');
@@ -67,6 +73,44 @@ async function allow(request,env){
  const value=prev?.minute===minute?prev:{minute,count:0};value.count++;localBudget.set(ip,value);
  return value.count<=120;
 }
+// MUBI public film rating (average out of 10). Read-only; only fixed mubi.com hosts, no account data.
+const MUBI_HEADERS={Accept:'application/json','Client':'web','Client-Country':'TR','Accept-Language':'en'};
+const fold=s=>String(s??'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function mubiFilms(node,out=[],depth=0){
+ if(!node||typeof node!=='object'||depth>12||out.length>200)return out;
+ if(Array.isArray(node)){for(const x of node)mubiFilms(x,out,depth+1);return out}
+ if(typeof node.slug==='string'&&(node.title||node.original_title)&&node.year)out.push(node);
+ else for(const v of Object.values(node))mubiFilms(v,out,depth+1);
+ return out;
+}
+const ratingOf=f=>{const r=Number(f?.average_rating_out_of_ten??(f?.average_rating!=null?f.average_rating*2:NaN));return Number.isFinite(r)&&r>0&&r<=10?{rating:Math.round(r*10)/10,count:Number(f.number_of_ratings)||0}:null};
+export function pickMubiFilm(films,title,year){
+ const t=fold(title),y=+year||0;
+ const ok=films.filter(f=>/^[a-z0-9][a-z0-9-]{0,159}$/.test(f.slug)&&(!y||Math.abs((+f.year||0)-y)<=1));
+ return ok.find(f=>[f.title,f.original_title].some(x=>fold(x)===t))||ok.find(f=>[f.title,f.original_title].some(x=>{const v=fold(x);return v&&t&&(v.startsWith(t)||t.startsWith(v))}))||(y&&ok.length===1?ok[0]:null);
+}
+export function mubiRatingFromHTML(html){
+ const avg=/"average_rating_out_of_ten"\s*:\s*([\d.]+)/.exec(html)?.[1],n=/"number_of_ratings"\s*:\s*(\d+)/.exec(html)?.[1];
+ if(avg)return ratingOf({average_rating_out_of_ten:avg,number_of_ratings:n});
+ const json=/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i.exec(html)?.[1];
+ if(json){try{const f=mubiFilms(JSON.parse(json)).find(ratingOf);if(f)return ratingOf(f)}catch{}}
+ const aria=/rating[^<>]{0,40}?(\d{1,2}(?:[.,]\d)?)\s*\/\s*10/i.exec(html);
+ return aria?ratingOf({average_rating_out_of_ten:aria[1].replace(',','.')}):null;
+}
+async function mubiLookup(params,upstreamFetch){
+ const title=params.get('title'),year=params.get('year');let slug=params.get('slug'),hit=null;
+ const get=async(u,json=true)=>{const r=await upstreamFetch(u,{method:'GET',headers:json?MUBI_HEADERS:{Accept:'text/html','Accept-Language':'en'},redirect:'follow',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Object.assign(Error('mubi '+r.status),{status:r.status});const body=await r.text();if(body.length>3_000_000)throw Error('too large');return body};
+ if(!slug){
+  try{const u=new URL('https://api.mubi.com/v4/search/films');u.searchParams.set('query',title);u.searchParams.set('page','1');u.searchParams.set('per_page','12');hit=pickMubiFilm(mubiFilms(JSON.parse(await get(u.toString()))),title,year)}catch{}
+  if(!hit){try{const u=new URL('https://mubi.com/en/search/films');u.searchParams.set('query',title);const html=await get(u.toString(),false);const data=/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i.exec(html)?.[1];if(data)hit=pickMubiFilm(mubiFilms(JSON.parse(data)),title,year)}catch{}}
+  slug=hit?.slug;
+ }
+ if(!slug)return {ok:false};
+ let score=ratingOf(hit);
+ if(!score){try{score=mubiFilms(JSON.parse(await get('https://api.mubi.com/v4/films/'+slug))).map(ratingOf).find(Boolean)||null}catch{}}
+ if(!score){try{score=mubiRatingFromHTML(await get('https://mubi.com/en/films/'+slug,false))}catch{}}
+ return {ok:!!score,slug,url:'https://mubi.com/tr/films/'+slug,...(score||{})};
+}
 export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(input,init),cache=Reflect.get(globalThis,'caches')?.default){
  const origin=request.headers.get('Origin');
  // Health can be read from allowed browser origin or directly for deployment checks.
@@ -76,8 +120,16 @@ export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:headers(ORIGIN,{'Access-Control-Max-Age':'86400'})});
  if(request.method!=='GET')return reply({error:'method not allowed'},405);
  let req;try{req=normalizeRequest(url)}catch{return reply({error:'invalid request'},400)}
- if(req.type==='health')return reply({ok:true,tmdb:!!env.TMDB_TOKEN,omdb:!!env.OMDB_KEY});
+ if(req.type==='health')return reply({ok:true,tmdb:!!env.TMDB_TOKEN,omdb:!!env.OMDB_KEY,mubi:true});
  if(!await allow(request,env))return reply({error:'rate limit'},429,ORIGIN,{'Retry-After':'60'});
+ if(req.type==='mubi'){
+  const keyURL=new URL('/__izlerim_cache',url.origin);keyURL.searchParams.set('service','mubi');for(const [k,v] of req.params)keyURL.searchParams.set(k,v);const key=new Request(keyURL.toString());
+  if(cache){try{const hit=await cache.match(key);if(hit)return hit}catch{}}
+  let out;try{out=await mubiLookup(req.params,upstreamFetch)}catch{return reply({error:'upstream unavailable'},502)}
+  const response=new Response(JSON.stringify(out),{status:200,headers:headers(ORIGIN,{'Cache-Control':'public, max-age='+(out.ok?604800:86400)})});
+  if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
+  return response;
+ }
  const token=req.type==='tmdb'?env.TMDB_TOKEN:env.OMDB_KEY;
  if(!token)return reply({error:'service not configured'},503);
  const keyURL=new URL('/__izlerim_cache',url.origin);keyURL.searchParams.set('service',req.type);if(req.path)keyURL.searchParams.set('path',req.path);for(const [k,v] of req.params)keyURL.searchParams.set(k,v);
