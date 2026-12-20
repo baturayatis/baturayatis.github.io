@@ -1,5 +1,5 @@
 // V4 helpers: no credentials, contact information or add-on URLs are imported.
-import {cleanEntry,keyOf,recalculate,todayISO,validDate} from './film-model.mjs?v=11';
+import {cleanEntry,keyOf,recalculate,todayISO,validDate} from './film-model.mjs?v=12';
 export const fold=s=>String(s??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const imdb=s=>typeof s==='string'&&/^tt\d{7,12}$/.test(s)?s:null;
 const date=s=>{const t=Date.parse(s);return Number.isFinite(t)&&t>0?t:0};
@@ -163,9 +163,53 @@ export function pairMatches(lib,partner){
 }
 // Conservative filename match for the user's own authorized media, not a source search.
 export function personalMediaMatches(rows,lib){
- const matches={};for(const e of Object.values(lib)){
+ const matches={},prepared=rows.filter(r=>r?.download_finished===true).map(r=>fold(r.name));
+ for(const e of Object.values(lib)){
   const names=[e.title,e.originalTitle].map(fold).filter(x=>x.length>=5);
-  matches[keyOf(e.type,e.id)]=rows.some(r=>r.download_finished===true&&names.some(n=>(' '+fold(r.name)+' ').includes(' '+n+' '))&&(!e.year||fold(r.name).split(' ').includes(e.year)));
+  matches[keyOf(e.type,e.id)]=prepared.some(name=>names.some(n=>(' '+name+' ').includes(' '+n+' '))&&(!e.year||name.split(' ').includes(String(e.year))));
  }
  return matches;
+}
+// TorBox API keys remain in memory; only read the user's own list, never return links or raw API responses.
+export function parseTorboxLibrary(raw){
+ const rows=Array.isArray(raw)?raw:raw?.success===true&&Array.isArray(raw.data)?raw.data:null;
+ if(!rows||rows.length>10000||rows.some(r=>!r||typeof r.name!=='string')||(rows.length&&!rows.some(r=>typeof r.download_finished==='boolean')))throw Error('torbox-format');
+ return rows.map(r=>({name:r.name.slice(0,1000),download_finished:r.download_finished===true}));
+}
+export async function fetchTorboxLibrary(key,fetcher=globalThis.fetch){
+ const token=String(key??'').trim().replace(/^Bearer\s+/i,'').trim();
+ if(!token||/\s/.test(token))throw Error('torbox-key');
+ const request=async(path)=>{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+   const response=await fetcher('https://api.torbox.app/v1/api/'+path,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal});
+   if(!response.ok)throw Error('torbox-http-'+response.status);
+   let body;try{body=await response.json()}catch{throw Error('torbox-format')}
+   if(body?.success===false)throw Error('torbox-api');
+   return body;
+  }catch(e){if(controller.signal.aborted||e?.name==='TimeoutError'||e?.name==='AbortError')throw Error('torbox-timeout');if(e?.message?.startsWith('torbox-'))throw e;throw Error('torbox-network')}
+  finally{clearTimeout(timer)}
+ };
+ const rows=[];let endpoint='downloads/mylist';
+ for(let offset=0;offset<10000;offset+=1000){
+  const query='?files=false&limit=1000&offset='+offset;let body;
+  try{body=await request(endpoint+query)}catch(e){if(offset===0&&e.message==='torbox-http-404'){endpoint='torrents/mylist';body=await request(endpoint+query)}else throw e}
+  const page=parseTorboxLibrary(body);rows.push(...page);
+  if(page.length<1000)return {rows,partial:false};
+ }
+ return {rows,partial:true};
+}
+export function torboxErrorMessage(e){
+ const code=e?.message;
+ return ({
+  'torbox-key':'API anahtarı boş veya hatalı biçimde. TorBox Ayarlar → API Key bölümünden anahtarı kopyala.',
+  'torbox-http-401':'TorBox anahtarı kabul etmedi (401). TorBox Ayarlar → API Key bölümünden güncel anahtarı kopyala.',
+  'torbox-http-403':'TorBox bu isteğe erişim vermedi (403). Hesap izinlerini ve üyelik durumunu kontrol et.',
+  'torbox-http-422':'TorBox isteğin biçimini reddetti (422). Resmî API ekranından JSON liste aktarımını kullanabilirsin.',
+  'torbox-http-429':'TorBox istek sınırına ulaşıldı (429). Biraz bekleyip yeniden dene.',
+  'torbox-timeout':'TorBox 15 saniyede yanıt vermedi. Tekrar dene veya JSON liste aktarımını kullan.',
+  'torbox-network':'TorBox’a tarayıcıdan ulaşılamadı. Ağ sorunu veya tarayıcılar arası erişim (CORS) engeli olabilir. Aşağıdaki resmî API ekranından JSON aktarabilirsin.',
+  'torbox-format':'TorBox beklenen liste biçimini döndürmedi. Geçerli bir TorBox JSON liste yanıtı kullan.',
+  'torbox-api':'TorBox isteği tamamlayamadı. Resmî API ekranından hesabını kontrol et.'
+ })[code]||( /^torbox-http-\d{3}$/.test(code||'')?'TorBox HTTP '+code.slice(-3)+' hatası verdi. Tekrar dene.':'TorBox kontrolü tamamlanamadı. Tekrar dene.');
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,pairExport,parsePair,pairMatches,personalMediaMatches,rankedPersonal} from '../film-v4.mjs';
+import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,pairExport,parsePair,pairMatches,personalMediaMatches,rankedPersonal,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage} from '../film-v4.mjs';
 import {splitSearch,rankSearchRows,createSearchSession,runSearchPage} from '../film-search.mjs';
 import {cleanEntry} from '../film-model.mjs';
 const wrap=(id,type,name,state={},rest={})=>({user_id:'must-not-import',d:{_id:id,type,name,state,...rest,poster:'https://example.com/secret-token'}});
@@ -35,3 +35,23 @@ await runSearchPage(s,async(path,p)=>({total_pages:1,results:path==='/search/mov
 assert(s.rows.some(r=>r.id===4));
 assert.equal(rankedPersonal([{...old,id:3,genreIds:[1]},{...old,id:4,genreIds:[2]}],{'movie:1':{...old,genreIds:[2]}})[0].id,4);
 console.log('PASS — safe Stremio parsing and merge, partial episode protection, notifications, private pair list, media matching, title/year and typo search.');
+
+// TorBox account-only read, realistic envelope, paging, fallback, and error separation.
+const torboxItem={name:'Ocean.2024.1080p',download_finished:true,auth_id:'never-retain',magnet:'never-retain'};
+assert.deepEqual(parseTorboxLibrary({success:true,data:[torboxItem]}),[{name:torboxItem.name,download_finished:true}]);
+assert.throws(()=>parseTorboxLibrary({success:false,data:[]}),/torbox-format/);
+assert.throws(()=>parseTorboxLibrary({success:true,data:[{name:'Unknown'}]}),/torbox-format/);
+const calls=[];
+const scan=await fetchTorboxLibrary(' Bearer FAKE_KEY ',async(url,opts)=>{
+ calls.push(url);assert.equal(opts.headers.Authorization,'Bearer FAKE_KEY');assert.equal(opts.method,'GET');assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');assert(!url.includes('FAKE_KEY'));
+ return new Response(JSON.stringify({success:true,data:calls.length===1?Array.from({length:1000},()=>torboxItem):[]}));
+});
+assert.equal(scan.rows.length,1000);assert.equal(scan.partial,false);assert(!JSON.stringify(scan).includes('never-retain'));assert.equal(calls.length,2);assert(calls[0].includes('/downloads/mylist?'));assert(calls[1].endsWith('offset=1000'));
+const fallback=await fetchTorboxLibrary('FAKE_KEY',async url=>url.includes('/downloads/')?new Response('',{status:404}):new Response(JSON.stringify({success:true,data:[torboxItem]})));
+assert.equal(fallback.rows.length,1);
+for(const status of [401,403,422,429,500])await assert.rejects(fetchTorboxLibrary('FAKE_KEY',async()=>new Response('',{status})),e=>e.message==='torbox-http-'+status&&torboxErrorMessage(e).includes(String(status)));
+await assert.rejects(fetchTorboxLibrary('FAKE_KEY',async()=>{throw TypeError('network')}),e=>e.message==='torbox-network'&&torboxErrorMessage(e).includes('CORS'));
+await assert.rejects(fetchTorboxLibrary('FAKE_KEY',async()=>{throw new DOMException('abort','AbortError')}),/torbox-timeout/);
+await assert.rejects(fetchTorboxLibrary('FAKE_KEY',async()=>new Response(JSON.stringify({success:false,data:[]}))),/torbox-api/);
+await assert.rejects(fetchTorboxLibrary('invalid key',async()=>{throw Error('should not call')}),/torbox-key/);
+console.log('PASS — TorBox private read, sanitized personal library, pagination, fallback, errors and credential isolation.');
