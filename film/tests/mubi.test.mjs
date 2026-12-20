@@ -77,3 +77,9 @@ test('alternative markup: role=listitem cards and svg <title> stars',()=>{
  const html='<html><body><div role="list"><div role="listitem"><img alt="Piper"><span>Alan Barillaro</span><span>2016</span><a href="https://mubi.com/en/films/piper">x</a><svg><title>4 Stars</title></svg></div></div></body></html>';
  const r=parseMubiImport(html);assert.equal(r.rows.length,1);assert.equal(r.rows[0].rating,4);assert.equal(r.rows[0].year,'2016');
 });
+test('unmatched CSV round-trip keeps MUBI slug; wide exact-title year match',()=>{
+ const r=parseMubiImport('title,year,status,rating,mubi\n"Aynanın İçinden","1961","watched","5","https://mubi.com/films/through-a-glass-darkly"\n"Strike","2006","watchlist","","https://mubi.com/films/strike-2006"\n');
+ assert.equal(r.rows[0].slug,'through-a-glass-darkly');assert.equal(r.rows[0].rating,5);assert.equal(r.rows[0].status,'watched');assert.equal(r.rows[1].status,'watchlist');
+ assert(searchQueries(r.rows[0]).includes('through a glass darkly'));
+ assert.equal(pickCandidate({slug:'strike-2006',title:'Strike',year:'2006'},[{id:3,title:'Strike',release_date:'2004-01-01'},{id:4,title:'Other',release_date:'2006-01-01'},{id:5,title:'Other2',release_date:'2006-01-01'}],'Strike').id,3);
+});

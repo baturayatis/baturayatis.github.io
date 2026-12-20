@@ -68,12 +68,12 @@ export function parseCSV(input){
 function fromTable(rows,status){
  if(rows.length<2)return [];
  const head=rows[0].map(h=>fold(h)),col=(...names)=>head.findIndex(h=>names.includes(h));
- const t=col('title','name','film','baslik','ad','film adi','original title'),y=col('year','yil','release year'),r=col('rating','puan','your rating','overall','stars'),im=col('imdb','imdb id','imdbid','const'),tm=col('tmdb','tmdb id','tmdbid'),st=col('status','durum'),wd=col('watched date','date','tarih','date rated','watched at');
+ const t=col('title','name','film','baslik','ad','film adi','original title'),y=col('year','yil','release year'),r=col('rating','puan','your rating','overall','stars'),im=col('imdb','imdb id','imdbid','const'),tm=col('tmdb','tmdb id','tmdbid'),st=col('status','durum'),mu=col('mubi','mubi url','url','link'),wd=col('watched date','date','tarih','date rated','watched at');
  if(t<0&&im<0&&tm<0)return [];
  const scale=r>=0&&rows.slice(1).some(x=>+String(x[r]).replace(',','.')>5)?2:1;
  return rows.slice(1).map(x=>{const raw=+String(x[r]??'').replace(',','.')||0,stv=fold(x[st]||'');
   const explicit=/watchlist|izleyecegim|plan/.test(stv)?'watchlist':/watched|izledim|seen/.test(stv)?'watched':'';
-  const o=row({title:x[t],year:x[y],rating:raw/scale,imdbId:String(x[im]??'').trim(),tmdbId:String(x[tm]??'').trim(),watchedAt:x[wd]},explicit||status);
+  const o=row({slug:/\/films\/([a-z0-9][a-z0-9-]{0,150})/i.exec(x[mu]??'')?.[1]||'',title:x[t],year:x[y],rating:raw/scale,imdbId:String(x[im]??'').trim(),tmdbId:String(x[tm]??'').trim(),watchedAt:x[wd]},explicit||status);
   if(explicit==='watched')o.status='watched';return o}).filter(o=>o.title||o.imdbId||o.tmdbId);
 }
 
@@ -123,6 +123,8 @@ export function pickCandidate(rowIn,results,query){
  const near=ok.filter(c=>!y||!releaseYear(c)?!y:Math.abs(releaseYear(c)-y)<=1);
  const exact=near.filter(c=>titleMatch(c,names));
  if(exact.length)return exact.sort((a,b)=>Math.abs(releaseYear(a)-y)-Math.abs(releaseYear(b)-y)||(b.popularity||0)-(a.popularity||0))[0];
+ const wide=ok.filter(c=>y&&releaseYear(c)&&Math.abs(releaseYear(c)-y)<=2&&[c.title,c.original_title,c.name,c.original_name].filter(Boolean).map(fold).some(t=>names.includes(t)));
+ if(wide.length===1)return wide[0];
  // Translated titles: accept the top result only if it is also the sole same-year candidate.
  const sameYear=near.filter(c=>releaseYear(c)===y);
  if(y&&sameYear.length===1&&ok[0]===sameYear[0])return sameYear[0];

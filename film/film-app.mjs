@@ -3,7 +3,7 @@ import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSear
 import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=15';
 import {CloudLibrary} from './film-cloud.mjs?v=15';
 import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,rankedPersonal,pairExport,parsePair,pairMatches,personalMediaMatches,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage,trackingPage} from './film-v4.mjs?v=16';
-import {parseMubiImport,combineImports,pickCandidate,searchQueries,mergeMubi,mubiProfileLinks} from './film-mubi.mjs?v=1';
+import {parseMubiImport,combineImports,pickCandidate,searchQueries,mergeMubi,mubiProfileLinks} from './film-mubi.mjs?v=2';
 import {fetchReportedSources,sourceRequestKey,sourceErrorMessage} from './film-sources.mjs?v=15';
 import {libraryPage,mubiSearchUrl} from './film-view.mjs?v=19';
 import {wrapSlide,swipeSlide,loadSlideArt,createSlideClock} from './film-hero.mjs?v=18';
@@ -479,10 +479,15 @@ function showMubiLinks(){const l=mubiProfileLinks($('#mubi-link')?.value);const 
 async function resolveMubi(row){
  if(row.tmdbId){try{const d=await tmdb('/movie/'+row.tmdbId,{},{ttl:864e5});const m=normalizeMedia(d,'movie');if(m)return m}catch(e){if(e.status===429)throw e}}
  if(row.imdbId&&findSupported){try{const found=await tmdb('/find/'+row.imdbId,{external_source:'imdb_id'},{ttl:864e5});const x=found.movie_results?.find(x=>!x.adult&&validId(x.id))||found.tv_results?.find(x=>!x.adult&&validId(x.id));if(x)return normalizeMedia(x,found.movie_results?.includes(x)?'movie':'tv')}catch(e){if(e.status===400||e.status===404)findSupported=false;else throw e}}
- for(const q of searchQueries(row)){
-  const res=await tmdb('/search/movie',{query:q,include_adult:'false'},{ttl:864e5});
-  const c=pickCandidate(row,res.results||[],q);if(c)return normalizeMedia(c,'movie');
+ // Turkish title is searched in Turkish; slug/original titles in English so returned titles are comparable.
+ const qs=searchQueries(row);let failures=0,tries=0;
+ const search=async(type,q,language)=>{tries++;for(let a=0;a<2;a++){try{return (await tmdb('/search/'+type,{query:q,include_adult:'false',language},{ttl:864e5})).results||[]}catch(e){if(e.status===429)throw e;if(a)failures++;else await new Promise(r=>setTimeout(r,1200))}}return []};
+ for(const type of ['movie','tv'])for(const q of qs){
+  const lang=q===row.title?'tr-TR':'en-US';
+  const c=pickCandidate(row,await search(type,q,lang),q);if(c)return normalizeMedia(c,type);
+  if(type==='movie'&&lang==='tr-TR'){const c2=pickCandidate(row,await search(type,q,'en-US'),q);if(c2)return normalizeMedia(c2,type)}
  }
+ if(failures&&failures===tries){const e=Error('tmdb unavailable');e.status=503;throw e}
  return null;
 }
 async function prepareMubi(files){
