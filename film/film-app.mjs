@@ -1,8 +1,9 @@
-import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=13';
-import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSearch,titleScore,foldTitle} from './film-search.mjs?v=13';
-import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=13';
-import {CloudLibrary} from './film-cloud.mjs?v=13';
-import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,rankedPersonal,pairExport,parsePair,pairMatches,personalMediaMatches,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage,trackingPage} from './film-v4.mjs?v=13';
+import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=14';
+import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSearch,titleScore,foldTitle} from './film-search.mjs?v=14';
+import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=14';
+import {CloudLibrary} from './film-cloud.mjs?v=14';
+import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,rankedPersonal,pairExport,parsePair,pairMatches,personalMediaMatches,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage,trackingPage} from './film-v4.mjs?v=14';
+import {fetchReportedSources,sourceRequestKey,sourceErrorMessage} from './film-sources.mjs?v=14';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imgPath=(p,size='w342')=>typeof p==='string'&&/^\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(p)?'https://image.tmdb.org/t/p/'+size+p:'';
@@ -13,6 +14,7 @@ const hasTMDB=()=>!!(keys.tmdb||shared.tmdb),hasOMDB=()=>!!(keys.omdb||shared.om
 let prefs={spoilers:true,...store.get('izlerim-prefs',{})},apiCache=store.get('izlerim-meta-v3',{})||{},omdbCache=store.get('omdb',{})||{};
 let tab='home',libFilter='all',libType='all',libSort='recent',searchQuery='',queryTimer=0,renderToken=0,detailToken=0,detailState=null,toastTimer=0,calendarRefresh=false;
 let searchFilter='all',libQuery='',libRating='',suggestSeq=0,suggestTimer=0,suggestRows=[],trackRunning=false,trackingTimer=0,importDraft=null,importCancel=0,findSupported=true,personalRows=null,personalStatus="",personalBusy=false,personalGeneration=0,personalPartial=false; 
+const sourceCache=new Map(),sourcePending=new Map();let sourceAuto=false;
 const defaultTrackView=()=>({query:'',type:'all',state:'all',sort:'checked',size:12,page:1});
 let trackView=defaultTrackView(),trackAlertsPage=1,trackData=null;
 const scopedKey=name=>'izlerim-v4:'+name+':'+(activeCloudUID||'guest');
@@ -47,7 +49,7 @@ function refreshCloudUI(){
 }
 function acceptCloudLibrary(next,uid){
  const changedAccount=activeCloudUID!==uid;
- if(changedAccount){importCancel++;importDraft=null;personalRows=null;personalStatus="";personalBusy=false;personalGeneration++;personalPartial=false;trackView=defaultTrackView();trackAlertsPage=1;trackData=null;hideSuggestions();if($('#v4-dialog')?.open)$('#v4-dialog').close();} if(changedAccount&&$('#detail').open){$('#detail').close();detailToken++;detailState=null}
+ if(changedAccount){importCancel++;importDraft=null;personalRows=null;personalStatus="";personalBusy=false;personalGeneration++;personalPartial=false;trackView=defaultTrackView();trackAlertsPage=1;trackData=null;sourceAuto=false;sourceCache.clear();sourcePending.clear();hideSuggestions();if($('#v4-dialog')?.open)$('#v4-dialog').close();} if(changedAccount&&$('#detail').open){$('#detail').close();detailToken++;detailState=null}
  const selected=uid?loadLibrary(next):loadLibrary(store.get('lib',{}));
  const changed=changedAccount||JSON.stringify(lib)!==JSON.stringify(selected);
  activeCloudUID=uid;lib=selected;cloudBaseline=uid?loadLibrary(selected):{};if(changedAccount&&appStarted)setTimeout(()=>{if(activeCloudUID===uid)checkTracking(false)},800);
@@ -180,9 +182,63 @@ async function openDetail(type,id,cont=false){
 }
 function drawDetail(st){
  const {item,data:d,k,type}=st,e=lib[k],poster=image(item.poster,'w342','detail-poster'),back=image(item.backdrop||item.poster,'w1280'),meta=[item.year,type==='movie'?(d?.runtime||e?.runtime?((d?.runtime||e.runtime)+' dk'):''):(d?.number_of_seasons?d.number_of_seasons+' sezon':e?.seasonInfo?.length?e.seasonInfo.length+' sezon':''),...(item.genres||[]).slice(0,3)].filter(Boolean).join(' · '),video=(d?.videos?.results||[]).find(v=>v.site==='YouTube'&&v.type==='Trailer'&&/^[\w-]{11}$/.test(v.key)),casts=(d?.credits?.cast||[]).filter(p=>validId(p.id)).slice(0,18),rec=fromResults(d?.recommendations,type).slice(0,15);
- $('#detail-body').innerHTML=closeMarkup+'<div class="detail-hero">'+back+'</div><div class="detail-content"><div class="detail-top">'+(poster||'<div class="detail-poster"></div>')+'<div><h2 id="detail-title">'+esc(item.title)+'</h2><p>'+esc(meta)+'</p></div></div><div class="scores" id="detail-scores">'+scoreHTML(d||{vote_average:item.vote,imdb_id:e?.imdbId},null)+'</div><div id="detail-actions"></div><div id="detail-progress"></div><div class="section"><h3>Özet</h3><p class="overview">'+esc(item.overview||'Türkçe özet bulunamadı.')+'</p></div>'+(video?'<div class="section"><a class="btn primary" href="https://www.youtube.com/watch?v='+video.key+'" target="_blank" rel="noopener noreferrer">▶ Fragmanı izle</a></div>':'')+'<div class="section"><h3>Türkiye’de nerede izlenir?</h3>'+providerMarkup(d)+'</div>'+torboxDetail(item,k)+'<div class="actions section"><a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://mubi.com/en/search?query='+encodeURIComponent(item.originalTitle||item.title)+'">MUBI’de ara ↗</a><a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://www.rottentomatoes.com/search?search='+encodeURIComponent(item.originalTitle||item.title)+'">Rotten Tomatoes ↗</a><a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://trakt.tv/search?query='+encodeURIComponent(item.originalTitle||item.title)+'">Trakt ↗</a></div>'+(type==='tv'?'<div class="section" id="seasons-section"><h3>Bölümler</h3><div id="seasons"></div></div>':'')+'<div class="personal"><div class="rating-title"><h3>Puanım</h3><button class="link" data-action="rating-clear">Temizle</button></div><div id="rating-buttons"></div><label class="field" style="margin-top:10px">Kişisel not<textarea id="personal-note" maxlength="3000" placeholder="Düşüncelerini kaydet…">'+esc(e?.notes||'')+'</textarea></label><div class="actions" style="margin-top:9px"><button class="btn small" data-action="save-note">Notu kaydet</button></div></div>'+(casts.length?'<section class="section"><div class="section-head"><h2>Oyuncular</h2></div><div class="rail cast-rail">'+casts.map(personCard).join('')+'</div></section>':'')+rail('Benzer yapımlar',rec)+(e?'<div class="section"><button class="btn danger small" data-action="delete-entry">Listemden kaldır</button></div>':'')+(!d?'<p class="notice">Çevrimdışı kayıt gösteriliyor. Yeni detaylar için internet bağlantısı gerekli.</p>':'')+'</div>';
- drawDetailActions();drawRating();drawProgress();
+ $('#detail-body').innerHTML=closeMarkup+'<div class="detail-hero">'+back+'</div><div class="detail-content"><div class="detail-top">'+(poster||'<div class="detail-poster"></div>')+'<div><h2 id="detail-title">'+esc(item.title)+'</h2><p>'+esc(meta)+'</p></div></div><div class="scores" id="detail-scores">'+scoreHTML(d||{vote_average:item.vote,imdb_id:e?.imdbId},null)+'</div><div id="detail-actions"></div><div id="detail-progress"></div>'+sourcePanel(st)+'<div class="section"><h3>Özet</h3><p class="overview">'+esc(item.overview||'Türkçe özet bulunamadı.')+'</p></div>'+(video?'<div class="section"><a class="btn primary" href="https://www.youtube.com/watch?v='+video.key+'" target="_blank" rel="noopener noreferrer">▶ Fragmanı izle</a></div>':'')+'<div class="section"><h3>Türkiye’de nerede izlenir?</h3>'+providerMarkup(d)+'</div>'+torboxDetail(item,k)+'<div class="actions section"><a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://mubi.com/en/search?query='+encodeURIComponent(item.originalTitle||item.title)+'">MUBI’de ara ↗</a><a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://www.rottentomatoes.com/search?search='+encodeURIComponent(item.originalTitle||item.title)+'">Rotten Tomatoes ↗</a><a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://trakt.tv/search?query='+encodeURIComponent(item.originalTitle||item.title)+'">Trakt ↗</a></div>'+(type==='tv'?'<div class="section" id="seasons-section"><h3>Bölümler</h3><div id="seasons"></div></div>':'')+'<div class="personal"><div class="rating-title"><h3>Puanım</h3><button class="link" data-action="rating-clear">Temizle</button></div><div id="rating-buttons"></div><label class="field" style="margin-top:10px">Kişisel not<textarea id="personal-note" maxlength="3000" placeholder="Düşüncelerini kaydet…">'+esc(e?.notes||'')+'</textarea></label><div class="actions" style="margin-top:9px"><button class="btn small" data-action="save-note">Notu kaydet</button></div></div>'+(casts.length?'<section class="section"><div class="section-head"><h2>Oyuncular</h2></div><div class="rail cast-rail">'+casts.map(personCard).join('')+'</div></section>':'')+rail('Benzer yapımlar',rec)+(e?'<div class="section"><button class="btn danger small" data-action="delete-entry">Listemden kaldır</button></div>':'')+(!d?'<p class="notice">Çevrimdışı kayıt gösteriliyor. Yeni detaylar için internet bağlantısı gerekli.</p>':'')+'</div>';
+ drawDetailActions();drawRating();drawProgress();initSourcePanel(st);
  if(type==='tv')buildSeasons(st)
+}
+function sourceIMDb(st){const id=st.data?.external_ids?.imdb_id||st.data?.imdb_id||lib[st.k]?.imdbId;return /^tt\d{7,12}$/.test(id||'')?id:''}
+function sourcePanel(st){
+ const id=sourceIMDb(st),next=lib[st.k]?nextUnwatched(lib[st.k]):null,seasons=st.data?.seasons||[],first=seasons.find(s=>s.season_number>0),season=next?.season||first?.season_number||1,episode=next?.number||1;
+ return '<section class="section source-panel" id="source-panel"><div class="section-head"><h3>Kaynak kalite raporu</h3><span class="source-provider">Torrentio</span></div>'+(id?'<p class="muted">Yalnızca kullanma hakkın olan içerikler için. Harici dizinde bildirilen kalite ve boyut bilgileri; oynatma veya indirme bağlantısı içermez.</p>'+(st.type==='tv'?'<div class="source-episodes"><label class="field">Sezon<input id="source-season" type="number" min="1" max="1000" inputmode="numeric" value="'+season+'"></label><label class="field">Bölüm<input id="source-episode" type="number" min="1" max="10000" inputmode="numeric" value="'+episode+'"></label></div>':'')+'<div class="source-actions"><button class="btn primary" id="source-check" data-action="source-check">Kaynak bilgilerini kontrol et</button><label class="source-auto"><input type="checkbox" id="source-auto" '+(sourceAuto?'checked':'')+'> Bu oturumda otomatik kontrol et</label></div><p class="source-privacy">Kontrolde IMDb kimliği ve bağlantı IP adresin harici servise iletilir. Sonuçlar bu oturumda tutulur.</p><div id="source-result" role="status" aria-live="polite"></div>':'<p class="muted">Kaynak kontrolü için IMDb kimliği bulunamadı.</p>')+'</section>';
+}
+function sourceSize(bytes){
+ if(!(bytes>0))return '';const unit=bytes>=1e9?'GB':'MB',value=bytes/(bytes>=1e9?1e9:1e6);
+ return new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(value)+' '+unit;
+}
+function sourceReport(result){
+ if(!result.count)return '<div class="source-empty">Harici dizinde kayıt bildirilmedi. Bu, filmin yayınlanmadığını veya kişisel hesabında bulunmadığını kanıtlamaz.</div>';
+ return '<div class="source-report"><div class="source-summary"><span class="source-indicator">●</span><div><strong>'+result.count+' kayıt bildirildi'+(result.partial?' (kısmi)':'')+'</strong><small>TorBox önbelleği ve oynatılabilirlik doğrulanmadı.</small></div></div><div class="source-grid">'+result.groups.map(g=>{
+  const resolution=g.quality==='2160p'?'4K UHD':g.quality==='4320p'?'8K UHD':g.quality;
+  const size=g.sized?sourceSize(g.minBytes)+(g.minBytes!==g.maxBytes?' – '+sourceSize(g.maxBytes):''):'Boyut bilgisi yok';
+  const label=g.quality==='2160p'||g.quality==='4320p'?'high':'';
+  const tags=[...g.codecs,...g.audio,...g.languages];
+  return '<div class="source-card"><div class="source-card-head"><span class="source-resolution '+label+'">'+esc(resolution)+'</span><span class="source-count">'+g.count+' kayıt</span></div><strong>'+esc(size)+'</strong>'+(g.sized<g.count&&g.sized?'<small>'+g.sized+' kayıtta boyut bilgisi</small>':'')+(tags.length?'<div class="source-tags">'+tags.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+'</div>';
+ }).join('')+'</div><p class="source-privacy">Kalite, boyut ve diğer etiketler sağlayıcının bildirdiği verilerden çıkarılır. Kaynakların lisans veya oynatma durumunu doğrulamaz.</p></div>';
+}
+function initSourcePanel(st){
+ const auto=$('#source-auto');if(!auto)return;
+ auto.onchange=()=>{sourceAuto=auto.checked;if(sourceAuto)checkSources(st)};
+ for(const field of [$('#source-season'),$('#source-episode')])if(field)field.onchange=()=>{
+  if(field.id==='source-season')$('#source-episode').value='1';
+  st.sourceRun=(st.sourceRun||0)+1;$('#source-result').innerHTML='';$('#source-check').disabled=false;$('#source-check').textContent='Kaynak bilgilerini kontrol et';
+  if(sourceAuto)checkSources(st);
+ };
+ if(sourceAuto)checkSources(st);
+}
+async function checkSources(st,manual=false){
+ if(st!==detailState||!$('#source-result')||!$('#detail').open)return;
+ const output=$('#source-result'),button=$('#source-check'),id=sourceIMDb(st),season=Number($('#source-season')?.value),episode=Number($('#source-episode')?.value),run=st.sourceRun=(st.sourceRun||0)+1;
+ const current=()=>detailState===st&&st.sourceRun===run&&output.isConnected&&$('#detail').open;
+ let key;
+ try{key=sourceRequestKey(st.type,id,season,episode)}catch(e){output.innerHTML='<p class="source-empty">'+esc(sourceErrorMessage(e))+'</p>';return}
+ button.disabled=true;button.textContent='Kontrol ediliyor…';output.innerHTML='<p class="source-empty">Kaynak bilgileri alınıyor…</p>';
+ try{
+  let result=sourceCache.get(key);if(!result||Date.now()-result.at>10*60e3||(manual&&st.sourceLastKey===key)){
+   let promise=sourcePending.get(key);
+   if(!promise){
+    if(sourcePending.size>=2)throw Error('source-http-429');
+    const started=sourcePending;
+    promise=fetchReportedSources(st.type,id,season,episode).then(data=>({data,at:Date.now()}));
+    started.set(key,promise);promise.finally(()=>{if(started.get(key)===promise)started.delete(key)}).catch(()=>{});
+   }
+   result=await promise;
+  }
+  if(!current())return;
+  if(sourceCache.size>=80)sourceCache.delete(sourceCache.keys().next().value);
+  sourceCache.set(key,result);
+  st.sourceLastKey=key;output.innerHTML=sourceReport(result.data);
+ }catch(e){if(current())output.innerHTML='<p class="source-empty">'+esc(sourceErrorMessage(e))+'</p>'}
+ finally{if(current()){button.disabled=false;button.textContent='Tekrar kontrol et'}}
 }
 function drawDetailActions(){if(!detailState||!$('#detail-actions'))return;const e=lib[detailState.k];$('#detail-actions').innerHTML='<div class="detail-actions '+(detailState.type==='movie'?'movie-actions':'')+'">'+(detailState.type==='tv'?[['watchlist','＋ İzleyeceğim'],['watching','▷ İzliyorum'],['watched','✓ İzledim']]:[['watchlist','＋ İzleyeceğim'],['watched','✓ İzledim']]).map(([v,n])=>'<button class="btn '+(e?.status===v?'active':'')+'" data-status="'+v+'">'+n+'</button>').join('')+'</div>'}
 function drawRating(){if(!detailState||!$('#rating-buttons'))return;const rating=lib[detailState.k]?.rating||0;$('#rating-buttons').innerHTML='<div class="rating-buttons">'+Array.from({length:10},(_,i)=>'<button data-rating="'+(i+1)+'" class="'+(rating===i+1?'on':'')+'" aria-pressed="'+(rating===i+1)+'">'+(i+1)+'</button>').join('')+'</div><small>'+(rating?'Puanın: '+rating+'/10':'Henüz puan vermedin')+'</small>'}
@@ -264,6 +320,7 @@ document.addEventListener('click',async e=>{
   case 'discover-more':if(discover.page<discoverPages&&!b.disabled){b.disabled=true;discover.page++;await fetchDiscovery(renderToken,true)}break;
   case 'library-watchlist':libFilter='watchlist';go('library');break;
   case 'library-watching':libFilter='watching';go('library');break;
+  case 'source-check':if(detailState)await checkSources(detailState,true);break;
   case 'close-detail':closeDialog('#detail');break;
   case 'detail-retry':if(detailState)openDetail(detailState.type,detailState.id);break;
   case 'next-episode':if(detailState){const n=nextUnwatched(lib[detailState.k]),dt=n?$('#season-'+n.season):null;if(dt){dt.open=true;setTimeout(()=>{const ep=dt.querySelector('[data-episode="'+n.key+'"]');(ep||dt).scrollIntoView({block:'center',behavior:'smooth'})},120)}else toast('Bu sezonun bilgisi henüz yok.')}break;
