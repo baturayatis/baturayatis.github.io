@@ -9,7 +9,7 @@ assert.throws(()=>normalizeRequest(new URL(url('/search/movie',{query:'abc',api_
 assert.throws(()=>normalizeRequest(new URL(url('/search/movie',{query:'abc',include_adult:'true'}))));
 assert.throws(()=>normalizeRequest(new URL(url('/search/movie',{query:'abc',page:'501'}))));
 let calls=0;
-const fetcher=async(u,opts)=>{calls++;assert.equal(u.hostname,'api.themoviedb.org');assert.equal(opts.headers.Authorization,'Bearer '+'x'.repeat(90));assert.equal(u.searchParams.has('api_key'),false);return Response.json({results:[{title:'Whalefall'}]})};
+const fetcher=async(u,opts)=>{calls++;u=new URL(u);assert.equal(u.hostname,'api.themoviedb.org');assert.equal(opts.headers.Authorization,'Bearer '+'x'.repeat(90));assert.equal(u.searchParams.has('api_key'),false);return Response.json({results:[{title:'Whalefall'}]})};
 const env={TMDB_TOKEN:'x'.repeat(90)};
 const good=await handler(request('/search/movie',{query:'Whale'}),env,null,fetcher,null);
 assert.equal(good.status,200);assert.equal((await good.json()).results[0].title,'Whalefall');assert.equal(good.headers.get('Access-Control-Allow-Origin'),origin);

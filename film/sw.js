@@ -1,6 +1,6 @@
-const CACHE='izlerim-v6-shell',POSTERS='izlerim-v3-posters';
+const CACHE='izlerim-v7-shell',POSTERS='izlerim-v3-posters';
 const SCOPE=new URL('./',self.location.href);
-const SHELL=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','film.css?v=6','film-app.mjs?v=6','film-model.mjs?v=6','film-search.mjs?v=6','film-api.mjs?v=6'];
+const SHELL=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','film.css?v=7','film-app.mjs?v=7','film-model.mjs?v=7','film-search.mjs?v=7','film-api.mjs?v=7'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{const names=await caches.keys();await Promise.all(names.filter(k=>k.startsWith('izlerim-')&&k!==CACHE&&k!==POSTERS).map(k=>caches.delete(k)));await self.clients.claim()})())});
 async function own(req){const cache=await caches.open(CACHE);try{const r=await fetch(req);if(r.ok)await cache.put(req,r.clone());return r}catch{const cached=await cache.match(req);if(cached)return cached;if(req.mode==='navigate')return await cache.match(new URL('index.html',SCOPE))||Response.error();return Response.error()}}

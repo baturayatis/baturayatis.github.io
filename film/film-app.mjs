@@ -1,6 +1,6 @@
-import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=6';
-import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore} from './film-search.mjs?v=6';
-import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=6';
+import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=7';
+import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore} from './film-search.mjs?v=7';
+import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=7';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imgPath=(p,size='w342')=>typeof p==='string'&&/^\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(p)?'https://image.tmdb.org/t/p/'+size+p:'';

@@ -67,7 +67,7 @@ async function allow(request,env){
  const value=prev?.minute===minute?prev:{minute,count:0};value.count++;localBudget.set(ip,value);
  return value.count<=120;
 }
-export async function handler(request,env,ctx,upstreamFetch=fetch,cache=Reflect.get(globalThis,'caches')?.default){
+export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(input,init),cache=Reflect.get(globalThis,'caches')?.default){
  const origin=request.headers.get('Origin');
  // Health can be read from allowed browser origin or directly for deployment checks.
  const url=new URL(request.url);
@@ -85,17 +85,17 @@ export async function handler(request,env,ctx,upstreamFetch=fetch,cache=Reflect.
  if(cache){try{const hit=await cache.match(key);if(hit)return hit}catch{}}
  const target=req.type==='tmdb'?new URL('https://api.themoviedb.org/3'+req.path):new URL('https://www.omdbapi.com/');
  target.search=req.params.toString();
- const options={method:'GET',headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)};
- if(req.type==='tmdb'){const value=String(token).trim().replace(/^Bearer\s+/i,'');if(value.length>60)options.headers.Authorization='Bearer '+value;else target.searchParams.set('api_key',value)}
+ const options={method:'GET',headers:{Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)};
+ if(req.type==='tmdb'){const value=String(token).trim().replace(/^Bearer\s+/i,'').replace(/\s+/g,'');if(value.length>60)options.headers.Authorization='Bearer '+value;else target.searchParams.set('api_key',value)}
  else target.searchParams.set('apikey',String(token));
  try{
-  const r=await upstreamFetch(target,options);
-  if(!r.ok)return reply({error:'upstream unavailable'},r.status===429?429:r.status===404?404:502);
+  const r=await upstreamFetch(target.toString(),options);
+  if(!r.ok){console.warn('izlerim upstream status',r.status,req.type);return reply({error:'upstream unavailable',upstream_status:r.status},r.status===401||r.status===403?401:r.status===429?429:r.status===404?404:502);}
   const body=await r.text();if(body.length>4_000_000)return reply({error:'response too large'},502);
   const ttl=req.type==='omdb'?86400:req.path.startsWith('/search/')?300:req.path.includes('providers')?21600:3600;
   const response=new Response(body,{status:200,headers:headers(ORIGIN,{'Cache-Control':'public, max-age='+ttl})});
   if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
   return response;
- }catch{return reply({error:'upstream unavailable'},502)}
+ }catch(e){const m=String(e?.message||'').toLowerCase();const detail=String(e?.cause?.code||'');const cause=/^[A-Z0-9_]{1,40}$/.test(detail)?detail:'none';const kind=m.includes('illegal invocation')?'illegal_invocation':m.includes('url')?'url_error':m.includes('network')?'network_error':m.includes('timeout')?'timeout':m.includes('fetch')?'fetch_error':m.includes('invalid')?'invalid_input':'unknown';console.warn('izlerim upstream exception',String(e?.name||'Error'),kind,cause);return reply({error:'upstream unavailable',kind},502)}
 }
 export default {fetch(request,env,ctx){return handler(request,env,ctx)}};

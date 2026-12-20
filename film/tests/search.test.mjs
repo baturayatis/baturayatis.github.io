@@ -17,9 +17,12 @@ const mock=async(path,p)=>{calls.push([path,p]);return {total_pages:3,results:pa
 await runSearchPage(s,mock);
 assert(s.rows.some(r=>r.id===1255833));
 assert(searchHasMore(s));
-assert.equal(calls.length,7);
+assert.equal(calls.filter(([path])=>path.startsWith('/search/')).length,7);
 await runSearchPage(s,mock);
 assert(calls.some(([path,p])=>path==='/search/movie'&&p.page===3));
+const prefix=createSearchSession('whale');
+await runSearchPage(prefix,async(path,p)=>({total_pages:1,results:path==='/discover/movie'&&p.primary_release_year===2026&&p.page===4?[{id:1255833,title:'Balina Düşüşü',original_title:'Whalefall'},{id:7,title:'Completely unrelated'}]:[]}),{year:2026});
+assert.deepEqual(prefix.rows.map(x=>x.id),[1255833]);
 const typo=createSearchSession('whaleflal');
 await runSearchPage(typo,async(path,p)=>({total_pages:1,results:path==='/search/movie'&&p.query!=='whaleflal'?[{id:1255833,title:'Whalefall'},{id:9,title:'The Shark'}]:[]}));
 assert.deepEqual(typo.rows.map(x=>x.id),[1255833]);

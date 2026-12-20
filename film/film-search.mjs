@@ -69,7 +69,25 @@ async function advance(s,streams,fetcher,active){
     }
   }
 }
-export async function runSearchPage(s,fetcher,{active=()=>true}={}){
+// Include recent/high-interest titles that TMDB's token-based search can omit.
+ // The catalogue is query-independent so these requests are shared by the regular API cache.
+async function enrichCatalogue(s,fetcher,active,year){
+  const jobs=[];
+  for(const [y,count] of [[year,5],[year-1,2],[year+1,2]])for(let page=1;page<=count;page++)jobs.push({type:'movie',path:'/discover/movie',params:{primary_release_year:y,page,sort_by:'popularity.desc',include_adult:'false'}});
+  for(let page=1;page<=2;page++)jobs.push({type:'tv',path:'/discover/tv',params:{first_air_date_year:year,page,sort_by:'popularity.desc',include_adult:'false'}});
+  jobs.push({type:'movie',path:'/movie/now_playing',params:{region:'TR'}},{type:'tv',path:'/tv/on_the_air',params:{}});
+  for(let i=0;i<jobs.length;i+=4){
+    if(!active())return;
+    const batch=jobs.slice(i,i+4),results=await Promise.allSettled(batch.map(j=>fetcher(j.path,{...j.params,language:'tr-TR'},{ttl:12*3600e3})));
+    if(!active())return;
+    for(let j=0;j<results.length;j++){
+      const r=results[j];if(r.status!=='fulfilled')continue;
+      const matched=(r.value?.results||[]).filter(x=>searchScore(s.query,x)>=680);
+      s.rows=mergeSearchRows(s.rows,matched,batch[j].type,'tr-TR');
+    }
+  }
+}
+export async function runSearchPage(s,fetcher,{active=()=>true,year=new Date().getFullYear(),catalogue=true}={}){
   if(s.loading)return s;s.loading=true;s.partial=false;s.error=null;s.failed=0;s.success=0;
   try{
     const initial=!s.started;s.started=true;
@@ -78,6 +96,7 @@ export async function runSearchPage(s,fetcher,{active=()=>true}={}){
     // Search the next English movie/TV page for partial names as well, not only a popularity-heavy first page.
     if(foldTitle(s.query).length>=3)await advance(s,s.streams.filter(x=>x.language==='en-US'&&x.page===1&&x.total>1),fetcher,active);
     if(!active()||!s.success)return s;
+    if(catalogue&&foldTitle(s.query).length>=3&&foldTitle(s.query).length<=14)await enrichCatalogue(s,fetcher,active,year);
     if(!s.rows.some(r=>r.media_type!=='person'&&searchScore(s.query,r)>=480)&&foldTitle(s.query).length>=4){
       for(const q of fallbackQueries(s.query)){
         if(!active())break;
