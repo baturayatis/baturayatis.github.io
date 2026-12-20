@@ -9,3 +9,9 @@
 .card-original{display:block;font-size:11px;line-height:1.35;color:var(--muted,#a9b1bd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}
 
 .api-advanced{margin-top:14px;border-top:1px solid var(--line,#39414c);padding-top:12px}.api-advanced summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted,#a9b1bd);padding:6px 0}.api-advanced[open] summary{margin-bottom:12px}
+
+/* Account and cross-device sync */
+.account-shortcut{margin-left:auto;flex:none;min-height:43px;padding:0 15px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-weight:750;white-space:nowrap}
+.account-shortcut.connected{color:#7ee6b0;border-color:#33775b}.header #settings-shortcut{margin-left:0}
+.cloud-account{grid-column:1/-1;display:flex;flex-direction:column;gap:11px}.cloud-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.cloud-head h2{margin:0 0 4px}.cloud-head p{margin:3px 0}.cloud-user{font-weight:750;color:var(--text);overflow-wrap:anywhere}.cloud-pill{font-size:12px;font-weight:750;padding:6px 10px;border:1px solid var(--line);border-radius:999px;white-space:nowrap;background:var(--surface)}.cloud-pill.connected{color:#7ee6b0;border-color:#33775b}.cloud-state{font-weight:650;color:var(--text)}.cloud-error{color:#ffb4b4}.cloud-migrate{border-top:1px solid var(--line);padding-top:12px;margin-top:2px}.cloud-migrate h3{font-size:16px;margin:0}.google-signin{display:inline-flex!important;align-items:center;justify-content:center;gap:9px}.google-mark{display:grid;place-items:center;background:white;color:#4285f4;width:24px;height:24px;border-radius:50%;font-weight:800;font-size:16px}.cloud-account p{overflow-wrap:anywhere}
+@media(max-width:720px){.account-shortcut{order:1;font-size:13px;min-height:36px;padding:0 10px;margin-left:auto}.cloud-head{gap:8px}.cloud-pill{font-size:11px}}

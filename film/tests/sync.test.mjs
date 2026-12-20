@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {changesBetween,applyChange,overlayChanges,remoteEntry} from '../film-sync-model.mjs';
+const a={'tv:42':{id:42,type:'tv',title:'Test',eps:{'1x1':100},at:100,status:'watching'}};
+const b={'tv:42':{...a['tv:42'],eps:{'1x1':100,'1x2':200},at:200}};
+const remote={'tv:42':{...a['tv:42'],notes:'Other device',eps:{'1x1':100,'1x3':300},at:300}};
+const changes=changesBetween(a,b);
+const merged=overlayChanges(remote,changes)['tv:42'];
+assert.equal(merged.notes,'Other device');
+assert.deepEqual(merged.eps,{'1x1':100,'1x3':300,'1x2':200});
+const clear=changesBetween(b,{'tv:42':{...b['tv:42'],eps:{'1x2':200}}});
+assert(!overlayChanges(remote,clear)['tv:42'].eps['1x1']);
+assert.equal(applyChange(null,changes[0]),null);
+assert.deepEqual(overlayChanges(remote,changesBetween(remote,{})),{});
+assert.equal(remoteEntry('movie:1',{deleted:true,payload:'{}'}),null);
+assert.equal(changesBetween(a,a).length,0);
+assert.equal(overlayChanges({},changesBetween({},a))['tv:42'].title,'Test');
+console.log('PASS — multi-device field and episode merge, deletions, tombstones, local imports, no-op edits.');
