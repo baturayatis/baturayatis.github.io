@@ -1,6 +1,6 @@
 import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=15';
 import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSearch,titleScore,foldTitle} from './film-search.mjs?v=15';
-import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=16';
+import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=17';
 import {CloudLibrary} from './film-cloud.mjs?v=15';
 import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,rankedPersonal,pairExport,parsePair,pairMatches,personalMediaMatches,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage,trackingPage} from './film-v4.mjs?v=16';
 import {parseMubiImport,combineImports,pickCandidate,searchQueries,mergeMubi,mubiProfileLinks,fetchMubiRating} from './film-mubi.mjs?v=3';
@@ -238,9 +238,15 @@ async function mubiScore(item){if(!item)return null;const k=keyOf(item.type,item
  const year=String(item.year||'').slice(0,4);if(!item.title&&!item.originalTitle)return null;
  try{const m=await fetchMubiRating({title:item.originalTitle||item.title,altTitle:item.title,year:/^\d{4}$/.test(year)?year:''});const d=m&&m.rating?{ok:true,rating:m.rating,count:m.count,url:m.url}:{ok:false};
   mubiScores[k]={t:Date.now(),d};const ks=Object.keys(mubiScores);if(ks.length>800)delete mubiScores[ks[0]];store.set('izlerim-mubi-scores-v2',mubiScores);return d}catch{return null}}
-function scoreHTML(d,o){const imdbId=d.external_ids?.imdb_id||d.imdb_id,imdb=o?.imdbRating&&o.imdbRating!=='N/A'?o.imdbRating:null,rt=o?.Ratings?.find(r=>r.Source==='Rotten Tomatoes')?.Value,meta=o?.Metascore&&o.Metascore!=='N/A'?o.Metascore:null;
+let rtCache=store.get('izlerim-rt-scores',{})||{};
+async function rtScore(item){if(!shared.rt||!item)return null;const k=keyOf(item.type,item.id),c=rtCache[k];if(c&&Date.now()-c.t<(c.d?.ok?3:1)*864e5)return c.d;
+ const title=item.originalTitle||item.title,year=String(item.year||'').slice(0,4);if(!title)return null;
+ try{const r=await sharedFetch('rt',{title:title.slice(0,120),year:/^\d{4}$/.test(year)?year:undefined});if(!r.ok)return null;const j=await r.json();const pct=v=>Number.isInteger(v)&&v>=0&&v<=100?v:null;
+  const d=j?.ok?{ok:true,audience:pct(j.audience),critics:pct(j.critics),url:/^https:\/\/www\.rottentomatoes\.com\/m\//.test(j.url||'')?j.url:''}:{ok:false};
+  rtCache[k]={t:Date.now(),d};const ks=Object.keys(rtCache);if(ks.length>800)delete rtCache[ks[0]];store.set('izlerim-rt-scores',rtCache);return d}catch{return null}}
+function scoreHTML(d,o){let rtd;const imdbId=d.external_ids?.imdb_id||d.imdb_id,imdb=o?.imdbRating&&o.imdbRating!=='N/A'?o.imdbRating:null,rt=o?.Ratings?.find(r=>r.Source==='Rotten Tomatoes')?.Value,meta=o?.Metascore&&o.Metascore!=='N/A'?o.Metascore:null;
  const tile=(name,value,href='')=>href?'<a class="score" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(value||'—')+'</b><span>'+esc(name)+' ↗</span></a>':'<div class="score"><b>'+esc(value||'—')+'</b><span>'+esc(name)+'</span></div>';
- return tile('TMDB',d.vote_average?Number(d.vote_average).toFixed(1):null)+tile('IMDb',imdb,/^tt\d+$/.test(imdbId||'')?'https://www.imdb.com/title/'+imdbId+'/':'')+(rt?tile('RT · Eleştirmen',rt):'')+(meta?tile('Metacritic',meta):'')+(detailState&&mubiScores[detailState.k]?.d?.ok?tile('MUBI',Number(mubiScores[detailState.k].d.rating).toFixed(1),mubiScores[detailState.k].d.url):'')+(detailState&&lib[detailState.k]?.rating?tile('Puanım',lib[detailState.k].rating+'/10'):'');
+ return tile('TMDB',d.vote_average?Number(d.vote_average).toFixed(1):null)+tile('IMDb',imdb,/^tt\d+$/.test(imdbId||'')?'https://www.imdb.com/title/'+imdbId+'/':'')+((rtd=detailState&&rtCache[detailState.k]?.d)?.ok&&rtd.critics!=null?tile('RT · Eleştirmen',rtd.critics+'%',rtd.url):rt?tile('RT · Eleştirmen',rt):'')+(rtd?.ok&&rtd.audience!=null?tile('RT · İzleyici',rtd.audience+'%',rtd.url):'')+(meta?tile('Metacritic',meta):'')+(detailState&&mubiScores[detailState.k]?.d?.ok?tile('MUBI',Number(mubiScores[detailState.k].d.rating).toFixed(1),mubiScores[detailState.k].d.url):'')+(detailState&&lib[detailState.k]?.rating?tile('Puanım',lib[detailState.k].rating+'/10'):'');
 }
 function closeDialog(id){const el=$(id);if(el.open)el.close();if(id==='#detail'){detailToken++;detailState=null;render()}}
 function openDialog(id){const el=$(id);if(!el.open)el.showModal()}
@@ -253,6 +259,7 @@ async function openDetail(type,id,cont=false){
  const item=d?normalizeMedia(d,type):local;if(!item)return;remember([item]);detailState={type,id:+id,k,token,data:d,item,cont};if(d&&lib[k]){enrich(lib[k],d);save()}
  drawDetail(detailState);if(cont&&type==='tv'){switchDetailTab('episodes');const ep=nextUnwatched(lib[k]);const dt=ep?$('#season-'+ep.season):null;if(dt){dt.open=true;setTimeout(()=>dt.scrollIntoView({block:'nearest',behavior:'smooth'}),150)}}
  if(d&&hasOMDB()){const imdbId=d.external_ids?.imdb_id||d.imdb_id;omdb(imdbId).then(o=>{if(token===detailToken&&$('#detail-scores'))$('#detail-scores').innerHTML=scoreHTML(d,o)})}
+ if(d&&type==='movie'&&shared.rt){rtScore({...item,type,id:item.id}).then(x=>{if(x?.ok&&token===detailToken&&$('#detail-scores')){const imdbId=d.external_ids?.imdb_id||d.imdb_id;$('#detail-scores').innerHTML=scoreHTML(d,omdbCache[imdbId]?.d||null)}})}
  if(d&&type==='movie'){mubiScore({...item,type,id:item.id}).then(m=>{if(m?.ok&&token===detailToken&&$('#detail-scores')){const imdbId=d.external_ids?.imdb_id||d.imdb_id;$('#detail-scores').innerHTML=scoreHTML(d,omdbCache[imdbId]?.d||null)}})}
 }
 function drawDetail(st){

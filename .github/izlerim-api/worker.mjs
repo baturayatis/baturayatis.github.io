@@ -47,6 +47,12 @@ export function normalizeRequest(url){
   if(!/^[^\u0000-\u001f\u007f]{1,120}$/.test(title)||(year&&!/^(18|19|20)\d{2}$/.test(year))||(slug&&!/^[a-z0-9][a-z0-9-]{0,159}$/.test(slug)))throw Error('invalid parameter');
   return {type,params:new URLSearchParams({title,year,slug})};
  }
+ if(type==='rt'){
+  const title=url.searchParams.get('title')||'',year=url.searchParams.get('year')||'';
+  if([...url.searchParams.keys()].some(k=>!['service','title','year'].includes(k))||url.searchParams.getAll('title').length>1)throw Error('invalid request');
+  if(!/^[^\u0000-\u001f\u007f]{1,120}$/.test(title)||(year&&!/^(18|19|20)\d{2}$/.test(year)))throw Error('invalid parameter');
+  return {type,params:new URLSearchParams({title,year})};
+ }
  if(type!=='tmdb')throw Error('invalid service');
  const path=url.searchParams.get('path')||'',rule=allowedRoutes.find(([rx])=>rx.test(path));
  if(!rule)throw Error('invalid route');
@@ -111,6 +117,26 @@ async function mubiLookup(params,upstreamFetch){
  if(!score){try{score=mubiRatingFromHTML(await get('https://mubi.com/en/films/'+slug,false))}catch{}}
  return {ok:!!score,slug,url:'https://mubi.com/tr/films/'+slug,...(score||{})};
 }
+// Rotten Tomatoes audience (Popcornmeter) + critics score from the public film page. Read-only, fixed host.
+export function rtSearchRows(html){
+ return String(html).split('<search-page-media-row').slice(1,40).map(part=>{const head=part.slice(0,part.indexOf('>'));const slug=/href="https:\/\/www\.rottentomatoes\.com\/m\/([a-z0-9_]{1,120})"/i.exec(part)?.[1];const name=/slot="title"[^>]*>\s*([^<]{1,200}?)\s*</i.exec(part)?.[1]||'';return {slug,year:/release-year="(\d{4})"/.exec(head)?.[1]||'',title:name.replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'")}}).filter(r=>r.slug);
+}
+export function rtPickRow(rows,title,year){const t=fold(title),y=+year||0;const ok=rows.filter(r=>!y||Math.abs((+r.year||0)-y)<=1);return ok.find(r=>fold(r.title)===t)||(y?ok.find(r=>+r.year===y&&(fold(r.title).startsWith(t)||t.startsWith(fold(r.title)))):null)||null}
+export function rtScores(html){
+ const j=/<script[^>]*id="media-scorecard-json"[^>]*>([\s\S]*?)<\/script>/i.exec(html)?.[1];if(!j)return null;
+ let d;try{d=JSON.parse(j)}catch{return null}
+ const pct=v=>{const n=parseInt(String(v||''),10);return Number.isFinite(n)&&n>=0&&n<=100?n:null};
+ const audience=pct(d.audienceScore?.scorePercent),critics=pct(d.criticsScore?.scorePercent);
+ return audience===null&&critics===null?null:{audience,critics,audienceCount:String(d.audienceScore?.bandedRatingCount||'').slice(0,40)};
+}
+async function rtLookup(params,upstreamFetch){
+ const title=params.get('title'),year=params.get('year');
+ const get=async u=>{const r=await upstreamFetch(u,{method:'GET',headers:{Accept:'text/html','Accept-Language':'en-US'},redirect:'follow',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Object.assign(Error('rt '+r.status),{status:r.status});const b=await r.text();if(b.length>4_000_000)throw Error('too large');return b};
+ const u=new URL('https://www.rottentomatoes.com/search');u.searchParams.set('search',title);
+ const row=rtPickRow(rtSearchRows(await get(u.toString())),title,year);if(!row)return {ok:false};
+ const sc=rtScores(await get('https://www.rottentomatoes.com/m/'+row.slug));
+ return sc?{ok:true,url:'https://www.rottentomatoes.com/m/'+row.slug,...sc}:{ok:false};
+}
 export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(input,init),cache=Reflect.get(globalThis,'caches')?.default){
  const origin=request.headers.get('Origin');
  // Health can be read from allowed browser origin or directly for deployment checks.
@@ -120,8 +146,16 @@ export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:headers(ORIGIN,{'Access-Control-Max-Age':'86400'})});
  if(request.method!=='GET')return reply({error:'method not allowed'},405);
  let req;try{req=normalizeRequest(url)}catch{return reply({error:'invalid request'},400)}
- if(req.type==='health')return reply({ok:true,tmdb:!!env.TMDB_TOKEN,omdb:!!env.OMDB_KEY,mubi:true});
+ if(req.type==='health')return reply({ok:true,tmdb:!!env.TMDB_TOKEN,omdb:!!env.OMDB_KEY,mubi:true,rt:true});
  if(!await allow(request,env))return reply({error:'rate limit'},429,ORIGIN,{'Retry-After':'60'});
+ if(req.type==='rt'){
+  const keyURL=new URL('/__izlerim_cache',url.origin);keyURL.searchParams.set('service','rt');for(const [k,v] of req.params)keyURL.searchParams.set(k,v);const key=new Request(keyURL.toString());
+  if(cache){try{const hit=await cache.match(key);if(hit)return hit}catch{}}
+  let out;try{out=await rtLookup(req.params,upstreamFetch)}catch(e){return reply({error:'upstream unavailable',upstream_status:e?.status||0},502)}
+  const response=new Response(JSON.stringify(out),{status:200,headers:headers(ORIGIN,{'Cache-Control':'public, max-age='+(out.ok?259200:43200)})});
+  if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
+  return response;
+ }
  if(req.type==='mubi'){
   const keyURL=new URL('/__izlerim_cache',url.origin);keyURL.searchParams.set('service','mubi');for(const [k,v] of req.params)keyURL.searchParams.set(k,v);const key=new Request(keyURL.toString());
   if(cache){try{const hit=await cache.match(key);if(hit)return hit}catch{}}

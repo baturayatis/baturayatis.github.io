@@ -1,14 +1,14 @@
 // Only the public service URL belongs here. Never store API keys in this file.
 export const PUBLIC_API_URL='https://izlerim-api.baturayatis87.workers.dev/';
-export const shared={tmdb:false,omdb:false,mubi:false,reachable:false};
+export const shared={tmdb:false,omdb:false,mubi:false,rt:false,reachable:false};
 export async function publicHealth(endpoint=PUBLIC_API_URL,fetcher=fetch){
  if(!endpoint)return {...shared};
  try{
   const u=new URL(endpoint);u.searchParams.set('service','health');
   const r=await fetcher(u,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(5000)});
   if(!r.ok)throw Error('unavailable');
-  const h=await r.json();return {tmdb:h.ok===true&&h.tmdb===true,omdb:h.ok===true&&h.omdb===true,mubi:h.ok===true&&h.mubi===true,reachable:h.ok===true};
- }catch{return {tmdb:false,omdb:false,mubi:false,reachable:false}}
+  const h=await r.json();return {tmdb:h.ok===true&&h.tmdb===true,omdb:h.ok===true&&h.omdb===true,mubi:h.ok===true&&h.mubi===true,rt:h.ok===true&&h.rt===true,reachable:h.ok===true};
+ }catch{return {tmdb:false,omdb:false,mubi:false,rt:false,reachable:false}}
 }
 export function publicURL(endpoint,service,params={}){
  const url=new URL(endpoint);if(url.protocol!=='https:')throw Error('Invalid API service URL');

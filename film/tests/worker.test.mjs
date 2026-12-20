@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normalizeRequest,handler,pickMubiFilm,mubiRatingFromHTML} from '../../.github/izlerim-api/worker.mjs';
+import {normalizeRequest,handler,pickMubiFilm,mubiRatingFromHTML,rtSearchRows,rtPickRow,rtScores} from '../../.github/izlerim-api/worker.mjs';
 const origin='https://baturayatis.github.io',endpoint='https://worker.example/';
 const url=(path,params={})=>endpoint+'?'+new URLSearchParams({path,...params});
 const request=(path,params={})=>new Request(url(path,params),{headers:{Origin:origin}});
@@ -19,7 +19,7 @@ assert.equal((await handler(request('/movie/1'),{},null,fetcher,null)).status,50
 assert.equal((await handler(request('/movie/1'),{...env,RATE_LIMITER:{limit:async()=>({success:false})}},null,fetcher,null)).status,429);
 assert.equal(calls,1);
 const h=await handler(new Request(endpoint+'?service=health'),env,null,fetcher,null);
-assert.deepEqual(await h.json(),{ok:true,tmdb:true,omdb:false,mubi:true});
+assert.deepEqual(await h.json(),{ok:true,tmdb:true,omdb:false,mubi:true,rt:true});
 // MUBI average rating route
 assert.throws(()=>normalizeRequest(new URL(endpoint+'?service=mubi&title=X&url=https://evil')));
 assert.throws(()=>normalizeRequest(new URL(endpoint+'?service=mubi&title=X&slug=../x')));
@@ -32,4 +32,12 @@ const m=await handler(new Request(endpoint+'?service=mubi&title=The+Great+Dictat
 assert.equal(m.status,200);assert.deepEqual(await m.json(),{ok:true,slug:'the-great-dictator',url:'https://mubi.com/tr/films/the-great-dictator',rating:9,count:15502});
 const fb=await handler(new Request(endpoint+'?service=mubi&title=Nope&year=1999',{headers:{Origin:origin}}),{},null,async()=>new Response('x',{status:500}),null);
 assert.deepEqual(await fb.json(),{ok:false});
+// Rotten Tomatoes route
+const rtSearch='<search-page-media-row release-year="2024" tomatometer-score=""><a href="https://www.rottentomatoes.com/m/persona_2024" slot="title">Persona</a></search-page-media-row><search-page-media-row release-year="1966" tomatometer-score="91"><a href="https://www.rottentomatoes.com/m/persona" data-qa="info-name" slot="title"> Persona </a></search-page-media-row>';
+assert.equal(rtPickRow(rtSearchRows(rtSearch),'Persona','1966').slug,'persona');
+const rtPage='<script type="application/json" id="media-scorecard-json">{"audienceScore":{"scorePercent":"93%","bandedRatingCount":"25,000+ Ratings"},"criticsScore":{"scorePercent":"91%"}}</script>';
+assert.deepEqual(rtScores(rtPage),{audience:93,critics:91,audienceCount:'25,000+ Ratings'});
+const rtRes=await handler(new Request(endpoint+'?service=rt&title=Persona&year=1966',{headers:{Origin:origin}}),{},null,async u=>{u=new URL(u);assert.equal(u.hostname,'www.rottentomatoes.com');return new Response(u.pathname==='/search'?rtSearch:rtPage)},null);
+assert.deepEqual(await rtRes.json(),{ok:true,url:'https://www.rottentomatoes.com/m/persona',audience:93,critics:91,audienceCount:'25,000+ Ratings'});
+assert.throws(()=>normalizeRequest(new URL(endpoint+'?service=rt&title=X&slug=y')));
 console.log('PASS — backend route validation, origin allowlist, read-only requests, server-side secret and rate limit.');
