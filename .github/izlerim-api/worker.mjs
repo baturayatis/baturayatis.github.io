@@ -5,7 +5,7 @@ const ORIGIN='https://baturayatis.github.io';
 const allowedRoutes=[
  [/^\/configuration$/,[]],
  [/^\/trending\/all\/week$/,[]],
- [/^\/movie\/now_playing$/,['region','page']],
+ [/^\/movie\/(now_playing|upcoming)$/,['region','page']],
  [/^\/tv\/on_the_air$/,['page']],
  [/^\/search\/(movie|tv|person)$/,['query','page','include_adult']],
  [/^\/discover\/(movie|tv)$/,['sort_by','include_adult','page','with_genres','watch_region','with_watch_providers','vote_average.gte','vote_count.gte','primary_release_year','first_air_date_year','with_runtime.lte']],
