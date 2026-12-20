@@ -6,3 +6,10 @@ export function libraryPage(entries,view={}){
  const count=rows.length,pages=Math.max(1,Math.ceil(count/size)),page=Math.max(1,Math.min(pages,Math.floor(Number(view.page)||1))),start=(page-1)*size;
  return {rows:rows.slice(start,start+size),count,pages,page,start,size};
 }
+
+export function mubiSearchUrl(title){
+ const url=new URL('https://mubi.com/en/search/films');
+ url.searchParams.set('all_films','true');
+ url.searchParams.set('query',String(title||'').trim());
+ return url.href;
+}
