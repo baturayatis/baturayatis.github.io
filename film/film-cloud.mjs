@@ -17,7 +17,7 @@ export class CloudLibrary {
  key(uid=this.user?.uid){return prefix+'cache:'+uid}
  opPrefix(uid=this.user?.uid){return prefix+'op:'+uid+':'}
  read(k,fallback){try{return JSON.parse(localStorage.getItem(k)||'null')??fallback}catch{return fallback}}
- write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
+ write(k,v){const text=JSON.stringify(v);try{localStorage.setItem(k,text);return true}catch{try{if(globalThis.izlerimFreeCacheSpace?.()){localStorage.setItem(k,text);return true}}catch{}return false}}
  queue(uid=this.user?.uid){
   if(!uid)return[];
   const p=this.opPrefix(uid),all=new Map();

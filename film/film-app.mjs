@@ -1,7 +1,7 @@
 import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=15';
 import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSearch,titleScore,foldTitle} from './film-search.mjs?v=15';
 import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=17';
-import {CloudLibrary} from './film-cloud.mjs?v=15';
+import {CloudLibrary} from './film-cloud.mjs?v=16';
 import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,rankedPersonal,pairExport,parsePair,pairMatches,personalMediaMatches,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage,trackingPage} from './film-v4.mjs?v=16';
 import {parseMubiImport,combineImports,pickCandidate,searchQueries,mergeMubi,mubiProfileLinks,fetchMubiRating} from './film-mubi.mjs?v=3';
 import {fetchReportedSources,sourceRequestKey,sourceErrorMessage} from './film-sources.mjs?v=15';
@@ -10,7 +10,11 @@ import {wrapSlide,swipeSlide,loadSlideArt,createSlideClock} from './film-hero.mj
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imgPath=(p,size='w342')=>typeof p==='string'&&/^\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(p)?'https://image.tmdb.org/t/p/'+size+p:'';
-const store={get(k,d){try{const s=localStorage.getItem(k);return s?JSON.parse(s):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+// Disposable caches are dropped first when the browser storage quota is full; library data is never removed here.
+const CACHE_KEYS=['izlerim-meta-v3','omdb','izlerim-mubi-scores-v2','izlerim-rt-scores','izlerim-mubi-scores'];
+function freeCacheSpace(keep){let freed=false;for(const c of CACHE_KEYS)if(c!==keep){try{if(localStorage.getItem(c)!==null){localStorage.removeItem(c);freed=true}}catch{}}return freed}
+globalThis.izlerimFreeCacheSpace=freeCacheSpace;
+const store={get(k,d){try{const s=localStorage.getItem(k);return s?JSON.parse(s):d}catch{return d}},set(k,v){const text=JSON.stringify(v);try{localStorage.setItem(k,text);return true}catch{if(CACHE_KEYS.includes(k))return false;if(freeCacheSpace(k)){try{localStorage.setItem(k,text);return true}catch{}}return false}}};
 let lib=loadLibrary(store.get('lib',{})),keys=store.get('keys',{tmdb:'',omdb:''})||{tmdb:'',omdb:''};
 keys={tmdb:String(keys.tmdb||''),omdb:String(keys.omdb||'')};
 const hasTMDB=()=>!!(keys.tmdb||shared.tmdb),hasOMDB=()=>!!(keys.omdb||shared.omdb);
@@ -76,7 +80,7 @@ const empty=(title,desc='',actions='')=>'<div class="empty"><h3>'+esc(title)+'</
 const errorBox=(msg,action='retry')=>'<div class="empty error"><h3>'+esc(msg)+'</h3><div class="actions"><button class="btn small" data-action="'+action+'">Tekrar dene</button></div></div>';
 const setupButton=PUBLIC_API_URL?'<button class="btn primary" data-action="shared-retry">Bağlantıyı tekrar dene</button>':'<button class="btn primary" data-nav="settings">API anahtarını ayarla</button>';
 function msgFor(e){return e?.message==='nokey'?(PUBLIC_API_URL?'Film veri servisine bağlanılamadı.':'TMDB anahtarı gerekli.'):e?.status===401||e?.status===403?'TMDB anahtarı geçersiz veya yetkisiz. Ayarlardan kontrol et.':e?.status===429?'API isteği sınırına ulaşıldı. Biraz sonra tekrar dene.':'Veriler şu anda yüklenemedi.'}
-function cacheWrite(k,data){apiCache[k]={t:Date.now(),data};let pairs=Object.entries(apiCache).sort((a,b)=>b[1].t-a[1].t).slice(0,100);let size=0;apiCache={};for(const [id,v] of pairs){const bytes=JSON.stringify(v).length;if(size+bytes>1_550_000)continue;size+=bytes;apiCache[id]=v}store.set('izlerim-meta-v3',apiCache)}
+function cacheWrite(k,data){apiCache[k]={t:Date.now(),data};let pairs=Object.entries(apiCache).sort((a,b)=>b[1].t-a[1].t).slice(0,100);let size=0;apiCache={};for(const [id,v] of pairs){const bytes=JSON.stringify(v).length;if(size+bytes>700_000)continue;size+=bytes;apiCache[id]=v}store.set('izlerim-meta-v3',apiCache)}
 async function tmdb(path,params={},options={}){
  const ttl=options.ttl??4*3600e3,k=path+'?'+new URLSearchParams(Object.entries({language:'tr-TR',...params}).sort()).toString(),cached=MEM.get(k)||apiCache[k];
  if(!options.force&&cached&&Date.now()-cached.t<ttl)return cached.data;
