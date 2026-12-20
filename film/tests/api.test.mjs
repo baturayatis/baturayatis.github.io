@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {publicHealth,publicURL,sharedFetch} from '../film-api.mjs';
+const endpoint='https://example.workers.dev/';
+const u=publicURL(endpoint,'tmdb',{path:'/search/movie',language:'en-US',query:'Whale'});
+assert.equal(u.searchParams.get('query'),'Whale');
+assert.equal(u.searchParams.has('api_key'),false);
+assert.throws(()=>publicURL('http://example.com','tmdb'));
+assert.deepEqual(await publicHealth(endpoint,async()=>Response.json({ok:true,tmdb:true,omdb:false})),{tmdb:true,omdb:false,reachable:true});
+assert.deepEqual(await publicHealth(endpoint,async()=>{throw Error('network')}),{tmdb:false,omdb:false,reachable:false});
+const r=await sharedFetch('tmdb',{path:'/configuration'},async(url,opt)=>{assert.equal(url.searchParams.get('path'),'/configuration');assert.equal(opt.credentials,'omit');assert.equal(Object.hasOwn(opt.headers,'Authorization'),false);return Response.json({ok:true})},endpoint);
+assert.equal((await r.json()).ok,true);
+console.log('PASS — public API transport never sends personal credentials and handles health checks.');
