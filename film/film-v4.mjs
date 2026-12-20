@@ -1,5 +1,5 @@
 // V4 helpers: no credentials, contact information or add-on URLs are imported.
-import {cleanEntry,keyOf,recalculate,todayISO,validDate} from './film-model.mjs?v=14';
+import {cleanEntry,keyOf,recalculate,todayISO,validDate} from './film-model.mjs?v=15';
 export const fold=s=>String(s??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const imdb=s=>typeof s==='string'&&/^tt\d{7,12}$/.test(s)?s:null;
 const date=s=>{const t=Date.parse(s);return Number.isFinite(t)&&t>0?t:0};
