@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,pairExport,parsePair,pairMatches,personalMediaMatches,rankedPersonal,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage} from '../film-v4.mjs';
+import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,pairExport,parsePair,pairMatches,personalMediaMatches,rankedPersonal,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage,trackingPage} from '../film-v4.mjs';
 import {splitSearch,rankSearchRows,createSearchSession,runSearchPage} from '../film-search.mjs';
 import {cleanEntry} from '../film-model.mjs';
 const wrap=(id,type,name,state={},rest={})=>({user_id:'must-not-import',d:{_id:id,type,name,state,...rest,poster:'https://example.com/secret-token'}});
@@ -55,3 +55,24 @@ await assert.rejects(fetchTorboxLibrary('FAKE_KEY',async()=>{throw new DOMExcept
 await assert.rejects(fetchTorboxLibrary('FAKE_KEY',async()=>new Response(JSON.stringify({success:false,data:[]}))),/torbox-api/);
 await assert.rejects(fetchTorboxLibrary('invalid key',async()=>{throw Error('should not call')}),/torbox-key/);
 console.log('PASS — TorBox private read, sanitized personal library, pagination, fallback, errors and credential isolation.');
+
+// Tracking center: large libraries remain searchable, and all entries are reachable via paging.
+const trackedEntries=Array.from({length:1218},(_,i)=>({id:i+1,type:i%2?'tv':'movie',title:'Yapım '+(i+1),at:i,status:'watchlist'}));
+trackedEntries[0]={...trackedEntries[0],title:'Yıldızlararası',originalTitle:'Interstellar',year:'2014'};
+trackedEntries.push({id:2000,type:'movie',title:'İzlenmiş',status:'watched'},{id:2001,type:'tv',title:'İzlenen dizi',status:'watched'});
+const states={'movie:1':{state:'available',time:10},'tv:2':{state:'upcoming',time:3}};
+const first=trackingPage(trackedEntries,states,{});
+assert.equal(first.total,1219);assert.equal(first.rows.length,12);assert.equal(first.pages,102);
+assert.equal(first.rows[0].id,1);
+const seen=new Set();for(let page=1;page<=first.pages;page++){const result=trackingPage(trackedEntries,states,{page});for(const entry of result.rows)seen.add(entry.type+':'+entry.id)}
+assert.equal(seen.size,1219);assert(!seen.has('movie:2000'));assert(seen.has('tv:2001'));
+assert.equal(trackingPage(trackedEntries,states,{page:999}).page,102);
+assert.equal(trackingPage(trackedEntries,states,{query:'yildizlararasi 2014',page:90}).rows[0].id,1);
+assert.equal(trackingPage(trackedEntries,states,{query:'interstellar'}).count,1);
+assert.equal(trackingPage(trackedEntries,states,{state:'available'}).count,1);
+assert.equal(trackingPage(trackedEntries,states,{state:'upcoming',type:'movie'}).count,0);
+assert.equal(trackingPage(trackedEntries,states,{state:'personal'},{'movie:1':true}).count,1);
+assert.equal(trackingPage(trackedEntries,states,{size:48}).rows.length,48);
+assert.equal(trackingPage(trackedEntries,states,{sort:'recent'}).rows[0].id,1218);
+assert.equal(trackedEntries.length,1220);
+console.log('PASS — tracking search, paging large libraries, status/type filters, sorting and immutable input.');

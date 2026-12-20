@@ -1,8 +1,8 @@
-import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=12';
-import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSearch,titleScore,foldTitle} from './film-search.mjs?v=12';
-import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=12';
-import {CloudLibrary} from './film-cloud.mjs?v=12';
-import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,rankedPersonal,pairExport,parsePair,pairMatches,personalMediaMatches,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage} from './film-v4.mjs?v=12';
+import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=13';
+import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSearch,titleScore,foldTitle} from './film-search.mjs?v=13';
+import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=13';
+import {CloudLibrary} from './film-cloud.mjs?v=13';
+import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,rankedPersonal,pairExport,parsePair,pairMatches,personalMediaMatches,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage,trackingPage} from './film-v4.mjs?v=13';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imgPath=(p,size='w342')=>typeof p==='string'&&/^\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(p)?'https://image.tmdb.org/t/p/'+size+p:'';
@@ -13,6 +13,8 @@ const hasTMDB=()=>!!(keys.tmdb||shared.tmdb),hasOMDB=()=>!!(keys.omdb||shared.om
 let prefs={spoilers:true,...store.get('izlerim-prefs',{})},apiCache=store.get('izlerim-meta-v3',{})||{},omdbCache=store.get('omdb',{})||{};
 let tab='home',libFilter='all',libType='all',libSort='recent',searchQuery='',queryTimer=0,renderToken=0,detailToken=0,detailState=null,toastTimer=0,calendarRefresh=false;
 let searchFilter='all',libQuery='',libRating='',suggestSeq=0,suggestTimer=0,suggestRows=[],trackRunning=false,trackingTimer=0,importDraft=null,importCancel=0,findSupported=true,personalRows=null,personalStatus="",personalBusy=false,personalGeneration=0,personalPartial=false; 
+const defaultTrackView=()=>({query:'',type:'all',state:'all',sort:'checked',size:12,page:1});
+let trackView=defaultTrackView(),trackAlertsPage=1,trackData=null;
 const scopedKey=name=>'izlerim-v4:'+name+':'+(activeCloudUID||'guest');
 const scopedGet=(name,d)=>store.get(scopedKey(name),d);
 const scopedSet=(name,v)=>store.set(scopedKey(name),v);
@@ -45,7 +47,7 @@ function refreshCloudUI(){
 }
 function acceptCloudLibrary(next,uid){
  const changedAccount=activeCloudUID!==uid;
- if(changedAccount){importCancel++;importDraft=null;personalRows=null;personalStatus="";personalBusy=false;personalGeneration++;personalPartial=false;hideSuggestions();if($('#v4-dialog')?.open)$('#v4-dialog').close();} if(changedAccount&&$('#detail').open){$('#detail').close();detailToken++;detailState=null}
+ if(changedAccount){importCancel++;importDraft=null;personalRows=null;personalStatus="";personalBusy=false;personalGeneration++;personalPartial=false;trackView=defaultTrackView();trackAlertsPage=1;trackData=null;hideSuggestions();if($('#v4-dialog')?.open)$('#v4-dialog').close();} if(changedAccount&&$('#detail').open){$('#detail').close();detailToken++;detailState=null}
  const selected=uid?loadLibrary(next):loadLibrary(store.get('lib',{}));
  const changed=changedAccount||JSON.stringify(lib)!==JSON.stringify(selected);
  activeCloudUID=uid;lib=selected;cloudBaseline=uid?loadLibrary(selected):{};if(changedAccount&&appStarted)setTimeout(()=>{if(activeCloudUID===uid)checkTracking(false)},800);
@@ -212,6 +214,9 @@ document.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&e
 document.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-episode]')&&detailState){const [season,number]=t.dataset.episode.split('x').map(Number),entry=currentEntry();if(!entry)return;markEpisodes(entry,[{season,number,on:t.checked,runtime:+t.dataset.runtime}]);save();syncEpisodes();if(entry.status==='watched')toast('Yayınlanan bölümler tamamlandı ✓')}});
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button,a[data-nav]');if(!b)return;
+ if(b.dataset.trackJump){jumpTracking(b.dataset.trackJump);return}
+ if(b.dataset.trackPage){changeTrackingPage(+b.dataset.trackPage);return}
+ if(b.dataset.trackAlertPage){trackAlertsPage=+b.dataset.trackAlertPage;renderTrackingAlerts();return}
  if(b.dataset.suggestQuery){runSearch(b.dataset.suggestQuery);$('#q').value=b.dataset.suggestQuery;return}
  if(b.dataset.searchFilter){searchFilter=b.dataset.searchFilter;for(const el of $$('[data-search-filter]'))el.classList.toggle('active',el.dataset.searchFilter===searchFilter);if(searchSession)paintSearch(searchSession,searchQuery,$('#discover-output'),searchSession.loading);return}
  if(b.dataset.quickWatch){const item=lib[b.dataset.quickWatch]||catalog.get(b.dataset.quickWatch);if(item){markStatus(ensureEntry(item),'watched');save();toast('İzlendi olarak kaydedildi');render()}return}
@@ -239,12 +244,13 @@ document.addEventListener('click',async e=>{
   case 'pair-import':$('#partner-file').click();break;
   case 'pair-clear':scopedSet('partner',[]);showPair();break;
   case 'track-refresh':await checkTracking(true);break;
+  case 'track-reset':trackView=defaultTrackView();renderTracking($('#main'));jumpTracking('list');break;
   case 'track-read':scopedSet('read',scopedGet('alerts',[]).map(n=>n.id));render();break;
   case 'track-permission':await enableNotifications();break;
   case 'torbox-check':await checkTorbox(b);break;
   case 'torbox-import':$('#torbox-file')?.click();break;
   case 'torbox-clear':personalRows=null;personalStatus='Oturumdaki TorBox sonuçları temizlendi.';personalPartial=false;personalGeneration++;personalBusy=false;renderTracking($('#main'));break;
-  case 'torbox-open':closeDialog('#detail');go('tracking');$('#torbox-panel')?.scrollIntoView({block:'start',behavior:'smooth'});break;
+  case 'torbox-open':closeDialog('#detail');go('tracking');jumpTracking('torbox');break;
   case 'cloud-signin':await cloud.signIn();break;
   case 'cloud-signout':if(!cloudState.pending||confirm('Henüz buluta ulaşmamış değişiklikler bu cihazda bekliyor. Çıkış yapılsın mı?'))await cloud.signOut();break;
   case 'cloud-retry':if(cloud.user){if(!cloud.ready)cloud.switchUser(cloud.user);else cloud.flush()}else cloud.start();break;
@@ -344,15 +350,50 @@ function showPair(){
  $('#partner-file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const uid=activeCloudUID;try{if(f.size>3e6)throw Error();const items=parsePair(JSON.parse(await f.text()));if(uid!==activeCloudUID)return;scopedSet('partner',items);showPair()}catch{toast('Geçerli bir ortak liste dosyası seç.')}};
 }
 function trackingLabel(st){return ({available:'Yayın seçeneği mevcut',upcoming:'Yayın tarihi bekleniyor','not-listed':'Türkiye’de platform listelenmemiş',unknown:'Durum bilinmiyor'})[st?.state]||'Henüz kontrol edilmedi'}
+function jumpTracking(target){
+ const behavior=window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+ if(target==='top'){window.scrollTo({top:0,behavior});return}
+ const element=$(({alerts:'#tracking-alerts',torbox:'#torbox-panel',list:'#tracking-list',bottom:'#tracking-bottom'})[target]||'#tracking-list');
+ if(element){const top=element.getBoundingClientRect().top+window.scrollY-($('.header')?.offsetHeight||0)-14;window.scrollTo({top:Math.max(0,top),behavior})}
+}
+function updateTrackingTop(){const button=$('#tracking-top');if(button)button.hidden=window.scrollY<350}
+window.addEventListener('scroll',updateTrackingTop,{passive:true});
+function trackingPager(page,where){
+ const button=(n,label,aria,disabled)=>'<button class="btn ghost small" data-track-page="'+n+'" aria-label="'+aria+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
+ return '<div class="tracking-pager" aria-label="'+where+' sayfa gezinme"><div class="tracking-page-info">'+(page.count?(page.start+1)+'–'+(page.start+page.rows.length)+' / '+page.count+' kayıt':'0 kayıt')+'</div><div class="tracking-page-buttons">'+button(1,'«','İlk sayfa',page.page===1)+button(page.page-1,'‹','Önceki sayfa',page.page===1)+'<select class="tracking-page-select" aria-label="Sayfaya git">'+filterOptions(Array.from({length:page.pages},(_,i)=>[i+1,(i+1)+' / '+page.pages]),page.page)+'</select>'+button(page.page+1,'›','Sonraki sayfa',page.page===page.pages)+button(page.pages,'»','Son sayfa',page.page===page.pages)+'</div></div>';
+}
+function changeTrackingPage(page){
+ if(tab!=='tracking'||!trackData)return;trackView.page=page;renderTrackingResults();jumpTracking('list');
+}
+function renderTrackingResults(){
+ const output=$('#tracking-results');if(!output||!trackData)return;
+ const {entries,tracked,personalMatches}=trackData,p=trackingPage(entries,tracked,trackView,personalMatches);trackView.page=p.page;
+ const count=$('#tracking-count');if(count)count.textContent=p.count===p.total?p.total+' yapım':p.count+' / '+p.total+' yapım';
+ const rows=p.rows.map(e=>{const k=keyOf(e.type,e.id),st=tracked[k];return '<button class="track-row" data-open="'+k+'">'+(image(e.poster,'w185')||'<span class="track-placeholder">▶</span>')+'<span><b>'+esc(e.title)+'</b><small>'+esc([e.type==='tv'?'Dizi':'Film',e.year].filter(Boolean).join(' · '))+'</small><span class="track-status '+(st?.state==='available'?'available':'')+'">'+esc(trackingLabel(st))+'</span><small>'+esc(st?.providers?.join(', ')|| (st?.date?'Yayın: '+fmtDate(st.date):''))+(st?.next?.date?' · S'+st.next.season+' B'+st.next.number+' · '+fmtDate(st.next.date):'')+'</small>'+(personalMatches[k]?'<small class="track-status available">Kişisel TorBox kütüphanende olası ad eşleşmesi</small>':'')+'</span><span aria-hidden="true">›</span></button>'}).join('');
+ output.innerHTML=(p.pages>1?trackingPager(p,'Üst'):'')+(rows?'<div class="tracking-rows">'+rows+'</div>':empty(p.total?'Bu filtreye uyan yapım yok':'Takip listesi boş',p.total?'Başka bir arama veya filtre dene.':'Film veya diziyi İzleyeceğim listene ekle.'))+(p.pages>1?trackingPager(p,'Alt'):'');
+ for(const select of $$('.tracking-page-select'))select.onchange=()=>changeTrackingPage(+select.value);
+}
+function renderTrackingAlerts(){
+ const output=$('#tracking-alert-results');if(!output||!trackData)return;
+ const {notes,read}=trackData,size=3,pages=Math.max(1,Math.ceil(notes.length/size));trackAlertsPage=Math.max(1,Math.min(pages,trackAlertsPage));
+ const start=(trackAlertsPage-1)*size,items=notes.slice(start,start+size);
+ output.innerHTML=items.length?items.map(n=>'<button class="alert-row '+(!read.has(n.id)?'new-alert':'')+'" data-open="'+esc(n.key)+'"><span><b>'+esc(n.title)+'</b><small>'+esc(n.description)+'</small></span><small>'+esc(fmtTime(n.time))+'</small></button>').join('')+(pages>1?'<div class="tracking-pager"><span class="tracking-page-info">'+(start+1)+'–'+(start+items.length)+' / '+notes.length+' bildirim</span><div class="tracking-page-buttons"><button class="btn ghost small" data-track-alert-page="'+(trackAlertsPage-1)+'" '+(trackAlertsPage===1?'disabled':'')+' aria-label="Önceki bildirimler">‹</button><button class="btn ghost small" data-track-alert-page="'+(trackAlertsPage+1)+'" '+(trackAlertsPage===pages?'disabled':'')+' aria-label="Sonraki bildirimler">›</button></div></div>':''):empty('Yeni bildirim yok','Takip ettiğin bir yapım için yayın seçeneği veya yeni bölüm belirlendiğinde burada görünür.');
+}
 function renderTracking(main){
- const oldPanel=$('#torbox-panel'),draft=oldPanel?.dataset.generation===String(personalGeneration)?$('#torbox-token')?.value||'':'',wasFocused=document.activeElement?.id==='torbox-token',personalMatches=personalRows?personalMediaMatches(personalRows,lib):{},tracked=scopedGet('tracking',{}),notes=scopedGet('alerts',[]),read=new Set(scopedGet('read',[])),items=snapshot().filter(x=>x.status!=='watched'||x.type==='tv').sort((a,b)=>(tracked[keyOf(b.type,b.id)]?.time||0)-(tracked[keyOf(a.type,a.id)]?.time||0));
+ const oldPanel=$('#torbox-panel'),draft=oldPanel?.dataset.generation===String(personalGeneration)?$('#torbox-token')?.value||'':'',activeId=document.activeElement?.id,searchPos=activeId==='tracking-query'?document.activeElement.selectionStart:null,personalMatches=personalRows?personalMediaMatches(personalRows,lib):{},tracked=scopedGet('tracking',{}),notes=scopedGet('alerts',[]),read=new Set(scopedGet('read',[])),entries=snapshot();
+ trackData={entries,tracked,notes,read,personalMatches};
+ const total=entries.filter(x=>x.status!=='watched'||x.type==='tv').length,unread=notes.filter(n=>!read.has(n.id)).length;
  main.innerHTML=heading('Takip merkezi','Film yayınları, yeni bölümler ve Türkiye’deki platformlar.','<button class="btn primary" data-action="track-refresh" '+(trackRunning?'disabled':'')+'>'+(trackRunning?'Kontrol ediliyor…':'↻ Kontrol et')+'</button>')+
- '<section class="settings-card"><div class="section-head"><h2>Bildirimler '+(notes.filter(n=>!read.has(n.id)).length?'<span class="unread">'+notes.filter(n=>!read.has(n.id)).length+'</span>':'')+'</h2><button class="link" data-action="track-read">Okundu işaretle</button></div>'+
- (notes.length?notes.slice(0,80).map(n=>'<button class="alert-row '+(!read.has(n.id)?'new-alert':'')+'" data-open="'+esc(n.key)+'"><span><b>'+esc(n.title)+'</b><small>'+esc(n.description)+'</small></span><small>'+esc(fmtTime(n.time))+'</small></button>').join(''):empty('Yeni bildirim yok','Takip ettiğin bir yapım için yayın seçeneği veya yeni bölüm belirlendiğinde burada görünür.'))+
- '<div class="actions"><button class="btn" data-action="track-permission">Cihaz bildirimlerini etkinleştir</button></div><p class="muted">Uygulama açıldığında ve açıkken belirli aralıklarla kontrol eder. Kapalıyken push bildirimi bu sürümde yok.</p></section>'+
- torboxPanel(personalMatches)+'<section class="section"><h2>Takip ettiğin yapımlar</h2>'+(items.length?items.map(e=>{const k=keyOf(e.type,e.id),st=tracked[k];return '<button class="track-row" data-open="'+k+'">'+(image(e.poster,'w185')||'<span class="track-placeholder">▶</span>')+'<span><b>'+esc(e.title)+'</b><span class="track-status '+(st?.state==='available'?'available':'')+'">'+esc(trackingLabel(st))+'</span><small>'+esc(st?.providers?.join(', ')|| (st?.date?'Yayın: '+fmtDate(st.date):''))+(st?.next?.date?' · S'+st.next.season+' B'+st.next.number+' · '+fmtDate(st.next.date):'')+'</small>'+(personalMatches[k]?'<small class="track-status available">Kişisel TorBox kütüphanende olası ad eşleşmesi</small>':'')+'</span><span aria-hidden="true">›</span></button>'}).join(''):empty('Takip listesi boş','Film veya diziyi İzleyeceğim listene ekle.'))+'</section>'+
- '<p class="notice">Yayın bilgileri TMDB / JustWatch kaynaklıdır. Platform listelenmemesi içerik bulunmadığı anlamına gelmez.</p>';
- const field=$('#torbox-token');if(field&&draft&&!personalBusy){field.value=draft;if(wasFocused)field.focus({preventScroll:true})}const file=$('#torbox-file');if(file)file.onchange=importTorbox;
+ '<nav class="tracking-shortcuts" aria-label="Takip merkezi bölümleri"><button class="btn" data-track-jump="list">Takip listesi <span>'+total+'</span></button><button class="btn" data-track-jump="alerts">Bildirimler <span>'+unread+'</span></button><button class="btn" data-track-jump="torbox">TorBox</button><button class="btn ghost" data-track-jump="bottom">↓ Sayfa sonu</button></nav>'+
+ '<section class="settings-card" id="tracking-alerts"><div class="section-head"><h2>Bildirimler '+(unread?'<span class="unread">'+unread+'</span>':'')+'</h2><button class="link" data-action="track-read">Okundu işaretle</button></div><div id="tracking-alert-results"></div><details class="api-advanced"><summary>Bildirim ayarları</summary><div class="actions"><button class="btn" data-action="track-permission">Cihaz bildirimlerini etkinleştir</button></div><p class="muted">Uygulama açıldığında ve açıkken belirli aralıklarla kontrol eder. Kapalıyken push bildirimi bu sürümde yok.</p></details></section>'+
+ torboxPanel(personalMatches)+'<section class="section" id="tracking-list"><div class="section-head"><h2>Takip ettiğin yapımlar</h2><span class="muted" id="tracking-count" role="status"></span></div>'+
+ '<div class="tracking-filters"><input id="tracking-query" type="search" placeholder="Takip listende ara…" aria-label="Takip listesinde ara" value="'+esc(trackView.query)+'"><select id="tracking-type" aria-label="Yapım türü">'+filterOptions([['all','Film ve dizi'],['movie','Film'],['tv','Dizi']],trackView.type)+'</select><select id="tracking-state" aria-label="Yayın durumu">'+filterOptions([['all','Tüm durumlar'],['available','Yayın seçeneği mevcut'],['upcoming','Yayın tarihi bekleniyor'],['not-listed','Platform listelenmemiş'],['unknown','Durum bilinmiyor'],['unchecked','Henüz kontrol edilmedi'],['personal','TorBox eşleşmesi']],trackView.state)+'</select><select id="tracking-sort" aria-label="Sıralama">'+filterOptions([['checked','Son kontrol'],['recent','Son eklenen'],['title','A–Z']],trackView.sort)+'</select><select id="tracking-size" aria-label="Sayfadaki kayıt sayısı">'+filterOptions([[12,'12 / sayfa'],[24,'24 / sayfa'],[48,'48 / sayfa']],trackView.size)+'</select><button class="btn ghost" data-action="track-reset">Temizle</button></div><div id="tracking-results"></div></section>'+
+ '<div id="tracking-bottom" class="tracking-bottom"><p class="notice">Yayın bilgileri TMDB / JustWatch kaynaklıdır. Platform listelenmemesi içerik bulunmadığı anlamına gelmez.</p><button class="btn ghost" data-track-jump="top">↑ Yukarı dön</button></div><button id="tracking-top" class="tracking-float-top" data-track-jump="top" aria-label="Sayfanın başına dön" hidden>↑</button>';
+ $('#tracking-query').oninput=e=>{trackView.query=e.target.value;trackView.page=1;renderTrackingResults()};
+ for(const prop of ['type','state','sort','size'])$('#tracking-'+prop).onchange=e=>{trackView[prop]=prop==='size'?+e.target.value:e.target.value;trackView.page=1;renderTrackingResults()};
+ const field=$('#torbox-token');if(field&&draft&&!personalBusy)field.value=draft;const file=$('#torbox-file');if(file)file.onchange=importTorbox;
+ if(activeId&&['torbox-token','tracking-query','tracking-type','tracking-state','tracking-sort','tracking-size'].includes(activeId)){const active=$('#'+activeId);active?.focus({preventScroll:true});if(searchPos!==null)try{active?.setSelectionRange(searchPos,searchPos)}catch{}}
+ renderTrackingAlerts();renderTrackingResults();updateTrackingTop();
 }
 async function enableNotifications(){if(!('Notification'in window)){toast('Bu tarayıcı cihaz bildirimlerini desteklemiyor.');return}try{const result=await Notification.requestPermission();toast(result==='granted'?'Bildirim izni verildi.':'Bildirim izni verilmedi.')}catch{toast('Bildirim açılamadı. Ana ekrana ekleyip tekrar dene.')}}
 async function checkTracking(force=false){

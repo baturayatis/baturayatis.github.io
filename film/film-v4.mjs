@@ -1,5 +1,5 @@
 // V4 helpers: no credentials, contact information or add-on URLs are imported.
-import {cleanEntry,keyOf,recalculate,todayISO,validDate} from './film-model.mjs?v=12';
+import {cleanEntry,keyOf,recalculate,todayISO,validDate} from './film-model.mjs?v=13';
 export const fold=s=>String(s??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const imdb=s=>typeof s==='string'&&/^tt\d{7,12}$/.test(s)?s:null;
 const date=s=>{const t=Date.parse(s);return Number.isFinite(t)&&t>0?t:0};
@@ -212,4 +212,28 @@ export function torboxErrorMessage(e){
   'torbox-format':'TorBox beklenen liste biçimini döndürmedi. Geçerli bir TorBox JSON liste yanıtı kullan.',
   'torbox-api':'TorBox isteği tamamlayamadı. Resmî API ekranından hesabını kontrol et.'
  })[code]||( /^torbox-http-\d{3}$/.test(code||'')?'TorBox HTTP '+code.slice(-3)+' hatası verdi. Tekrar dene.':'TorBox kontrolü tamamlanamadı. Tekrar dene.');
+}
+
+// Read-only tracking view: filter and page without changing library entries or tracking records.
+export function trackingPage(entries,tracked={},view={},personalMatches={}){
+ const query=fold(view.query),words=query.split(' ').filter(Boolean);
+ const items=entries.filter(e=>e.status!=='watched'||e.type==='tv');
+ const matched=items.filter(e=>{
+  const key=keyOf(e.type,e.id),st=tracked[key],state=st?.state||'unchecked';
+  if(view.type&&view.type!=='all'&&view.type!==e.type)return false;
+  if(view.state&&view.state!=='all'){
+   if(view.state==='personal'){if(!personalMatches[key])return false}
+   else if(state!==view.state)return false;
+  }
+  const title=fold([e.title,e.originalTitle,e.year].filter(Boolean).join(' '));
+  return words.every(word=>title.includes(word));
+ });
+ matched.sort((a,b)=>{
+  if(view.sort==='title')return String(a.title||'').localeCompare(String(b.title||''),'tr');
+  if(view.sort==='recent')return (b.at||0)-(a.at||0);
+  return (tracked[keyOf(b.type,b.id)]?.time||0)-(tracked[keyOf(a.type,a.id)]?.time||0);
+ });
+ const size=[12,24,48].includes(+view.size)?+view.size:12,pages=Math.max(1,Math.ceil(matched.length/size));
+ const page=Math.max(1,Math.min(pages,Math.floor(Number(view.page)||1))),start=(page-1)*size;
+ return {total:items.length,count:matched.length,page,pages,size,start,rows:matched.slice(start,start+size)};
 }
