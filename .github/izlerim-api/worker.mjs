@@ -1,6 +1,7 @@
 // İzlerim: read-only server-side TMDB/OMDb proxy.
 // Configure TMDB_TOKEN and optionally OMDB_KEY as encrypted Worker secrets.
 const ORIGIN='https://baturayatis.github.io';
+/** @type {Array<[RegExp,string[]]>} */
 const allowedRoutes=[
  [/^\/configuration$/,[]],
  [/^\/trending\/all\/week$/,[]],
@@ -66,7 +67,7 @@ async function allow(request,env){
  const value=prev?.minute===minute?prev:{minute,count:0};value.count++;localBudget.set(ip,value);
  return value.count<=120;
 }
-export async function handler(request,env,ctx,upstreamFetch=fetch,cache=globalThis.caches?.default){
+export async function handler(request,env,ctx,upstreamFetch=fetch,cache=Reflect.get(globalThis,'caches')?.default){
  const origin=request.headers.get('Origin');
  // Health can be read from allowed browser origin or directly for deployment checks.
  const url=new URL(request.url);

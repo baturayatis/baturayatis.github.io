@@ -7,3 +7,5 @@
 .detail-actions.movie-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 .card-original{display:block;font-size:11px;line-height:1.35;color:var(--muted,#a9b1bd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}
+
+.api-advanced{margin-top:14px;border-top:1px solid var(--line,#39414c);padding-top:12px}.api-advanced summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted,#a9b1bd);padding:6px 0}.api-advanced[open] summary{margin-bottom:12px}

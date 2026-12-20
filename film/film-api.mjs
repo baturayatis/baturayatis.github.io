@@ -1,5 +1,5 @@
 // Only the public service URL belongs here. Never store API keys in this file.
-export const PUBLIC_API_URL='';
+export const PUBLIC_API_URL='https://izlerim-api.baturayatis87.workers.dev/';
 export const shared={tmdb:false,omdb:false,reachable:false};
 export async function publicHealth(endpoint=PUBLIC_API_URL,fetcher=fetch){
  if(!endpoint)return {...shared};
