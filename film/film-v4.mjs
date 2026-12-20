@@ -1,25 +1,50 @@
 // V4 helpers: no credentials, contact information or add-on URLs are imported.
-import {cleanEntry,keyOf,recalculate,todayISO,validDate} from './film-model.mjs?v=9';
+import {cleanEntry,keyOf,recalculate,todayISO,validDate} from './film-model.mjs?v=10';
 export const fold=s=>String(s??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const imdb=s=>typeof s==='string'&&/^tt\d{7,12}$/.test(s)?s:null;
 const date=s=>{const t=Date.parse(s);return Number.isFinite(t)&&t>0?t:0};
 const safeText=(s,n=200)=>typeof s==='string'?s.slice(0,n):'';
 const num=v=>Number.isFinite(+v)?+v:0;
+const mediaType=t=>['series','tv','show'].includes(String(t).toLowerCase())?'tv':['movie','film'].includes(String(t).toLowerCase())?'movie':null;
+const idFromRecord=(x,key)=>imdb(x?.__id)||imdb(x?._id)||imdb(x?.imdb_id)||imdb(x?.imdbId)||imdb(x?.id)||imdb(key);
+const idFromPoster=s=>typeof s==='string'?imdb(/\/(tt\d{7,12})(?:\/|\.|$)/.exec(s)?.[1]):null;
+const recordObject=x=>{if(typeof x==='string'){if(imdb(x))return {__id:x};try{const p=JSON.parse(x);return p&&typeof p==='object'&&!Array.isArray(p)?p:null}catch{return null}}return x&&typeof x==='object'&&!Array.isArray(x)?x:null};
+// Only inspect explicit library containers, not unrelated add-ons, profile fields or credentials.
+function libraryRoot(json){
+ const containers=[json?.library,json?.libraryItems,json?.library_items,json?.data?.library,json?.data?.libraryItems,json?.data?.library_items,json?.result?.library,json?.result?.libraryItems,json?.data?.datastore?.library,json?.datastore?.library,json?.result?.data?.library,json?.result?.data?.libraryItems,json?.result?.datastore?.library];
+ const present=containers.find(x=>x!==undefined&&x!==null);if(present!==undefined)return present;
+ if(Array.isArray(json))return json;
+ if(json&&typeof json==='object'&&Object.keys(json).some(k=>imdb(k)))return json;
+ if(Array.isArray(json?.result))return json.result;
+ if(Array.isArray(json?.data))return json.data;
+ return null;
+}
+function libraryPairs(root){
+ if(typeof root==='string'){try{root=JSON.parse(root)}catch{return[]}}
+ if(Array.isArray(root))return root.map(x=>[null,x]);
+ if(!root||typeof root!=='object')return[];
+ // Some storage/API exports wrap library rows under items, entries, data or result.
+ for(const k of ['items','entries','data','result','records','libraryItems','library_items'])if(root[k]&&typeof root[k]==='object')return libraryPairs(root[k]);
+ if(idFromRecord(root,null))return [[null,root]];
+ return Object.entries(root);
+}
 export function parseStremio(json){
- const root=json?.library??json?.data?.library??json?.result?.library??json?.data?.datastore?.library??json?.result??json;
- const rows=Array.isArray(root)?root:root&&typeof root==='object'?Object.values(root):[];
- const map=new Map();let ignored=0,duplicates=0,ambiguous=0;
- for(const wrapper of rows){
-  const x=wrapper?.d??wrapper?.data??wrapper;if(!x||typeof x!=='object'){ignored++;continue}
-  const id=imdb(x._id)||imdb(x.imdb_id)||imdb(x.id)||imdb(wrapper?._id);
-  const type=x.type==='series'||x.type==='tv'?'tv':x.type==='movie'?'movie':null;
-  if(!id||!type){ignored++;continue}
+ const map=new Map();let ignored=0,duplicates=0,ambiguous=0,missingMetadata=0,mismatched=0,rawCount=0;
+ for(const [key,raw] of libraryPairs(libraryRoot(json))){
+  rawCount++;
+  const wrapper=recordObject(raw);if(!wrapper){ignored++;continue}
+  let x=recordObject(wrapper.d??wrapper.data??wrapper.value??wrapper.item??wrapper)||wrapper;
+  // Stremio's export stores MongoDB _id and IMDb __id on the outer row.
+  // On mismatching nested data trust the explicit outer identity only, never its incorrect title/progress.
+  const outer=idFromRecord(wrapper,key),inner=idFromRecord(x,null)||idFromPoster(x.poster);
+  const id=outer||inner;if(!id){ignored++;continue}
+  const mismatch=!!(outer&&inner&&outer!==inner);if(mismatch){mismatched++;x={}}
+  const type=mediaType(x.type??x.media_type??wrapper.type??wrapper.media_type);
   const st=x.state&&typeof x.state==='object'?x.state:{};
-  if(x.removed===true&&!(num(st.timesWatched)>0||num(st.flaggedWatched)>0||st.watched)){ignored++;continue}
-  const seenAt=date(st.lastWatched)||date(x._mtime)||date(x._ctime),at=date(x._ctime)||seenAt||Date.now();
+  const history=num(st.timesWatched)>0||num(st.flaggedWatched)>0||num(st.timeOffset)>0||num(st.overallTimeWatched)>0||num(st.timeWatched)>0||!!st.watched||x.watched===true;
+  if(x.removed===true&&!history){ignored++;continue}
+  const seenAt=date(st.lastWatched)||date(x._mtime)||date(wrapper._mtime)||date(x._ctime),at=date(x._ctime)||seenAt||Date.now();
   const eps={};const watched=st.watched;
-  // Import explicit video IDs only. Compressed Stremio bitmaps are order-sensitive:
-  // without the original video ordering, they must not mark speculative episodes.
   const compactWatched=typeof watched==='string'&&/^tt\d+:\d+:\d+:\d+:[A-Za-z0-9+/=]+$/.test(watched);
   const explicit=Array.isArray(watched)?watched:Array.isArray(x.watchedEpisodes)?x.watchedEpisodes:[];
   for(const v of explicit){const s=typeof v==='string'?v:v?.id??v?.video_id; const m=/^(tt\d+):(\d+):(\d+)$/.exec(s||'');
@@ -27,13 +52,21 @@ export function parseStremio(json){
   }
   if(type==='tv'&&compactWatched)ambiguous++;
   const completed=type==='movie'&&(num(st.timesWatched)>0||num(st.flaggedWatched)>0||x.watched===true||watched===true);
-  const status=completed?'watched':type==='tv'&&(Object.keys(eps).length||num(st.timesWatched)>0||num(st.timeOffset)>0||compactWatched)?'watching':'watchlist';
+  const status=completed?'watched':type==='tv'&&(Object.keys(eps).length||history||compactWatched)?'watching':'watchlist';
+  const metadataMissing=!type||mismatch||!x.state;if(metadataMissing)missingMetadata++;
   const value={imdbId:id,type,title:safeText(x.name||x.title),year:safeText(String(x.year??''),4),status,eps,at,watchedAt:completed?seenAt||at:0,compactWatched};
-  const k=type+':'+id,prev=map.get(k);
-  if(prev){duplicates++;const order={watchlist:0,watching:1,watched:2};if(order[prev.status]>order[value.status])value.status=prev.status;value.eps={...prev.eps,...value.eps};value.title||=prev.title;value.watchedAt=Math.max(prev.watchedAt,value.watchedAt);value.at=Math.min(prev.at,value.at);value.compactWatched||=prev.compactWatched}
-  map.set(k,value);
+  const prev=map.get(id);
+  if(prev){duplicates++;const order={watchlist:0,watching:1,watched:2};if(order[prev.status]>order[value.status])value.status=prev.status;value.eps={...prev.eps,...value.eps};value.type||=prev.type;value.title||=prev.title;value.year||=prev.year;value.watchedAt=Math.max(prev.watchedAt,value.watchedAt);value.at=Math.min(prev.at,value.at);value.compactWatched||=prev.compactWatched}
+  map.set(id,value);
  }
- return{rows:[...map.values()],ignored,duplicates,ambiguous};
+ return{rows:[...map.values()],ignored,duplicates,ambiguous,missingMetadata,mismatched,rawCount};
+}
+// A saved Stremio library HTML or copied library links: parse text only, never execute HTML, load URLs or read browser session data.
+export function parseStremioLinks(text){
+ const rows=[];let match;
+ const re=/(?:#\/|https?:\/\/web\.stremio\.com\/(?:#\/)?|(?:^|[\s"'=])\/?)(?:detail|details)\/(movie|series|tv)\/(tt\d{7,12})(?!\d)/gi;
+ const input=String(text??'');while((match=re.exec(input)))rows.push({_id:match[2].toLowerCase(),type:match[1].toLowerCase()});
+ return parseStremio(rows);
 }
 export function mergeImported(lib,entries){
  const out={...lib};let added=0,merged=0;

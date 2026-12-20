@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
-import {parseStremio,mergeImported,providerState,trackChanges,pairExport,parsePair,pairMatches,personalMediaMatches,rankedPersonal} from '../film-v4.mjs';
+import {parseStremio,parseStremioLinks,mergeImported,providerState,trackChanges,pairExport,parsePair,pairMatches,personalMediaMatches,rankedPersonal} from '../film-v4.mjs';
 import {splitSearch,rankSearchRows,createSearchSession,runSearchPage} from '../film-search.mjs';
 import {cleanEntry} from '../film-model.mjs';
 const wrap=(id,type,name,state={},rest={})=>({user_id:'must-not-import',d:{_id:id,type,name,state,...rest,poster:'https://example.com/secret-token'}});
 const x=parseStremio({library:[wrap('tt1234567','movie','Ocean',{timesWatched:1}),wrap('tt1234567','movie','Ocean'),wrap('tt2345678','series','Series',{watched:['tt2345678:1:2','tt9999999:1:1']}),wrap('tt3456789','series','Other',{watched:'tt3456789:1:1:10:abcdef='}),wrap('tt4567890','movie','Removed',{}, {removed:true}),{some:'secret'}]});
 assert.equal(x.rows.length,3);assert.equal(x.duplicates,1);assert.equal(x.ambiguous,1);assert.equal(x.rows[0].status,'watched');assert.deepEqual(Object.keys(x.rows[1].eps),['1x2']);assert.equal(Object.keys(x.rows[2].eps).length,0);assert(!JSON.stringify(x).includes('secret'));
+// Reported Stremio export shapes: outer __id, missing type, duplicate nested metadata, serialized rows.
+const incomplete=parseStremio({library:[{__id:'tt0816692',_id:'65ff4a49e0c49f2b420de049',user_id:'private',_mtime:'2026-12-20T00:00:00Z'},{__id:'tt9859436',_id:'another-opaque-id'},{__id:'tt9859436'}],addons:[{__id:'tt9999999'}],user:{email:'private@example.com'}});
+assert.deepEqual(incomplete.rows.map(r=>r.imdbId),['tt0816692','tt9859436']);assert.equal(incomplete.rows[0].type,null);assert.equal(incomplete.rows[0].status,'watchlist');assert.equal(incomplete.duplicates,1);assert.equal(incomplete.missingMetadata,3);assert(!JSON.stringify(incomplete).includes('private'));
+const broken=parseStremio({library:[{__id:'tt1234567',d:{_id:'tt1234567',type:'movie',name:'Correct',state:{timesWatched:1}}},{__id:'tt2345678',d:{_id:'tt1234567',type:'movie',name:'Wrong duplicate metadata',state:{timesWatched:1}}}]});
+assert.equal(broken.rows.length,2);assert.equal(broken.mismatched,1);assert.equal(broken.rows[1].title,'');assert.equal(broken.rows[1].status,'watchlist');assert.equal(broken.rows[1].type,null);
+const wrapped=parseStremio({data:{libraryItems:{items:[{__id:'tt3456789',d:JSON.stringify({_id:'tt3456789',type:'series',name:'Serialized'})}]}}});assert.equal(wrapped.rows[0].type,'tv');
+const keyed=parseStremio({library:{tt4567890:{name:'Keyed',type:'movie'}}});assert.equal(keyed.rows[0].imdbId,'tt4567890');
+const links=parseStremioLinks('<a href="#/detail/movie/tt0816692">Interstellar</a><a href="https://web.stremio.com/#/detail/series/tt9859436">Show</a><img src="https://images.example.com/tt7777777"><a href="#/detail/movie/tt0816692">Duplicate</a>');assert.deepEqual(links.rows.map(r=>[r.imdbId,r.type]),[['tt0816692','movie'],['tt9859436','tv']]);assert.equal(links.duplicates,1);
+assert.equal(parseStremio({addons:{tt9999999:{type:'movie'}},user:{__id:'tt1234567'}}).rows.length,0);
 const old=cleanEntry({type:'movie',id:1,title:'Ocean',status:'watchlist',rating:9,notes:'Keep',at:1,year:'2024',imdbId:'tt1234567'});const existing={'movie:1':old};
 const out=mergeImported(existing,[{...old,status:'watched',rating:0,notes:'Different'}, {type:'tv',id:2,title:'Series',status:'watching',eps:{'1x2':123}}]);
 assert.equal(out.added,1);assert.equal(out.merged,1);assert.equal(out.library['movie:1'].notes,'Keep');assert.equal(out.library['movie:1'].rating,9);assert.equal(out.library['movie:1'].status,'watchlist');assert.equal(out.library['tv:2'].eps['1x2'],123);
