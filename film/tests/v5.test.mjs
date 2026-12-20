@@ -25,3 +25,9 @@ test('MUBI search opens the full film archive, with correctly encoded titles',()
   assert.equal(url.searchParams.get('query'),title);
  }
 });
+test('library infinite-scroll limit returns the first N rows and a more flag',()=>{
+ const entries=Array.from({length:80},(_,i)=>({id:i+1,type:'movie',title:'F'+i,status:'watched',at:i}));
+ const a=libraryPage(entries,{limit:36});assert.equal(a.rows.length,36);assert.equal(a.more,true);assert.equal(a.count,80);
+ const b=libraryPage(entries,{limit:108});assert.equal(b.rows.length,80);assert.equal(b.more,false);
+ assert.deepEqual(libraryPage(entries,{limit:72}).rows.slice(0,36),a.rows);
+});
