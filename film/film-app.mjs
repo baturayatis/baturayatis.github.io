@@ -3,7 +3,7 @@ import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSear
 import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=16';
 import {CloudLibrary} from './film-cloud.mjs?v=15';
 import {parseStremio,parseStremioLinks,parseStremioWebArchive,mergeImported,providerState,trackChanges,rankedPersonal,pairExport,parsePair,pairMatches,personalMediaMatches,parseTorboxLibrary,fetchTorboxLibrary,torboxErrorMessage,trackingPage} from './film-v4.mjs?v=16';
-import {parseMubiImport,combineImports,pickCandidate,searchQueries,mergeMubi,mubiProfileLinks} from './film-mubi.mjs?v=2';
+import {parseMubiImport,combineImports,pickCandidate,searchQueries,mergeMubi,mubiProfileLinks,fetchMubiRating} from './film-mubi.mjs?v=3';
 import {fetchReportedSources,sourceRequestKey,sourceErrorMessage} from './film-sources.mjs?v=15';
 import {libraryPage,mubiSearchUrl} from './film-view.mjs?v=20';
 import {wrapSlide,swipeSlide,loadSlideArt,createSlideClock} from './film-hero.mjs?v=18';
@@ -234,9 +234,9 @@ function download(name,content,mime){const a=document.createElement('a');const u
 function personCard(p){return '<button class="person" data-person="'+(+p.id)+'">'+(image(p.profile_path,'w185')||'<div class="person-ph"></div>')+'<b>'+esc(p.name)+'</b>'+(p.character?'<small>'+esc(p.character)+'</small>':'')+'</button>'}
 function providerMarkup(d){const tr=d?.['watch/providers']?.results?.TR;if(!tr)return '<p class="muted">Türkiye için platform bilgisi bulunamadı.</p>';const groups=[['flatrate','Abonelik'],['free','Ücretsiz'],['ads','Reklamlı'],['rent','Kirala'],['buy','Satın al']];const list=groups.map(([k,t])=>{const a=tr[k]||[];return a.length?'<p class="provider-note">'+t+'</p><div class="provider-list">'+a.map(p=>'<span class="provider">'+image(p.logo_path,'w92')+esc(p.provider_name)+'</span>').join('')+'</div>':''}).join('');let link='';try{const u=new URL(tr.link);if(u.protocol==='https:'&&u.hostname.endsWith('themoviedb.org'))link='<a class="link" href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">Yayın seçeneklerini aç ↗</a>'}catch{}return list?list+'<div class="provider-note">Veri: JustWatch · '+link+'</div>':'<p class="muted">Türkiye için platform bilgisi bulunamadı.</p>'}
 let mubiScores=store.get('izlerim-mubi-scores',{})||{};
-async function mubiScore(item){if(!shared.mubi||!item)return null;const k=keyOf(item.type,item.id),c=mubiScores[k];if(c&&Date.now()-c.t<(c.d?.ok?7:1)*864e5)return c.d;
- const title=item.originalTitle||item.title,year=String(item.year||'').slice(0,4);if(!title)return null;
- try{const r=await sharedFetch('mubi',{title:title.slice(0,120),year:/^\d{4}$/.test(year)?year:undefined});if(!r.ok)return null;const j=await r.json();const d=j&&j.ok&&Number.isFinite(+j.rating)?{ok:true,rating:+j.rating,count:+j.count||0,url:/^https:\/\/mubi\.com\//.test(j.url||'')?j.url:''}:{ok:false};
+async function mubiScore(item){if(!item)return null;const k=keyOf(item.type,item.id),c=mubiScores[k];if(c&&Date.now()-c.t<(c.d?.ok?7:1)*864e5)return c.d;
+ const year=String(item.year||'').slice(0,4);if(!item.title&&!item.originalTitle)return null;
+ try{const m=await fetchMubiRating({title:item.originalTitle||item.title,altTitle:item.title,year:/^\d{4}$/.test(year)?year:''});const d=m&&m.rating?{ok:true,rating:m.rating,count:m.count,url:m.url}:{ok:false};
   mubiScores[k]={t:Date.now(),d};const ks=Object.keys(mubiScores);if(ks.length>800)delete mubiScores[ks[0]];store.set('izlerim-mubi-scores',mubiScores);return d}catch{return null}}
 function scoreHTML(d,o){const imdbId=d.external_ids?.imdb_id||d.imdb_id,imdb=o?.imdbRating&&o.imdbRating!=='N/A'?o.imdbRating:null,rt=o?.Ratings?.find(r=>r.Source==='Rotten Tomatoes')?.Value,meta=o?.Metascore&&o.Metascore!=='N/A'?o.Metascore:null;
  const tile=(name,value,href='')=>href?'<a class="score" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(value||'—')+'</b><span>'+esc(name)+' ↗</span></a>':'<div class="score"><b>'+esc(value||'—')+'</b><span>'+esc(name)+'</span></div>';
@@ -253,7 +253,7 @@ async function openDetail(type,id,cont=false){
  const item=d?normalizeMedia(d,type):local;if(!item)return;remember([item]);detailState={type,id:+id,k,token,data:d,item,cont};if(d&&lib[k]){enrich(lib[k],d);save()}
  drawDetail(detailState);if(cont&&type==='tv'){switchDetailTab('episodes');const ep=nextUnwatched(lib[k]);const dt=ep?$('#season-'+ep.season):null;if(dt){dt.open=true;setTimeout(()=>dt.scrollIntoView({block:'nearest',behavior:'smooth'}),150)}}
  if(d&&hasOMDB()){const imdbId=d.external_ids?.imdb_id||d.imdb_id;omdb(imdbId).then(o=>{if(token===detailToken&&$('#detail-scores'))$('#detail-scores').innerHTML=scoreHTML(d,o)})}
- if(d&&type==='movie'&&shared.mubi){mubiScore({...item,type,id:item.id}).then(m=>{if(m?.ok&&token===detailToken&&$('#detail-scores')){const imdbId=d.external_ids?.imdb_id||d.imdb_id;$('#detail-scores').innerHTML=scoreHTML(d,omdbCache[imdbId]?.d||null)}})}
+ if(d&&type==='movie'){mubiScore({...item,type,id:item.id}).then(m=>{if(m?.ok&&token===detailToken&&$('#detail-scores')){const imdbId=d.external_ids?.imdb_id||d.imdb_id;$('#detail-scores').innerHTML=scoreHTML(d,omdbCache[imdbId]?.d||null)}})}
 }
 function drawDetail(st){
  const {item,data:d,k,type}=st,e=lib[k],poster=image(item.poster,'w342','detail-poster'),back=backdropImage(item,'detail-backdrop'),meta=[item.year,type==='movie'?(d?.runtime||e?.runtime?((d?.runtime||e.runtime)+' dk'):''):(d?.number_of_seasons?d.number_of_seasons+' sezon':e?.seasonInfo?.length?e.seasonInfo.length+' sezon':''),...(item.genres||[]).slice(0,3)].filter(Boolean).join(' · '),video=(d?.videos?.results||[]).find(v=>v.site==='YouTube'&&v.type==='Trailer'&&/^[\w-]{11}$/.test(v.key)),casts=(d?.credits?.cast||[]).filter(p=>validId(p.id)).slice(0,18),rec=fromResults(d?.recommendations,type).slice(0,15);

@@ -83,3 +83,11 @@ test('unmatched CSV round-trip keeps MUBI slug; wide exact-title year match',()=
  assert(searchQueries(r.rows[0]).includes('through a glass darkly'));
  assert.equal(pickCandidate({slug:'strike-2006',title:'Strike',year:'2006'},[{id:3,title:'Strike',release_date:'2004-01-01'},{id:4,title:'Other',release_date:'2006-01-01'},{id:5,title:'Other2',release_date:'2006-01-01'}],'Strike').id,3);
 });
+test('MUBI rating lookup picks the right film by title and year',async()=>{
+ const {fetchMubiRating,pickMubiFilm}=await import('../film-mubi.mjs');
+ const films=[{slug:'persona-2020',title:'Persona',year:2020,average_rating_out_of_ten:5},{slug:'persona',title:'Persona',year:1966,average_rating_out_of_ten:9,number_of_ratings:29286}];
+ assert.equal(pickMubiFilm(films,'Persona','','1966').slug,'persona');
+ const calls=[];const r=await fetchMubiRating({title:'Persona',year:'1966'},async(u,o)=>{calls.push(String(u));assert.equal(o.headers['Client-Country'],'TR');return Response.json({films})});
+ assert.deepEqual(r,{rating:9,count:29286,slug:'persona',url:'https://mubi.com/tr/films/persona'});assert(calls[0].startsWith('https://api.mubi.com/v4/search/films?'));
+ assert.equal(await fetchMubiRating({title:'Nope',year:'1999'},async()=>Response.json({films})),null);
+});

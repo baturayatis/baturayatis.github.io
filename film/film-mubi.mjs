@@ -153,3 +153,21 @@ export function mubiProfileLinks(link){
  if(!m)return null;const base='https://mubi.com/'+(m[1]||'tr').toLowerCase()+'/users/'+m[2];
  return {id:m[2],ratings:base,watchlist:base+'/watchlist'};
 }
+
+// MUBI public average rating, fetched straight from the visitor's browser (CORS allows it).
+export function pickMubiFilm(films,title,altTitle,year){
+ const names=[title,altTitle].filter(Boolean).map(fold),y=+year||0;
+ const ok=(films||[]).filter(f=>f&&/^[a-z0-9][a-z0-9-]{0,159}$/.test(f.slug||'')&&(!y||Math.abs((+f.year||0)-y)<=1));
+ const t=f=>[f.title,f.original_title].filter(Boolean).map(fold);
+ return ok.find(f=>t(f).some(v=>names.includes(v)))||ok.find(f=>t(f).some(v=>names.some(n=>n.length>=4&&v.length>=4&&(v.startsWith(n)||n.startsWith(v)))))||(y&&ok.filter(f=>+f.year===y).length===1&&ok[0]&&+ok[0].year===y?ok[0]:null);
+}
+export function mubiRating(f){const r=Number(f?.average_rating_out_of_ten??(f?.average_rating!=null?f.average_rating*2:NaN));return Number.isFinite(r)&&r>0&&r<=10?{rating:Math.round(r*10)/10,count:Number(f.number_of_ratings)||0,slug:f.slug,url:'https://mubi.com/tr/films/'+f.slug}:null}
+export async function fetchMubiRating({title,altTitle,year},fetcher=fetch){
+ for(const q of [...new Set([title,altTitle].filter(x=>x&&x.length>=1))]){
+  const u=new URL('https://api.mubi.com/v4/search/films');u.searchParams.set('query',q.slice(0,120));u.searchParams.set('page','1');u.searchParams.set('per_page','12');
+  const r=await fetcher(u,{headers:{Accept:'application/json',Client:'web','Client-Country':'TR'},credentials:'omit',signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw Object.assign(Error('mubi '+r.status),{status:r.status});
+  const f=pickMubiFilm((await r.json())?.films,title,altTitle,year);if(f)return mubiRating(f)||{ok:false};
+ }
+ return null;
+}
