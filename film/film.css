@@ -244,3 +244,47 @@ body{background:var(--bg)}
 .detail-hero.image-missing{height:112px;background:linear-gradient(145deg,#252b36,var(--bg))}
 .detail-hero.image-missing+.detail-content{margin-top:-48px}
 @media(max-width:760px){.detail-hero.image-missing{height:88px}.detail-hero.image-missing+.detail-content{margin-top:-36px}}
+
+/* V5.1 — cinematic crossfade and stable, compact carousel navigation. */
+.hero.hero-featured{touch-action:pan-y pinch-zoom;min-height:clamp(340px,35vw,414px);padding-bottom:80px}
+.hero-featured .hero-content{max-width:min(67%,630px)}
+.hero-featured .hero-content h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.hero-featured .hero-bg.hero-layer{z-index:-3;animation:none;opacity:1;pointer-events:none}
+.hero-featured .hero-bg.hero-layer.backdrop-poster{opacity:.65}
+.hero-layer.hero-arriving{animation:hero-dissolve-in .58s cubic-bezier(.22,.61,.36,1) both!important}
+.hero-layer.hero-departing{animation:hero-dissolve-out .58s ease both!important}
+.hero-layer.backdrop-poster.hero-arriving{animation:hero-poster-in .58s ease both!important}
+.hero-layer.backdrop-poster.hero-departing{animation:hero-poster-out .58s ease both!important}
+.hero-copy-enter{animation:hero-copy-in .48s cubic-bezier(.22,.61,.36,1) both}
+@keyframes hero-dissolve-in{from{opacity:0}to{opacity:1}}
+@keyframes hero-dissolve-out{from{opacity:1}to{opacity:0}}
+@keyframes hero-poster-in{from{opacity:0}to{opacity:.65}}
+@keyframes hero-poster-out{from{opacity:.65}to{opacity:0}}
+@keyframes hero-copy-in{from{opacity:0;transform:translateX(var(--slide-offset,12px)) translateY(5px)}to{opacity:1;transform:translateX(0) translateY(0)}}
+.hero-featured .hero-controls{left:32px;right:25px;bottom:18px;justify-content:space-between;gap:12px;pointer-events:none}
+.hero-featured .hero-pagination,.hero-featured .hero-nav{display:flex;align-items:center;pointer-events:auto}
+.hero-featured .hero-pagination{gap:3px}
+.hero-featured .hero-pagination .hero-dot{display:grid;min-width:28px;width:28px;height:44px;border:0;padding:0;border-radius:6px;background:none}
+.hero-featured .hero-dot::after{content:none}
+.hero-featured .hero-dot span{display:block;width:18px;height:3px;background:#fff7;border-radius:4px;transition:background .22s ease,width .22s ease,transform .22s ease}
+.hero-featured .hero-dot.active span{background:var(--accent);width:25px}
+.hero-featured .hero-dot:hover span{background:#fff}
+.hero-featured .hero-dot.active:hover span{background:var(--accent)}
+.hero-featured .hero-nav{gap:5px;padding:4px;border-radius:14px;background:#0b0e16b8;border:1px solid #ffffff22;backdrop-filter:blur(12px);box-shadow:0 5px 18px #0002}
+.hero-featured .hero-nav .hero-arrow{min-width:42px;width:42px;height:42px;border:0;border-radius:9px;background:transparent;color:#f5f5f8;padding:0;display:grid;place-items:center;transition:background .2s,color .2s,transform .15s}
+.hero-featured .hero-nav .hero-next{background:#ffffff12}
+.hero-featured .hero-nav .hero-arrow span{display:block;width:10px;height:10px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);margin-left:-4px}
+.hero-featured .hero-nav .hero-prev span{transform:rotate(-135deg);margin-left:4px}
+.hero-featured .hero-nav .hero-arrow:hover{background:var(--accent);color:#181511}
+.hero-featured .hero-nav .hero-arrow:active{transform:scale(.92)}
+.hero-featured .hero-controls button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:760px){
+ .hero.hero-featured{min-height:365px;padding-bottom:77px}
+ .hero-featured .hero-content{max-width:100%}
+ .hero-featured .hero-controls{left:17px;right:14px;bottom:12px;gap:6px}
+ .hero-featured .hero-nav{gap:2px;padding:3px;border-radius:12px}
+ .hero-featured .hero-nav .hero-arrow{height:42px;width:42px;min-width:42px}
+ .hero-featured .hero-pagination{gap:1px}
+}
+@media(max-width:355px){.hero-featured .hero-pagination .hero-dot{width:23px;min-width:23px}.hero-featured .hero-dot.active span{width:21px}.hero-featured .hero-dot span{width:15px}}
+@media(prefers-reduced-motion:reduce){.hero-featured .hero-layer,.hero-copy-enter{animation:none!important}.hero-featured .hero-dot span,.hero-featured .hero-arrow{transition:none!important}}
