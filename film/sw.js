@@ -1,6 +1,6 @@
-const CACHE='izlerim-v15-shell',POSTERS='izlerim-v3-posters';
+const CACHE='izlerim-v15-1-shell',POSTERS='izlerim-v3-posters';
 const SCOPE=new URL('./',self.location.href);
-const SHELL=['./','index.html','manifest.json','izlerim-icon-180.png','izlerim-icon-192.png','izlerim-icon-512.png','film.css?v=15','film-app.mjs?v=15','film-model.mjs?v=15','film-search.mjs?v=15','film-api.mjs?v=15','film-cloud.mjs?v=15','film-cloud-config.mjs?v=15','film-sync-model.mjs?v=15','film-v4.mjs?v=15','film-view.mjs?v=15','film-sources.mjs?v=15'];
+const SHELL=['./','index.html','manifest.json','izlerim-icon-180.png','izlerim-icon-192.png','izlerim-icon-512.png','film.css?v=15.1','film-app.mjs?v=15.1','film-model.mjs?v=15','film-search.mjs?v=15','film-api.mjs?v=15','film-cloud.mjs?v=15','film-cloud-config.mjs?v=15','film-sync-model.mjs?v=15','film-v4.mjs?v=15','film-view.mjs?v=15','film-sources.mjs?v=15'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{const names=await caches.keys();await Promise.all(names.filter(k=>k.startsWith('izlerim-')&&k!==CACHE&&k!==POSTERS).map(k=>caches.delete(k)));await self.clients.claim()})())});
 async function own(req){const cache=await caches.open(CACHE);try{const r=await fetch(req);if(r.ok)await cache.put(req,r.clone());return r}catch{const cached=await cache.match(req);if(cached)return cached;if(req.mode==='navigate')return await cache.match(new URL('index.html',SCOPE))||Response.error();return Response.error()}}

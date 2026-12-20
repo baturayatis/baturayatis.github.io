@@ -238,3 +238,9 @@ body{background:var(--bg)}
 }
 @media(max-width:355px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tracking-shortcuts{gap:2px}.tracking-shortcuts .btn{font-size:11px}.home-summary button strong{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.hero-bg{animation:none}.hero-dot::after{transition:none}}
+
+/* Poster-derived fallback for unavailable landscape artwork. */
+.hero-bg.backdrop-poster,.detail-hero img.backdrop-poster{object-position:center 29%;filter:blur(7px) saturate(.85);transform:scale(1.04);opacity:.6}
+.detail-hero.image-missing{height:112px;background:linear-gradient(145deg,#252b36,var(--bg))}
+.detail-hero.image-missing+.detail-content{margin-top:-48px}
+@media(max-width:760px){.detail-hero.image-missing{height:88px}.detail-hero.image-missing+.detail-content{margin-top:-36px}}
