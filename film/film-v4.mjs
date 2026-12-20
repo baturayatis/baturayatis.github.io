@@ -106,13 +106,13 @@ function xmlArchiveMain(bytes){
  const raw=atob(value);if(raw.length>WEBARCHIVE_HTML_MAX)throw Error('main HTML too large');
  return decodeArchiveHTML(Uint8Array.from(raw,c=>c.charCodeAt(0)),field('WebResourceTextEncodingName'));
 }
-export function parseStremioWebArchive(input){
+export function webArchiveHTML(input){
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
  if(bytes.length<8||bytes.length>150*1024*1024)throw Error('invalid webarchive size');
  const magic=new TextDecoder().decode(bytes.subarray(0,8));
- const html=magic==='bplist00'?binaryArchiveMain(bytes):xmlArchiveMain(bytes);
- return parseStremioLinks(html);
+ return magic==='bplist00'?binaryArchiveMain(bytes):xmlArchiveMain(bytes);
 }
+export function parseStremioWebArchive(input){return parseStremioLinks(webArchiveHTML(input))}
 export function mergeImported(lib,entries){
  const out={...lib};let added=0,merged=0;
  for(const raw of entries){const e=cleanEntry(raw);if(!e)continue;const k=keyOf(e.type,e.id),old=out[k];
