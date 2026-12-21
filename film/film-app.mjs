@@ -7,7 +7,7 @@ import {parseMubiImport,combineImports,pickCandidate,searchQueries,mergeMubi,mub
 import {fetchReportedSources,sourceRequestKey,sourceErrorMessage} from './film-sources.mjs?v=15';
 import {libraryPage,mubiSearchUrl} from './film-view.mjs?v=20';
 import {wrapSlide,swipeSlide,loadSlideArt,createSlideClock} from './film-hero.mjs?v=18';
-import {relativeDay,releaseYears,mergeNew,filterNew,activeSources,badgeFor,updatedText,locativeTR} from './film-new.mjs?v=2';
+import {relativeDay,releaseYears,mergeNew,filterNew,activeSources,badgeFor,updatedText,locativeTR,topTen,byType} from './film-new.mjs?v=3';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imgPath=(p,size='w342')=>typeof p==='string'&&/^\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(p)?'https://image.tmdb.org/t/p/'+size+p:'';
@@ -19,7 +19,7 @@ const store={get(k,d){try{const s=localStorage.getItem(k);return s?JSON.parse(s)
 let lib=loadLibrary(store.get('lib',{})),keys=store.get('keys',{tmdb:'',omdb:''})||{tmdb:'',omdb:''};
 keys={tmdb:String(keys.tmdb||''),omdb:String(keys.omdb||'')};
 const hasTMDB=()=>!!(keys.tmdb||shared.tmdb),hasOMDB=()=>!!(keys.omdb||shared.omdb);
-let prefs={spoilers:true,...store.get('izlerim-prefs',{})},apiCache=store.get('izlerim-meta-v3',{})||{},omdbCache=store.get('omdb',{})||{};
+let prefs={spoilers:true,...store.get('izlerim-prefs',{})},homeType=['movie','tv'].includes(prefs.homeType)?prefs.homeType:'all',apiCache=store.get('izlerim-meta-v3',{})||{},omdbCache=store.get('omdb',{})||{};
 let tab='home',libFilter='all',libType='all',libSort='recent',searchQuery='',queryTimer=0,renderToken=0,detailToken=0,detailState=null,toastTimer=0,calendarRefresh=false;
 let searchFilter='all',libQuery='',libRating='',suggestSeq=0,suggestTimer=0,suggestRows=[],trackRunning=false,trackingTimer=0,importDraft=null,mubiDraft=null,importCancel=0,findSupported=true,personalRows=null,personalStatus="",personalBusy=false,personalGeneration=0,personalPartial=false; 
 const sourceCache=new Map(),sourcePending=new Map();let sourceAuto=false;
@@ -174,19 +174,21 @@ async function showHero(index){
  primeHero();fillHeroExtras();
 }
 function continuation(){const rows=snapshot().filter(e=>e.type==='tv'&&(e.status==='watching'||(progress(e).watched>0&&nextUnwatched(e)))).sort((a,b)=>b.at-a.at);if(!rows.length)return'';return '<section class="section"><div class="section-head"><h2>İzlemeye devam et</h2><button class="link" data-action="library-watching">Tümünü gör</button></div><div class="rail continue-rail">'+rows.slice(0,15).map(e=>{const p=progress(e),n=nextUnwatched(e);return '<button class="continue-card" data-open="'+keyOf(e.type,e.id)+'" data-continue="1">'+(image(e.poster,'w185')||'<div class="mini-poster"></div>')+'<span class="continue-copy"><h3>'+esc(e.title)+'</h3><span class="strong">'+(n?'Sezon '+n.season+' · Bölüm '+n.number+(n.estimated?' (tahmini)':''):'Takibe devam et')+'</span><span class="muted">'+p.watched+(p.known?' / '+p.total:'')+' bölüm izlendi</span><span class="progress"><span style="width:'+p.percent+'%"></span></span></span></button>'}).join('')+'</div></section>'}
-function localHome(){const entries=snapshot(),watch=entries.filter(e=>e.status==='watchlist').sort((a,b)=>b.at-a.at);return (entries.length?'<div class="home-summary">'+[['watchlist','İzleyeceğim','library-watchlist'],['watching','İzliyorum','library-watching'],['watched','İzledim','library-watched']].map(([status,label,action])=>'<button data-action="'+action+'"><span>'+label+'</span><strong>'+entries.filter(e=>e.status===status).length+'</strong><i aria-hidden="true">›</i></button>').join('')+'</div>':'')+continuation()+rail('İzleyeceklerim',watch.slice(0,14),'<button class="link" data-action="library-watchlist">Tümünü gör</button>')}
+function localHome(){const entries=byType(snapshot(),homeType),watch=entries.filter(e=>e.status==='watchlist').sort((a,b)=>b.at-a.at);return (entries.length?'<div class="home-summary">'+[['watchlist','İzleyeceğim','library-watchlist'],['watching','İzliyorum','library-watching'],['watched','İzledim','library-watched']].map(([status,label,action])=>'<button data-action="'+action+'"><span>'+label+'</span><strong>'+entries.filter(e=>e.status===status).length+'</strong><i aria-hidden="true">›</i></button>').join('')+'</div>':'')+(homeType==='movie'?'':continuation())+rail('İzleyeceklerim',watch.slice(0,14),'<button class="link" data-action="library-watchlist">Tümünü gör</button>')}
 function renderLocalHomeBits(){const el=$('#home-local');if(el)el.innerHTML=localHome()}
 // Turkey: upcoming cinema releases and what is popular on streaming platforms (TMDB/JustWatch provider ids, region TR).
 // Netflix, Prime Video, Disney+, HBO Max (formerly BluTV), MUBI, Exxen, TV+, tabii, Tivibu, TOD, puhutv.
 const HOME_PROVIDERS=[8,119,337,1899,11,1791,1904,2235,1833,1826,342];
 async function homeExtras(){const today=todayISO();
- const [up,...plat]=await Promise.allSettled([tmdb('/movie/upcoming',{region:'TR'}),...HOME_PROVIDERS.flatMap(p=>['movie','tv'].map(t=>tmdb('/discover/'+t,{watch_region:'TR',with_watch_providers:p,sort_by:'popularity.desc'}).then(r=>({t,r}))))]);
+ const [up,np,...plat]=await Promise.allSettled([tmdb('/movie/upcoming',{region:'TR'}),tmdb('/movie/now_playing',{region:'TR'}),...HOME_PROVIDERS.flatMap(p=>['movie','tv'].map(t=>tmdb('/discover/'+t,{watch_region:'TR',with_watch_providers:p,sort_by:'popularity.desc'}).then(r=>({t,r}))))]);
  const upcoming=up.status==='fulfilled'?fromResults(up.value,'movie').filter(x=>!x.releaseDate||x.releaseDate>=today).sort((a,b)=>String(a.releaseDate||'9').localeCompare(String(b.releaseDate||'9'))).slice(0,20):[];
  // Round-robin across platforms so one service or long-running catalogue shows don't dominate; prefer the last three years.
  const minYear=String(new Date().getFullYear()-3),lists=plat.filter(x=>x.status==='fulfilled').map(x=>fromResults(x.value.r,x.value.t));
  const pick=fresh=>{const seen=new Set(),out=[];for(let i=0;i<20&&out.length<20;i++)for(const l of lists){const m=l.filter(m=>!fresh||String(m.releaseDate||m.year||'')>=minYear)[i];if(!m)continue;const k=keyOf(m.type,m.id);if(!seen.has(k)){seen.add(k);out.push(m)}if(out.length>=20)break}return out};
  const fresh=pick(true);
- return {upcoming,platforms:fresh.length>=8?fresh:pick(false)};
+ const raw=[...plat.filter(x=>x.status==='fulfilled').map(x=>({type:x.value.t,results:x.value.r?.results})),...(np.status==='fulfilled'?[{type:'movie',results:np.value?.results}]:[])],minMovieYear=new Date().getFullYear()-1;
+ const top10={movie:fromResults({results:topTen(raw,'movie',{minMovieYear})},'movie'),tv:fromResults({results:topTen(raw,'tv')},'tv')};
+ return {upcoming,platforms:fresh.length>=8?fresh:pick(false),top10};
 }
 // Live "Yeni çıkanlar": newest releases on Turkish platforms and in cinemas, refreshed while the home page is open.
 const NEW_REFRESH=30*60e3;let newState={items:[],at:0,type:'all',source:'all',sources:[],names:{},logos:{},busy:false},newTimer=0,newTicker=0;
@@ -218,15 +220,19 @@ function startNewLive(){clearInterval(newTimer);clearInterval(newTicker);
  newTicker=setInterval(()=>{const el=$('#new-updated');if(el)el.textContent=updatedText(newState.at,Date.now())},60e3);
  newTimer=setInterval(()=>{if(tab==='home'&&!document.hidden&&Date.now()-newState.at>=NEW_REFRESH)loadNewReleases(true)},60e3)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='home'&&newState.at&&Date.now()-newState.at>=NEW_REFRESH)loadNewReleases(true)});
-async function renderHome(main,token){const hasKey=hasTMDB();main.innerHTML=heading('Ana sayfa','', '<button class="btn primary" data-action="pick">✦ Bu akşam ne izlesem?</button>')+'<div id="home-hero">'+(hasKey?loader():hero(null))+'</div>'+(hasKey?'<div id="home-new">'+newSectionMarkup()+'</div>':'')+'<div id="home-local">'+localHome()+'</div><div id="home-remote">'+(hasKey?loader():'<section class="section">'+empty('Kütüphanen her zaman yanında','Kaydettiğin listelere bağlantı olmasa da erişebilirsin.','<button class="btn" data-nav="library">Listelerim</button>')+'</section>')+'</div>';
+const HOME_TYPES=[['all','Tümü'],['movie','Filmler'],['tv','Diziler']];
+function homeSwitch(){return '<div class="home-switch" role="group" aria-label="Gösterilecek tür">'+HOME_TYPES.map(([v,l])=>'<button data-home-type="'+v+'" class="'+(homeType===v?'active':'')+'" aria-pressed="'+(homeType===v)+'">'+l+'</button>').join('')+'</div>'}
+function top10Rail(title,items){return items.length?'<section class="section top10"><div class="section-head"><h2>'+esc(title)+'</h2><small class="muted">Türk platformları ve sinemalar</small></div><div class="rail top10-rail">'+items.map((x,i)=>'<div class="top10-item"><span class="top10-num" aria-hidden="true">'+(i+1)+'</span>'+card(x)+'</div>').join('')+'</div></section>':''}
+function top10Markup(t){return (homeType!=='tv'?top10Rail('Türkiye’de Top 10 · Filmler',t.movie):'')+(homeType!=='movie'?top10Rail('Türkiye’de Top 10 · Diziler',t.tv):'')}
+async function renderHome(main,token){const hasKey=hasTMDB();newState.type=homeType;main.innerHTML=heading('Ana sayfa','', '<button class="btn primary" data-action="pick">✦ Bu akşam ne izlesem?</button>')+homeSwitch()+'<div id="home-hero">'+(hasKey?loader():hero(null))+'</div>'+(hasKey?'<div id="home-new">'+newSectionMarkup()+'</div><div id="home-top10">'+loader()+'</div>':'')+'<div id="home-local">'+localHome()+'</div><div id="home-remote">'+(hasKey?loader():'<section class="section">'+empty('Kütüphanen her zaman yanında','Kaydettiğin listelere bağlantı olmasa da erişebilirsin.','<button class="btn" data-nav="library">Listelerim</button>')+'</section>')+'</div>';
  if(!hasKey)return;loadNewReleases(newState.at&&Date.now()-newState.at>=NEW_REFRESH);startNewLive();try{
- const trending=await tmdb('/trending/all/week');if(token!==renderToken)return;const items=fromResults(trending);homeFeatured=items.filter(x=>x.backdrop).slice(0,10);if(!homeFeatured.length)homeFeatured=items.slice(0,10);if(homeFeatured.length)showHero(0);else $('#home-hero').innerHTML=empty('Bu hafta popüler içerik bulunamadı');$('#home-remote').innerHTML='<div id="home-recommendations"></div>'+rail('Bu hafta popüler',items)+'<div id="home-extra"></div>';
+ const trending=await tmdb('/trending/all/week');if(token!==renderToken)return;const all=fromResults(trending);let items=byType(all,homeType);if(homeType!=='all'&&items.filter(x=>x.backdrop).length<10){try{const extra=fromResults(await tmdb(homeType==='tv'?'/tv/on_the_air':'/movie/now_playing',homeType==='movie'?{region:'TR'}:{}),homeType);const seen=new Set(items.map(x=>x.id));items=[...items,...extra.filter(x=>!seen.has(x.id))]}catch{}if(token!==renderToken)return}homeFeatured=items.filter(x=>x.backdrop).slice(0,10);if(!homeFeatured.length)homeFeatured=items.slice(0,10);if(homeFeatured.length)showHero(0);else $('#home-hero').innerHTML=empty('Bu hafta popüler içerik bulunamadı');$('#home-remote').innerHTML='<div id="home-recommendations"></div>'+rail('Bu hafta popüler',items)+'<div id="home-extra"></div>';
  const favorites=snapshot().filter(e=>e.rating>=7||e.status==='watched'||e.status==='watching').sort((a,b)=>(b.rating||0)-(a.rating||0)||b.at-a.at).slice(0,3);
  const results=await Promise.allSettled([tmdb('/movie/now_playing',{region:'TR'}),tmdb('/tv/on_the_air'),...favorites.map(favorite=>tmdb('/'+favorite.type+'/'+favorite.id+'/recommendations'))]);
  const extraHome=homeExtras();
- if(token!==renderToken)return;const movie=results[0].status==='fulfilled'?fromResults(results[0].value,'movie'):[],tv=results[1].status==='fulfilled'?fromResults(results[1].value,'tv'):[],rec=rankedPersonal(results.slice(2).flatMap((r,i)=>r.status==='fulfilled'?fromResults(r.value,favorites[i].type):[]),lib);
- $('#home-recommendations').innerHTML=rail('Sana özel',rec.slice(0,20));$('#home-extra').innerHTML=rail('Sinemalarda',movie)+'<div id="home-upcoming"></div><div id="home-platforms"></div>'+rail('Yayındaki diziler',tv);extraHome.then(x=>{if(token!==renderToken)return;if($('#home-upcoming'))$('#home-upcoming').innerHTML=x.upcoming.length?rail('Yakında vizyonda',x.upcoming):'';if($('#home-platforms'))$('#home-platforms').innerHTML=x.platforms.length?rail('Platformlarda popüler',x.platforms):''})
- }catch(e){if(token===renderToken){$('#home-hero').innerHTML=errorBox(msgFor(e));$('#home-remote').innerHTML=''}}
+ if(token!==renderToken)return;const movie=results[0].status==='fulfilled'?fromResults(results[0].value,'movie'):[],tv=results[1].status==='fulfilled'?fromResults(results[1].value,'tv'):[],rec=byType(rankedPersonal(results.slice(2).flatMap((r,i)=>r.status==='fulfilled'?fromResults(r.value,favorites[i].type):[]),lib),homeType);
+ $('#home-recommendations').innerHTML=rail('Sana özel',rec.slice(0,20));$('#home-extra').innerHTML=(homeType!=='tv'?rail('Sinemalarda',movie):'')+'<div id="home-upcoming"></div><div id="home-platforms"></div>'+(homeType!=='movie'?rail('Yayındaki diziler',tv):'');extraHome.then(x=>{if(token!==renderToken)return;if($('#home-top10'))$('#home-top10').innerHTML=top10Markup(x.top10);if($('#home-upcoming'))$('#home-upcoming').innerHTML=x.upcoming.length&&homeType!=='tv'?rail('Yakında vizyonda',x.upcoming):'';const pl=byType(x.platforms,homeType);if($('#home-platforms'))$('#home-platforms').innerHTML=pl.length?rail('Platformlarda popüler',pl):''}).catch(()=>{if(token===renderToken&&$('#home-top10'))$('#home-top10').innerHTML=''})
+ }catch(e){if(token===renderToken){$('#home-hero').innerHTML=errorBox(msgFor(e));$('#home-remote').innerHTML='';if($('#home-top10'))$('#home-top10').innerHTML=''}}
  // Refresh tracked metadata in the background at most once per six hours.
  refreshTracked({force:false,max:24}).then(()=>{if(token===renderToken)renderLocalHomeBits()}).catch(()=>{})
 }
@@ -418,6 +424,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button,a[data-nav]');if(!b)return;
  if(b.dataset.detailTab){switchDetailTab(b.dataset.detailTab);return}
  if(b.dataset.heroToggle){toggleHeroAuto();return}
+ if(b.dataset.homeType){if(b.dataset.homeType!==homeType){homeType=b.dataset.homeType;prefs.homeType=homeType;store.set('izlerim-prefs',prefs);heroIndex=0;render()}return}
  if(b.dataset.trailer){openTrailer(b.dataset.trailer);return}
  if(b.dataset.trailerClose!==undefined){$('#trailer')?.close();return}
  if(b.dataset.newType){newState.type=b.dataset.newType;paintNewRail();return}

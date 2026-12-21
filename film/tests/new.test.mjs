@@ -41,3 +41,12 @@ test('Turkish locative suffix for platform names',()=>{
  assert.equal(locativeTR('MUBI'),'MUBI’de');assert.equal(locativeTR('TV+'),'TV+');assert.equal(locativeTR('tabii'),'tabii’de');
  assert.equal(locativeTR('TOD'),'TOD’da');assert.equal(locativeTR('Exxen'),'Exxen’de');
 });
+import {topTen,byType} from '../film-new.mjs';
+test('top 10 ranks by popularity, de-duplicates and filters type and age',()=>{
+ const r=(id,pop,extra={})=>({id,popularity:pop,poster_path:'/p',release_date:'2026-01-01',...extra});
+ const rows=[{type:'movie',results:[r(1,50),r(2,90),r(3,70,{release_date:'2010-01-01'}),r(4,99,{poster_path:null})]},{type:'movie',results:[r(1,60),r(5,10)]},{type:'tv',results:[r(9,500)]}];
+ assert.deepEqual(topTen(rows,'movie',{minMovieYear:2024}).map(x=>x.id),[2,1,5]);
+ assert.equal(topTen(rows,'movie',{minMovieYear:2024})[1].popularity,60);
+ assert.deepEqual(topTen(rows,'tv').map(x=>x.id),[9]);
+ assert.deepEqual(byType([{type:'tv'},{type:'movie'}],'tv'),[{type:'tv'}]);assert.equal(byType([1,2],'all').length,2);
+});

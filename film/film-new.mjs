@@ -37,3 +37,16 @@ export function locativeTR(name){
  const back='aıou'.includes(v),hard='fstkçşhpx'.includes(last);
  return n+'’'+(hard?'t':'d')+(back?'a':'e');
 }
+// Top 10 for Turkey: TMDB results from Turkish platforms (and cinemas), ranked by popularity, de-duplicated.
+// rows: [{type:'movie'|'tv', results:[raw TMDB rows]}]. Movies older than minMovieYear are skipped.
+export function topTen(rows,type,{minMovieYear=0,limit=10}={}){
+ const best=new Map();
+ for(const row of rows)if(row.type===type)for(const r of row.results||[]){
+  if(!r||r.adult||!r.poster_path||!Number.isFinite(+r.popularity))continue;
+  const y=+String(r.release_date||r.first_air_date||'').slice(0,4);if(type==='movie'&&minMovieYear&&!(y>=minMovieYear))continue;
+  const prev=best.get(r.id);if(!prev||+r.popularity>+prev.popularity)best.set(r.id,r);
+ }
+ return [...best.values()].sort((a,b)=>b.popularity-a.popularity).slice(0,limit);
+}
+// Home type switch: keep only the chosen kind.
+export const byType=(items,type)=>type==='movie'||type==='tv'?items.filter(x=>x.type===type):items;

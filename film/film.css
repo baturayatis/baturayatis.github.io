@@ -340,3 +340,16 @@ body{background:var(--bg)}
 .hero-featured .hero-desc{-webkit-line-clamp:3;min-height:calc(1.5em*3)}
 .hero-featured .hero-content{width:100%}
 @media(max-width:720px){.hero-featured{height:400px}.hero-featured h2{font-size:27px}.hero-featured .hero-desc{-webkit-line-clamp:2;min-height:calc(1.5em*2)}.hero-featured .hero-pagination .hero-dot{min-width:22px;width:22px}.hero-featured .hero-dot span{width:14px}.hero-featured .hero-dot.active span{width:20px}}
+/* Film / Dizi switch */
+.home-switch{display:inline-flex;gap:4px;padding:4px;margin:-6px 0 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.home-switch button{min-height:38px;padding:7px 18px;border-radius:9px;color:var(--muted);font-weight:700;font-size:14px;transition:background .2s,color .2s}
+.home-switch button:hover{color:var(--text)}.home-switch button.active{background:var(--accent);color:#171a20}
+/* Top 10 rails with big numbers */
+.top10-rail{grid-auto-columns:clamp(196px,20vw,232px);gap:6px}
+.top10-item{position:relative;padding-left:64px;min-width:0}
+.top10-num{position:absolute;left:-2px;top:6px;z-index:0;font-size:168px;line-height:.82;font-weight:900;letter-spacing:-.09em;color:#0d1118;-webkit-text-stroke:3px #c9d3e2;paint-order:stroke;text-shadow:0 6px 18px #0008;user-select:none;pointer-events:none}
+.top10-item:nth-child(10) .top10-num{left:-30px;letter-spacing:-.14em}
+.top10-item .card{position:relative;z-index:1}
+.top10-item:hover .top10-num{-webkit-text-stroke-color:var(--accent)}
+.top10 .section-head{justify-content:flex-start}.top10 .section-head small{margin-left:auto;font-size:12px}
+@media(max-width:720px){.home-switch{display:flex;margin:-4px 0 14px}.home-switch button{flex:1;padding:7px 8px}.top10-rail{grid-auto-columns:166px}.top10-item{padding-left:52px}.top10-num{font-size:128px;-webkit-text-stroke-width:2.5px}.top10-item:nth-child(10) .top10-num{left:-24px}.top10 .section-head small{display:none}}
