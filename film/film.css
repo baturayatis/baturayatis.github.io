@@ -499,3 +499,27 @@ button.heat-cell:hover{transform:scale(1.15);position:relative;z-index:1;box-sha
 .ig-ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#fa594d1f;color:var(--accent);font-weight:800}
 .ig-body .btn{width:100%;min-height:46px}
 .push-on{color:#3ddc84;font-weight:700;align-self:center}
+/* Friends */
+.friends-intro{max-width:620px}.friends-intro .field{display:block;margin:10px 0}
+.me-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.me-card b{display:block;font-size:20px}.me-handle{color:var(--accent);font-weight:700;font-size:14px}
+.invite-card{border-color:var(--accent);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.add-friend{display:flex;gap:8px}.add-friend input{flex:1;min-width:0;min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:0 12px;font:inherit}
+.leaderboard{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.leaderboard li{display:grid;grid-template-columns:28px minmax(80px,180px) 1fr auto;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.leaderboard li.me{border-color:#fa594d66;background:#fa594d10}
+.lb-rank{font-weight:800;color:var(--muted);text-align:center}.leaderboard li:first-child .lb-rank{color:var(--accent)}
+.lb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb-name small{color:var(--muted)}
+.lb-bar{height:8px;border-radius:99px;background:#ffffff12;overflow:hidden}.lb-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent);transform-origin:left;animation:lb-grow .9s cubic-bezier(.2,.8,.2,1) both}
+.lb-val{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px}
+@keyframes lb-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.feed-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.feed-rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,300px);gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
+.feed-item{display:flex;align-items:center;gap:12px;text-align:left;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.feed-item:hover{border-color:#ffffff30}
+.feed-poster{flex:none;width:46px;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:#263240}.feed-poster img{width:100%;height:100%;object-fit:cover;display:block}
+.feed-text{display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.35;min-width:0}.feed-text em{font-style:normal;font-weight:650}.feed-text small{color:var(--muted);font-size:12px}
+.friend-list{display:grid;gap:6px}.friend-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}.friend-row small{color:var(--muted)}
+.friends-foot{margin-top:18px}
+@media (max-width:560px){.leaderboard li{grid-template-columns:24px 1fr auto;}.lb-bar{grid-column:1/-1;order:4}}
+@media (prefers-reduced-motion:reduce){.lb-bar i{animation:none}}

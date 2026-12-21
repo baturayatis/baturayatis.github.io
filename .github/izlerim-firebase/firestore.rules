@@ -1,6 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
     match /users/{uid}/library/{entryId} {
       function owner() {
         return request.auth != null && request.auth.uid == uid;
@@ -19,6 +23,44 @@ service cloud.firestore {
       allow read: if owner();
       allow create, update: if owner() && valid();
       allow delete: if owner();
+    }
+
+    // Friends the user follows (private to the user).
+    match /users/{uid}/friends/{friendUid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && friendUid != uid
+        && request.resource.data.keys().hasOnly(['addedAt'])
+        && request.resource.data.addedAt == request.time;
+    }
+
+    // Unique public handles: handles/{handle} -> {uid}.
+    match /handles/{handle} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && handle.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Opt-in public profile: name, handle, weekly stats and recent activity. Readable by signed-in users.
+    match /profiles/{uid} {
+      function validProfile() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['handle', 'name', 'week', 'weekMinutes', 'weekEpisodes', 'weekMovies', 'movies', 'episodes', 'recent', 'updatedAt'])
+          && d.handle is string && d.handle.matches('^[a-z0-9_]{3,20}$')
+          && getAfter(/databases/$(database)/documents/handles/$(d.handle)).data.uid == uid
+          && d.name is string && d.name.size() <= 40
+          && d.week is string && d.week.size() <= 10
+          && d.weekMinutes is int && d.weekEpisodes is int && d.weekMovies is int
+          && d.movies is int && d.episodes is int
+          && d.recent is list && d.recent.size() <= 20
+          && d.updatedAt == request.time;
+      }
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid && validProfile();
+      allow delete: if signedIn() && request.auth.uid == uid;
     }
   }
 }
