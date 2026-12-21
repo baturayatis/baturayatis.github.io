@@ -62,5 +62,47 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid && validProfile();
       allow delete: if signedIn() && request.auth.uid == uid;
     }
+
+    // "Birlikte ne izlesek?" match rooms. Code is a 6-char random id; members swipe, matches are computed client-side.
+    match /rooms/{code} {
+      function roomShape(d) {
+        return d.keys().hasOnly(['host', 'type', 'members', 'names', 'pool', 'createdAt', 'updatedAt'])
+          && d.type in ['movie', 'tv']
+          && d.members is list && d.members.size() <= 8
+          && d.names is map && d.names.size() <= 8
+          && d.pool is list && d.pool.size() <= 120
+          && d.updatedAt == request.time;
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && roomShape(request.resource.data)
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.createdAt == request.time;
+      // Members may update members/names/pool; anyone signed in may join by appending only themselves.
+      allow update: if signedIn() && roomShape(request.resource.data)
+        && request.resource.data.host == resource.data.host
+        && request.resource.data.type == resource.data.type
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          (request.auth.uid in resource.data.members
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names', 'pool', 'updatedAt']))
+          || (!(request.auth.uid in resource.data.members)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names', 'updatedAt'])
+            && request.resource.data.members == resource.data.members.concat([request.auth.uid]))
+        );
+      allow delete: if signedIn() && resource.data.host == request.auth.uid;
+
+      match /votes/{uid} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.auth.uid in get(/databases/$(database)/documents/rooms/$(code)).data.members
+          && request.resource.data.keys().hasOnly(['yes', 'no', 'updatedAt'])
+          && (!('yes' in request.resource.data) || (request.resource.data.yes is list && request.resource.data.yes.size() <= 300))
+          && (!('no' in request.resource.data) || (request.resource.data.no is list && request.resource.data.no.size() <= 300))
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+    }
   }
 }
