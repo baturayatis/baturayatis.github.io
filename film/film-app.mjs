@@ -7,7 +7,7 @@ import {parseMubiImport,combineImports,pickCandidate,searchQueries,mergeMubi,mub
 import {fetchReportedSources,sourceRequestKey,sourceErrorMessage} from './film-sources.mjs?v=15';
 import {libraryPage,mubiSearchUrl} from './film-view.mjs?v=20';
 import {wrapSlide,swipeSlide,loadSlideArt,createSlideClock} from './film-hero.mjs?v=18';
-import {relativeDay,releaseYears,mergeNew,filterNew,activeSources,badgeFor,updatedText,locativeTR,topTen,byType} from './film-new.mjs?v=3';
+import {relativeDay,releaseYears,mergeNew,filterNew,activeSources,badgeFor,updatedText,locativeTR,topTen,byType} from './film-new.mjs?v=4';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imgPath=(p,size='w342')=>typeof p==='string'&&/^\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(p)?'https://image.tmdb.org/t/p/'+size+p:'';
@@ -187,7 +187,7 @@ async function homeExtras(){const today=todayISO();
  const pick=fresh=>{const seen=new Set(),out=[];for(let i=0;i<20&&out.length<20;i++)for(const l of lists){const m=l.filter(m=>!fresh||String(m.releaseDate||m.year||'')>=minYear)[i];if(!m)continue;const k=keyOf(m.type,m.id);if(!seen.has(k)){seen.add(k);out.push(m)}if(out.length>=20)break}return out};
  const fresh=pick(true);
  const raw=[...plat.filter(x=>x.status==='fulfilled').map(x=>({type:x.value.t,results:x.value.r?.results})),...(np.status==='fulfilled'?[{type:'movie',results:np.value?.results}]:[])],minMovieYear=new Date().getFullYear()-1;
- const top10={movie:fromResults({results:topTen(raw,'movie',{minMovieYear})},'movie'),tv:fromResults({results:topTen(raw,'tv')},'tv')};
+ const top10={movie:fromResults({results:topTen(raw,'movie',{minMovieYear})},'movie'),tv:fromResults({results:topTen(raw,'tv',{minMovieYear:new Date().getFullYear()-3})},'tv')};
  return {upcoming,platforms:fresh.length>=8?fresh:pick(false),top10};
 }
 // Live "Yeni çıkanlar": newest releases on Turkish platforms and in cinemas, refreshed while the home page is open.
