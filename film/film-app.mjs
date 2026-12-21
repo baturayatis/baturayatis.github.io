@@ -7,7 +7,7 @@ import {parseMubiImport,combineImports,pickCandidate,searchQueries,mergeMubi,mub
 import {fetchReportedSources,sourceRequestKey,sourceErrorMessage} from './film-sources.mjs?v=15';
 import {libraryPage,mubiSearchUrl} from './film-view.mjs?v=20';
 import {wrapSlide,swipeSlide,loadSlideArt,createSlideClock} from './film-hero.mjs?v=18';
-import {relativeDay,releaseYears,mergeNew,filterNew,activeSources,badgeFor,updatedText,locativeTR,topTen,byType,heatClass,heatGrid,yearWrap,MONTHS_TR,countdown,collectionQuery} from './film-new.mjs?v=6';
+import {relativeDay,releaseYears,mergeNew,filterNew,activeSources,badgeFor,updatedText,locativeTR,topTen,byType,heatClass,heatGrid,yearWrap,MONTHS_TR,countdown,collectionQuery,awardsTR} from './film-new.mjs?v=7';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imgPath=(p,size='w342')=>typeof p==='string'&&/^\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(p)?'https://image.tmdb.org/t/p/'+size+p:'';
@@ -316,8 +316,9 @@ async function rtScore(item){if(!shared.rt||!item)return null;const k=keyOf(item
   rtCache[k]={t:Date.now(),d};const ks=Object.keys(rtCache);if(ks.length>800)delete rtCache[ks[0]];store.set('izlerim-rt-scores',rtCache);return d}catch{return null}}
 function scoreHTML(d,o){let rtd;const imdbId=d.external_ids?.imdb_id||d.imdb_id,imdb=o?.imdbRating&&o.imdbRating!=='N/A'?o.imdbRating:null,rt=o?.Ratings?.find(r=>r.Source==='Rotten Tomatoes')?.Value,meta=o?.Metascore&&o.Metascore!=='N/A'?o.Metascore:null;
  const tile=(name,value,href='')=>href?'<a class="score" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(value||'—')+'</b><span>'+esc(name)+' ↗</span></a>':'<div class="score"><b>'+esc(value||'—')+'</b><span>'+esc(name)+'</span></div>';
- return tile('TMDB',d.vote_average?Number(d.vote_average).toFixed(1):null)+tile('IMDb',imdb,/^tt\d+$/.test(imdbId||'')?'https://www.imdb.com/title/'+imdbId+'/':'')+((rtd=detailState&&rtCache[detailState.k]?.d)?.ok&&rtd.critics!=null?tile('RT · Eleştirmen',rtd.critics+'%',rtd.url):rt?tile('RT · Eleştirmen',rt):'')+(rtd?.ok&&rtd.audience!=null?tile('RT · İzleyici',rtd.audience+'%',rtd.url):'')+(meta?tile('Metacritic',meta):'')+(detailState&&mubiScores[detailState.k]?.d?.ok?tile('MUBI',Number(mubiScores[detailState.k].d.rating).toFixed(1),mubiScores[detailState.k].d.url):'')+(detailState&&lib[detailState.k]?.rating?tile('Puanım',lib[detailState.k].rating+'/10'):'');
+ return tile('TMDB',d.vote_average?Number(d.vote_average).toFixed(1):null)+tile('IMDb',imdb,/^tt\d+$/.test(imdbId||'')?'https://www.imdb.com/title/'+imdbId+'/':'')+((rtd=detailState&&rtCache[detailState.k]?.d)?.ok&&rtd.critics!=null?tile('RT · Eleştirmen',rtd.critics+'%',rtd.url):rt?tile('RT · Eleştirmen',rt):'')+(rtd?.ok&&rtd.audience!=null?tile('RT · İzleyici',rtd.audience+'%',rtd.url):'')+(meta?tile('Metacritic',meta):'')+(detailState&&mubiScores[detailState.k]?.d?.ok?tile('MUBI',Number(mubiScores[detailState.k].d.rating).toFixed(1),mubiScores[detailState.k].d.url):'')+(detailState&&lib[detailState.k]?.rating?tile('Puanım',lib[detailState.k].rating+'/10'):'')+awardsMarkup(o);
 }
+function awardsMarkup(o){const a=awardsTR(o?.Awards);return a?'<p class="awards'+(a.big?' big':'')+'"><span aria-hidden="true">🏆</span> '+esc(a.text)+'</p>':''}
 function closeDialog(id){const el=$(id);if(el.open)el.close();if(id==='#detail'){detailToken++;detailState=null;render()}}
 function openDialog(id){const el=$(id);if(!el.open)el.showModal()}
 const closeMarkup='<button class="close-button" data-action="close-detail" aria-label="Kapat">×</button>';

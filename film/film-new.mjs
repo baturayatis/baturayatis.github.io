@@ -88,3 +88,18 @@ export function countdown(dateISO,now=Date.now()){
 }
 // "Dune Serisi" → "Dune": the search term that finds a collection's films.
 export const collectionQuery=name=>String(name||'').replace(/\s*[-–:]?\s*(serisi|seri|koleksiyonu|koleksiyon|collection|saga|filmleri)\s*$/i,'').trim();
+
+// OMDb "Awards" text → short Turkish summary. Returns null when there is nothing to show.
+const PRIZES=[[/oscars?/i,'Oscar'],[/primetime emmys?|emmys?/i,'Emmy'],[/golden globes?/i,'Altın Küre'],[/bafta( (film|tv))?( awards?)?/i,'BAFTA']];
+export function awardsTR(text){
+ const t=String(text||'').trim();if(!t||/^n\/a$/i.test(t))return null;
+ let main='',big=false;
+ const won=t.match(/won\s+(\d+)\s+([a-z ]+?)(?:\.|$)/i),nom=t.match(/nominated for\s+(\d+)\s+([a-z ]+?)(?:\.|$)/i);
+ const prize=s=>PRIZES.find(([rx])=>rx.test(s||''))?.[1]||'';
+ if(won&&prize(won[2])){main=won[1]+' '+prize(won[2])+' kazandı';big=true}
+ else if(nom&&prize(nom[2])){main=nom[1]+' '+prize(nom[2])+' adaylığı';big=/Oscar|Emmy/.test(prize(nom[2]))}
+ const w=t.match(/(\d+)\s+wins?/i),n=t.match(/(\d+)\s+nominations?/i);
+ const total=[w?w[1]+' ödül':'',n?n[1]+' aday':''].filter(Boolean).join(', ');
+ if(!main&&!total)return null;
+ return {text:main?(total?main+' · toplam '+total:main):'Toplam '+total,big,wins:w?+w[1]:0};
+}

@@ -75,3 +75,14 @@ test('countdown to Turkish air day',()=>{
  assert.equal(countdown('2026-12-20',now).past,true);assert.equal(countdown('x',now).past,true);
  assert.equal(collectionQuery('Dune Serisi'),'Dune');assert.equal(collectionQuery('The Avengers Collection'),'The Avengers');assert.equal(collectionQuery('Örümcek-Adam Koleksiyonu'),'Örümcek-Adam');
 });
+import {awardsTR} from '../film-new.mjs';
+{
+ const a=awardsTR('Won 3 Oscars. 102 wins & 120 nominations total');assert.equal(a.text,'3 Oscar kazandı · toplam 102 ödül, 120 aday');assert.equal(a.big,true);
+ assert.equal(awardsTR('Nominated for 2 Oscars. 10 wins & 30 nominations total').text,'2 Oscar adaylığı · toplam 10 ödül, 30 aday');
+ assert.equal(awardsTR('Won 2 Primetime Emmys. 50 wins & 80 nominations total').text,'2 Emmy kazandı · toplam 50 ödül, 80 aday');
+ assert.equal(awardsTR('Won 1 Golden Globe. 5 wins & 9 nominations total').text,'1 Altın Küre kazandı · toplam 5 ödül, 9 aday');
+ assert.equal(awardsTR('Nominated for 1 BAFTA Award. 3 wins & 7 nominations total').big,false);
+ assert.equal(awardsTR('4 wins & 6 nominations').text,'Toplam 4 ödül, 6 aday');
+ assert.equal(awardsTR('1 nomination').text,'Toplam 1 aday');
+ assert.equal(awardsTR('N/A'),null);assert.equal(awardsTR(''),null);
+}
