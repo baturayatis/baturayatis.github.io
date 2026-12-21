@@ -66,3 +66,12 @@ test('year in review',()=>{
  ],2026);
  assert.equal(w.movies,1);assert.equal(w.episodes,2);assert.equal(w.minutes,120+40+50);assert.equal(w.titles,2);assert.equal(w.topGenre,'Suç');assert.equal(w.topShow.title,'S');assert.equal(w.topRated.title,'A');assert.equal(w.busiest,2);assert.equal(w.first,'A');assert.equal(w.last,'S');
 });
+import {countdown,collectionQuery} from '../film-new.mjs';
+test('countdown to Turkish air day',()=>{
+ const now=Date.UTC(2026,11,21,12,0)-3*3600e3; // 21 Dec 12:00 TR
+ assert.equal(countdown('2026-12-21',now).label,'Bugün yeni bölüm');
+ assert.equal(countdown('2026-12-22',now).label,'12 sa 0 dk');
+ assert.equal(countdown('2026-12-24',now).label,'2 gün 12 sa');
+ assert.equal(countdown('2026-12-20',now).past,true);assert.equal(countdown('x',now).past,true);
+ assert.equal(collectionQuery('Dune Serisi'),'Dune');assert.equal(collectionQuery('The Avengers Collection'),'The Avengers');assert.equal(collectionQuery('Örümcek-Adam Koleksiyonu'),'Örümcek-Adam');
+});

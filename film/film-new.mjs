@@ -77,3 +77,14 @@ export function yearWrap(entries,year){
  return{year,movies,episodes,minutes,hours:Math.round(minutes/60),titles:titles.size,topGenre,topShow,topRated:rated[0]?{title:rated[0].title,rating:+rated[0].rating,poster:rated[0].poster}:null,busiest,months,first:timeline[0]?.title||'',last:timeline.at(-1)?.title||''};
 }
 export const MONTHS_TR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+// ---- Countdown to an air date (TMDB gives the day, not the hour: count to that day's start in Türkiye) ----
+export function countdown(dateISO,now=Date.now()){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateISO||''));if(!m)return{label:'',today:false,past:true};
+ const start=Date.UTC(+m[1],+m[2]-1,+m[3])-3*3600e3,end=start+864e5;
+ if(now>=end)return{label:'',today:false,past:true};
+ if(now>=start)return{label:'Bugün yeni bölüm',today:true,past:false};
+ const left=start-now,d=Math.floor(left/864e5),h=Math.floor(left%864e5/3600e3),mi=Math.floor(left%3600e3/60e3);
+ return{label:d>0?d+' gün '+h+' sa':h>0?h+' sa '+mi+' dk':mi+' dk',today:false,past:false,days:d};
+}
+// "Dune Serisi" → "Dune": the search term that finds a collection's films.
+export const collectionQuery=name=>String(name||'').replace(/\s*[-–:]?\s*(serisi|seri|koleksiyonu|koleksiyon|collection|saga|filmleri)\s*$/i,'').trim();
