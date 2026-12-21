@@ -47,6 +47,11 @@ export function normalizeRequest(url){
   if(!/^[^\u0000-\u001f\u007f]{1,120}$/.test(title)||(year&&!/^(18|19|20)\d{2}$/.test(year))||(slug&&!/^[a-z0-9][a-z0-9-]{0,159}$/.test(slug)))throw Error('invalid parameter');
   return {type,params:new URLSearchParams({title,year,slug})};
  }
+ if(type==='seriesgraph'){
+  const id=url.searchParams.get('id')||'';
+  if(!/^[1-9]\d{0,11}$/.test(id)||[...url.searchParams.keys()].some(k=>!['service','id'].includes(k)))throw Error('invalid request');
+  return {type,params:new URLSearchParams({id})};
+ }
  if(type==='rt'){
   const title=url.searchParams.get('title')||'',year=url.searchParams.get('year')||'';
   if([...url.searchParams.keys()].some(k=>!['service','title','year'].includes(k))||url.searchParams.getAll('title').length>1)throw Error('invalid request');
@@ -146,13 +151,27 @@ export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:headers(ORIGIN,{'Access-Control-Max-Age':'86400'})});
  if(request.method!=='GET')return reply({error:'method not allowed'},405);
  let req;try{req=normalizeRequest(url)}catch{return reply({error:'invalid request'},400)}
- if(req.type==='health')return reply({ok:true,tmdb:!!env.TMDB_TOKEN,omdb:!!env.OMDB_KEY,mubi:true,rt:true});
+ if(req.type==='health')return reply({ok:true,tmdb:!!env.TMDB_TOKEN,omdb:!!env.OMDB_KEY,mubi:true,rt:true,seriesgraph:!!env.SERIESGRAPH_KEY});
  if(!await allow(request,env))return reply({error:'rate limit'},429,ORIGIN,{'Retry-After':'60'});
  if(req.type==='rt'){
   const keyURL=new URL('/__izlerim_cache',url.origin);keyURL.searchParams.set('service','rt');for(const [k,v] of req.params)keyURL.searchParams.set(k,v);const key=new Request(keyURL.toString());
   if(cache){try{const hit=await cache.match(key);if(hit)return hit}catch{}}
   let out;try{out=await rtLookup(req.params,upstreamFetch)}catch(e){return reply({error:'upstream unavailable',upstream_status:e?.status||0},502)}
   const response=new Response(JSON.stringify(out),{status:200,headers:headers(ORIGIN,{'Cache-Control':'public, max-age='+(out.ok?259200:43200)})});
+  if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
+  return response;
+ }
+ if(req.type==='seriesgraph'){
+  if(!env.SERIESGRAPH_KEY)return reply({error:'service not configured'},503);
+  const keyURL=new URL('/__izlerim_cache',url.origin);keyURL.searchParams.set('service','seriesgraph');keyURL.searchParams.set('id',req.params.get('id'));const key=new Request(keyURL.toString());
+  if(cache){try{const hit=await cache.match(key);if(hit)return hit}catch{}}
+  let out;try{
+   const r=await upstreamFetch('https://api.seriesgraph.com/v1/shows/'+req.params.get('id')+'/episodes',{method:'GET',headers:{Accept:'application/json','X-API-Key':String(env.SERIESGRAPH_KEY).trim()},redirect:'manual',signal:AbortSignal.timeout(10000)});
+   if(r.status===404)out={ok:false,episodes:[]};
+   else if(!r.ok)return reply({error:'upstream unavailable',upstream_status:r.status},r.status===429?429:502);
+   else{const j=await r.json();out={ok:true,url:String(j?.attribution?.url||''),episodes:(Array.isArray(j?.episodes)?j.episodes:[]).filter(e=>+e.season>0&&+e.episode>0&&+e.rating>0).slice(0,3000).map(e=>({season:+e.season,episode:+e.episode,rating:+e.rating,votes:+e.votes||0}))}}
+  }catch{return reply({error:'upstream unavailable'},502)}
+  const response=new Response(JSON.stringify(out),{status:200,headers:headers(ORIGIN,{'Cache-Control':'public, max-age=43200'})});
   if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
   return response;
  }

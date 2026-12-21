@@ -19,7 +19,7 @@ assert.equal((await handler(request('/movie/1'),{},null,fetcher,null)).status,50
 assert.equal((await handler(request('/movie/1'),{...env,RATE_LIMITER:{limit:async()=>({success:false})}},null,fetcher,null)).status,429);
 assert.equal(calls,1);
 const h=await handler(new Request(endpoint+'?service=health'),env,null,fetcher,null);
-assert.deepEqual(await h.json(),{ok:true,tmdb:true,omdb:false,mubi:true,rt:true});
+assert.deepEqual(await h.json(),{ok:true,tmdb:true,omdb:false,mubi:true,rt:true,seriesgraph:false});
 // MUBI average rating route
 assert.throws(()=>normalizeRequest(new URL(endpoint+'?service=mubi&title=X&url=https://evil')));
 assert.throws(()=>normalizeRequest(new URL(endpoint+'?service=mubi&title=X&slug=../x')));
@@ -41,3 +41,16 @@ const rtRes=await handler(new Request(endpoint+'?service=rt&title=Persona&year=1
 assert.deepEqual(await rtRes.json(),{ok:true,url:'https://www.rottentomatoes.com/m/persona',audience:93,critics:91,audienceCount:'25,000+ Ratings'});
 assert.throws(()=>normalizeRequest(new URL(endpoint+'?service=rt&title=X&slug=y')));
 console.log('PASS — backend route validation, origin allowlist, read-only requests, server-side secret and rate limit.');
+// Series Graph episode ratings route
+{
+ const sgReq=(params)=>new Request(endpoint+'?'+new URLSearchParams({service:'seriesgraph',...params}),{headers:{Origin:origin}});
+ assert.throws(()=>normalizeRequest(new URL(endpoint+'?service=seriesgraph&id=abc')));
+ assert.throws(()=>normalizeRequest(new URL(endpoint+'?service=seriesgraph&id=1&path=/x')));
+ assert.equal((await handler(sgReq({id:'1396'}),{},null,async()=>{throw Error('no')},null)).status,503);
+ let seen;const sgFetch=async(u,opts)=>{seen=new URL(u);assert.equal(opts.headers['X-API-Key'],'sg_live_x');return Response.json({episodes:[{season:1,episode:1,rating:9,votes:5},{season:0,episode:1,rating:8,votes:1}],attribution:{url:'https://seriesgraph.com/show/1396'}})};
+ const res=await handler(sgReq({id:'1396'}),{SERIESGRAPH_KEY:'sg_live_x'},null,sgFetch,null);
+ assert.equal(res.status,200);assert.equal(seen.hostname,'api.seriesgraph.com');assert.equal(seen.pathname,'/v1/shows/1396/episodes');
+ assert.deepEqual(await res.json(),{ok:true,url:'https://seriesgraph.com/show/1396',episodes:[{season:1,episode:1,rating:9,votes:5}]});
+ const miss=await handler(sgReq({id:'5'}),{SERIESGRAPH_KEY:'k'},null,async()=>new Response('{}',{status:404}),null);
+ assert.deepEqual(await miss.json(),{ok:false,episodes:[]});
+}
