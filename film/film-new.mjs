@@ -50,3 +50,30 @@ export function topTen(rows,type,{minMovieYear=0,limit=10}={}){
 }
 // Home type switch: keep only the chosen kind.
 export const byType=(items,type)=>type==='movie'||type==='tv'?items.filter(x=>x.type===type):items;
+// ---- Episode rating heat map ----
+// TMDB vote_average with too few votes is noise, so it shows as unknown.
+export function heatClass(vote,count,minVotes=3){const v=+vote;if(!(v>0)||!(+count>=minVotes))return 'na';return v>=9?'h9':v>=8?'h8':v>=7?'h7':v>=6?'h6':v>=5?'h5':'h4'}
+// seasons: [{season, episodes:[{episode_number, vote_average, vote_count, name, air_date}]}] → columns per season and the longest run.
+export function heatGrid(seasons,{today='',minVotes=3}={}){
+ const cols=seasons.filter(s=>s&&s.season>0).sort((a,b)=>a.season-b.season).map(s=>{const eps=(s.episodes||[]).filter(e=>+e.episode_number>0&&(!today||!e.air_date||e.air_date<=today)).sort((a,b)=>a.episode_number-b.episode_number).map(e=>({n:+e.episode_number,name:e.name||'',vote:+e.vote_average||0,count:+e.vote_count||0,cls:heatClass(e.vote_average,e.vote_count,minVotes)}));const rated=eps.filter(e=>e.cls!=='na');return{season:s.season,eps,avg:rated.length?Math.round(rated.reduce((t,e)=>t+e.vote,0)/rated.length*10)/10:0}}).filter(c=>c.eps.length);
+ const all=cols.flatMap(c=>c.eps.map(e=>({...e,season:c.season}))).filter(e=>e.cls!=='na');
+ const best=all.reduce((b,e)=>!b||e.vote>b.vote?e:b,null),worst=all.reduce((w,e)=>!w||e.vote<w.vote?e:w,null);
+ return{cols,rows:Math.max(0,...cols.map(c=>c.eps.at(-1)?.n||0)),best,worst};
+}
+// ---- Year in review ("Senin 2026'n") ----
+const yearOf=d=>{const t=typeof d==='number'?d:Date.parse(d);return Number.isFinite(t)?new Date(t).getFullYear():NaN};
+const monthOf=d=>{const t=typeof d==='number'?d:Date.parse(d);return Number.isFinite(t)?new Date(t).getMonth():-1};
+export function yearWrap(entries,year){
+ let movies=0,episodes=0,minutes=0;const genres={},months=Array(12).fill(0),shows=[],timeline=[],titles=new Set();
+ for(const e of entries){
+  if(e.type==='movie'&&e.status==='watched'){const d=e.watchedAt||e.at;if(yearOf(d)!==year)continue;movies++;minutes+=+e.runtime||0;months[monthOf(d)]++;timeline.push({d:+new Date(d),title:e.title});titles.add(e);for(const g of e.genres||[])genres[g]=(genres[g]||0)+1}
+  else if(e.type==='tv'){const eps=Object.entries(e.eps||{}).filter(([k,d])=>+k.split('x')[0]>0&&yearOf(d)===year);if(!eps.length)continue;episodes+=eps.length;titles.add(e);shows.push({title:e.title,poster:e.poster,count:eps.length});for(const[k,d]of eps){minutes+=+(e.durations?.[k]||e.runtime||0);months[monthOf(d)]++;timeline.push({d:+new Date(d),title:e.title})}for(const g of e.genres||[])genres[g]=(genres[g]||0)+eps.length}
+ }
+ const topGenre=Object.entries(genres).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+ const topShow=shows.sort((a,b)=>b.count-a.count)[0]||null;
+ const rated=[...titles].filter(e=>+e.rating>0).sort((a,b)=>b.rating-a.rating);
+ const busiest=months.some(Boolean)?months.indexOf(Math.max(...months)):-1;
+ timeline.sort((a,b)=>a.d-b.d);
+ return{year,movies,episodes,minutes,hours:Math.round(minutes/60),titles:titles.size,topGenre,topShow,topRated:rated[0]?{title:rated[0].title,rating:+rated[0].rating,poster:rated[0].poster}:null,busiest,months,first:timeline[0]?.title||'',last:timeline.at(-1)?.title||''};
+}
+export const MONTHS_TR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];

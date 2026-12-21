@@ -50,3 +50,19 @@ test('top 10 ranks by popularity, de-duplicates and filters type and age',()=>{
  assert.deepEqual(topTen(rows,'tv').map(x=>x.id),[9]);
  assert.deepEqual(byType([{type:'tv'},{type:'movie'}],'tv'),[{type:'tv'}]);assert.equal(byType([1,2],'all').length,2);
 });
+import {heatClass,heatGrid,yearWrap} from '../film-new.mjs';
+test('heat map classes and grid',()=>{
+ assert.equal(heatClass(9.2,20),'h9');assert.equal(heatClass(7.4,5),'h7');assert.equal(heatClass(4,10),'h4');assert.equal(heatClass(8,1),'na');assert.equal(heatClass(0,50),'na');
+ const g=heatGrid([{season:0,episodes:[{episode_number:1,vote_average:9,vote_count:9}]},{season:2,episodes:[{episode_number:2,vote_average:6,vote_count:9},{episode_number:1,vote_average:8.5,vote_count:9}]},{season:1,episodes:[{episode_number:1,vote_average:9.4,vote_count:9},{episode_number:2,vote_average:7,vote_count:9,air_date:'2099-01-01'}]}],{today:'2026-12-21'});
+ assert.deepEqual(g.cols.map(c=>c.season),[1,2]);assert.equal(g.rows,2);assert.equal(g.cols[0].eps.length,1);assert.equal(g.best.vote,9.4);assert.equal(g.worst.vote,6);assert.equal(g.cols[1].avg,7.3);
+});
+test('year in review',()=>{
+ const t=s=>Date.parse(s);
+ const w=yearWrap([
+  {type:'movie',status:'watched',title:'A',watchedAt:t('2026-03-02'),runtime:120,genres:['Dram'],rating:9},
+  {type:'movie',status:'watched',title:'Old',watchedAt:t('2025-03-02'),runtime:100,genres:['Korku']},
+  {type:'movie',status:'watchlist',title:'W',at:t('2026-05-01')},
+  {type:'tv',title:'S',runtime:50,genres:['Suç'],rating:7,eps:{'1x1':t('2026-03-05'),'1x2':t('2026-03-06'),'0x1':t('2026-03-07'),'1x3':t('2025-12-30')},durations:{'1x1':40}},
+ ],2026);
+ assert.equal(w.movies,1);assert.equal(w.episodes,2);assert.equal(w.minutes,120+40+50);assert.equal(w.titles,2);assert.equal(w.topGenre,'Suç');assert.equal(w.topShow.title,'S');assert.equal(w.topRated.title,'A');assert.equal(w.busiest,2);assert.equal(w.first,'A');assert.equal(w.last,'S');
+});
