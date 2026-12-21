@@ -94,3 +94,10 @@ import {favoriteGenres,missedPicks} from '../film-new.mjs';
  assert.deepEqual(missedPicks([a,b],new Set(['movie:3'])).map(x=>x.type+x.id),['movie1','tv1','movie2','tv5']);
  assert.equal(missedPicks([a,b],{},2).length,2);
 }
+import {genreDNA,radarPoints} from '../film-new.mjs';
+{
+ const lib=[{rating:9,genres:['Gerilim','Suç']},{status:'watched',genres:['Dram','Gerilim']},{rating:7,genres:['Aksiyon & Macera']},{status:'watchlist',genres:['Korku']}];
+ const d=genreDNA(lib);assert.equal(d.top,'Gerilim');assert.equal(d.title,'Gerilim avcısı');assert.equal(d.axes[0].value,1);assert.ok(d.axes.some(a=>a.name==='Aksiyon'));assert.ok(!d.axes.some(a=>a.name==='Korku'));assert.equal(d.total,3);
+ assert.deepEqual(genreDNA([{rating:9,genres:['Dram']}]).axes,[]);
+ assert.deepEqual(radarPoints([1,1,1,1],50,50,10),[[50,40],[60,50],[50,60],[40,50]]);
+}

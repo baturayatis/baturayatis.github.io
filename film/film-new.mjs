@@ -117,3 +117,18 @@ export function missedPicks(lists,owned,limit=20){
  for(let i=0;out.length<limit&&lists.some(l=>i<l.length);i++)for(const l of lists){const x=l[i];if(!x)continue;const k=x.type+':'+x.id;if(seen.has(k)||has(k))continue;seen.add(k);out.push(x);if(out.length>=limit)break}
  return out;
 }
+
+// ---- Sinema DNA: genre profile + persona ----
+const GENRE_NORM={'Bilim Kurgu & Fantazi':'Bilim-Kurgu','Bilim-Kurgu & Fantastik':'Bilim-Kurgu','Aksiyon & Macera':'Aksiyon','Savaş & Politik':'Savaş','Bilim Kurgu':'Bilim-Kurgu','Gerilim':'Gerilim'};
+const PERSONA={'Gerilim':['Gerilim avcısı','Nefesini tutturan hikâyeler senin işin.'],'Bilim-Kurgu':['Gelecek kâşifi','Başka dünyalar, büyük fikirler.'],'Dram':['Duygu ustası','Karakterlerin derinine inmeyi seviyorsun.'],'Komedi':['Kahkaha koleksiyoncusu','İyi bir espri her şeye değer.'],'Korku':['Karanlık sever','Işıklar sönünce keyfin yerine geliyor.'],'Aksiyon':['Adrenalin bağımlısı','Hız, patlama, kovalamaca.'],'Suç':['Dedektif ruhlu','Her olayın arkasındaki adamı arıyorsun.'],'Animasyon':['Çizgi büyücüsü','Hayal gücünün sınırı yok.'],'Belgesel':['Gerçek peşinde','Gerçek hikâyeler kurgudan ilginç.'],'Romantik':['Romantik kalp','Güzel bir aşk hikâyesine hayır demezsin.'],'Fantastik':['Masal yolcusu','Ejderhalar, büyüler, efsaneler.'],'Gizem':['Bilmece çözücü','Sonu tahmin etmeye bayılıyorsun.'],'Macera':['Maceraperest','Yol nereye giderse oraya.'],'Aile':['Aile sineması dostu','Herkesle birlikte izlenecek filmler.'],'Tarih':['Zaman yolcusu','Geçmişin hikâyeleri seni çekiyor.'],'Savaş':['Cephe tanığı','Büyük çatışmalar, büyük insanlar.'],'Müzik':['Ritim tutkunu','Müziği olan hikâyeler.'],'Vahşi Batı':['Çöl kovboyu','Toz, at ve kasaba.']};
+export function genreDNA(entries,axes=6){
+ const score=new Map();let total=0;
+ for(const e of entries||[]){const r=+e.rating||0,w=r>=8?3:r>=7?2:(e.status==='watched'||e.status==='watching')?1:0;if(!w)continue;total++;
+  for(const raw of e.genres||[]){const g=GENRE_NORM[raw]||raw;if(!g)continue;score.set(g,(score.get(g)||0)+w)}}
+ const ranked=[...score].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'tr')).slice(0,axes);
+ if(ranked.length<3)return {total,axes:[],top:null,title:'',line:''};
+ const max=ranked[0][1],top=ranked[0][0],[title,line]=PERSONA[top]||[top+' tutkunu','Bu türde gözün kapalı seçim yaparsın.'];
+ return {total,axes:ranked.map(([name,v])=>({name,value:+(v/max).toFixed(3),score:v})),top,title,line};
+}
+// Radar polygon points for n axes around (cx,cy) radius r.
+export function radarPoints(values,cx,cy,r){const n=values.length;return values.map((v,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [+(cx+Math.cos(a)*r*v).toFixed(1),+(cy+Math.sin(a)*r*v).toFixed(1)]})}

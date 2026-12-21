@@ -47,3 +47,24 @@ export function installTilt(root=document){
  root.addEventListener('pointerleave',()=>{if(cur)reset(cur);cur=null},true);
  function reset(p){p.classList.remove('tilting');p.style.removeProperty('--rx');p.style.removeProperty('--ry')}
 }
+
+// ---- Film colour: pick a vivid, readable accent from a poster ----
+const toHsl=(r,g,b)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;if(mx===mn)return[0,0,l];const d=mx-mn,s=l>.5?d/(2-mx-mn):d/(mx+mn);let h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;return[h*60,s,l]};
+const fromHsl=(h,s,l)=>{const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return[Math.round(f(0)*255),Math.round(f(8)*255),Math.round(f(4)*255)]};
+// pixels: flat RGBA array. Returns {accent:[r,g,b], bg:[r,g,b]} or null for grey posters.
+export function pickColor(px){
+ const bins=new Map();
+ for(let i=0;i<px.length;i+=4){if(px[i+3]<200)continue;const[h,s,l]=toHsl(px[i],px[i+1],px[i+2]);if(s<.28||l<.14||l>.9)continue;const key=Math.round(h/20)%18;const b=bins.get(key)||{n:0,h:0,s:0,w:0};const w=s*(1-Math.abs(l-.5));b.n++;b.w+=w;b.h+=h*w;b.s+=s*w;bins.set(key,b)}
+ let best=null;for(const b of bins.values())if(!best||b.w>best.w)best=b;
+ const total=px.length/4;if(!best||best.n<total*.04)return null;
+ const h=best.h/best.w,s=Math.min(.85,Math.max(.5,best.s/best.w));
+ return {accent:fromHsl(h,s,.68),bg:fromHsl(h,Math.min(.45,s),.085)};
+}
+const colorCache=new Map();
+export function filmColor(url){
+ if(!url)return Promise.resolve(null);if(colorCache.has(url))return colorCache.get(url);
+ const p=new Promise(res=>{const img=new Image();img.crossOrigin='anonymous';img.decoding='async';
+  img.onload=()=>{try{const c=document.createElement('canvas');c.width=24;c.height=36;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,24,36);res(pickColor(g.getImageData(0,0,24,36).data))}catch{res(null)}};
+  img.onerror=()=>res(null);img.src=url;setTimeout(()=>res(null),4000)});
+ colorCache.set(url,p);return p;
+}
