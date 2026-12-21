@@ -7,6 +7,7 @@ import {parseMubiImport,combineImports,pickCandidate,searchQueries,mergeMubi,mub
 import {fetchReportedSources,sourceRequestKey,sourceErrorMessage} from './film-sources.mjs?v=15';
 import {libraryPage,mubiSearchUrl} from './film-view.mjs?v=20';
 import {wrapSlide,swipeSlide,loadSlideArt,createSlideClock} from './film-hero.mjs?v=18';
+import {relativeDay,releaseYears,mergeNew,filterNew,activeSources,badgeFor,updatedText} from './film-new.mjs?v=1';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imgPath=(p,size='w342')=>typeof p==='string'&&/^\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(p)?'https://image.tmdb.org/t/p/'+size+p:'';
@@ -174,8 +175,38 @@ async function homeExtras(){const today=todayISO();
  const fresh=pick(true);
  return {upcoming,platforms:fresh.length>=8?fresh:pick(false)};
 }
-async function renderHome(main,token){const hasKey=hasTMDB();main.innerHTML=heading('Ana sayfa','', '<button class="btn primary" data-action="pick">✦ Bu akşam ne izlesem?</button>')+'<div id="home-hero">'+(hasKey?loader():hero(null))+'</div><div id="home-local">'+localHome()+'</div><div id="home-remote">'+(hasKey?loader():'<section class="section">'+empty('Kütüphanen her zaman yanında','Kaydettiğin listelere bağlantı olmasa da erişebilirsin.','<button class="btn" data-nav="library">Listelerim</button>')+'</section>')+'</div>';
- if(!hasKey)return;try{
+// Live "Yeni çıkanlar": newest releases on Turkish platforms and in cinemas, refreshed while the home page is open.
+const NEW_REFRESH=30*60e3;let newState={items:[],at:0,type:'all',source:'all',sources:[],names:{},logos:{},busy:false},newTimer=0,newTicker=0;
+function newSourceName(s){return s==='cinema'?'Sinemada':newState.names[s]||'Platform'}
+function newCard(item){const html=card(item),badge=badgeFor(item.age),src=newSourceName(item.sources[0])+(item.sources.length>1?' +'+(item.sources.length-1):'');
+ return html.replace('<span class="card-type">',(badge?'<span class="new-badge'+(item.age===0?' today':'')+'">'+badge+'</span>':'')+'<span class="card-type">').replace('<div class="card-meta"><span>'+esc(item.year||'')+'</span>','<div class="card-meta"><span class="new-when" title="'+esc(src)+'">'+esc(relativeDay(item.releaseDate,todayISO()))+' · '+esc(src)+'</span>')}
+function newRailMarkup(){const rows=filterNew(newState.items,newState);return rows.length?'<div class="rail new-rail">'+rows.map(newCard).join('')+'</div>':'<div class="empty new-empty"><h3>Bu seçimde yeni yapım yok</h3><p>Başka bir platform ya da tür seç.</p></div>'}
+function newChips(){const chip=(v,label,logo)=>'<button data-new-source="'+esc(v)+'" class="new-chip'+(String(newState.source)===String(v)?' active':'')+'" aria-pressed="'+(String(newState.source)===String(v))+'">'+(logo?image(logo,'w92','new-logo'):'')+esc(label)+'</button>';
+ return chip('all','Tümü')+newState.sources.map(s=>chip(s,newSourceName(s),s==='cinema'?null:newState.logos[s])).join('')}
+function newSectionMarkup(){if(!newState.items.length)return newState.busy?'<section class="section new-section"><div class="section-head"><h2>Yeni çıkanlar</h2></div>'+loader()+'</section>':'';
+ const counts={all:newState.items.length,movie:newState.items.filter(x=>x.type==='movie').length,tv:newState.items.filter(x=>x.type==='tv').length};
+ return '<section class="section new-section" aria-labelledby="new-title"><div class="section-head"><h2 id="new-title">Yeni çıkanlar</h2><span class="live-pill" title="Açıkken her 30 dakikada bir yenilenir"><i aria-hidden="true"></i>Canlı · <span id="new-updated">'+esc(updatedText(newState.at,Date.now()))+'</span></span></div>'
+ +'<div class="tabs new-tabs" role="group" aria-label="Tür">'+[['all','Tümü'],['movie','Filmler'],['tv','Diziler']].map(([v,l])=>'<button data-new-type="'+v+'" class="'+(newState.type===v?'active':'')+'" aria-pressed="'+(newState.type===v)+'">'+l+' <small>'+counts[v]+'</small></button>').join('')+'<button class="new-refresh" data-action="new-refresh" aria-label="Yeni çıkanları yenile" title="Yenile">↻</button></div>'
+ +'<div class="new-chips" role="group" aria-label="Platform">'+newChips()+'</div><div id="new-rail">'+newRailMarkup()+'</div></section>'}
+function paintNew(){const el=$('#home-new');if(el)el.innerHTML=newSectionMarkup()}
+function paintNewRail(){const el=$('#new-rail');if(!el)return;el.innerHTML=newRailMarkup();el.firstElementChild?.classList.add('new-swap');for(const b of $$('[data-new-type]')){const on=b.dataset.newType===newState.type;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))}for(const b of $$('[data-new-source]')){const on=b.dataset.newSource===String(newState.source);b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))}}
+async function loadNewReleases(force=false){if(newState.busy||!hasTMDB())return;newState.busy=true;if(!newState.items.length)paintNew();const today=todayISO(),opt={ttl:3*3600e3,force};
+ try{const years=releaseYears(today);
+  const [names,cinema,...plat]=await Promise.allSettled([tmdb('/watch/providers/movie',{watch_region:'TR'},{ttl:864e5}),tmdb('/movie/now_playing',{region:'TR'},opt),...HOME_PROVIDERS.flatMap(p=>['movie','tv'].flatMap(t=>years.map(y=>tmdb('/discover/'+t,{watch_region:'TR',with_watch_providers:p,sort_by:t==='movie'?'primary_release_date.desc':'first_air_date.desc',[t==='movie'?'primary_release_year':'first_air_date_year']:y},opt).then(r=>({p,t,r})))))]);
+  if(names.status==='fulfilled')for(const x of names.value.results||[])if(HOME_PROVIDERS.includes(x.provider_id)){newState.names[x.provider_id]=x.provider_name;newState.logos[x.provider_id]=x.logo_path}
+  const lists=[...(cinema.status==='fulfilled'?[{source:'cinema',items:fromResults(cinema.value,'movie')}]:[]),...plat.filter(x=>x.status==='fulfilled').map(x=>({source:x.value.p,items:fromResults(x.value.r,x.value.t)}))];
+  if(!lists.length)throw Error('unavailable');
+  const before=new Set(newState.items.map(x=>x.type+':'+x.id)),items=mergeNew(lists,today,{days:90,limit:60});
+  const added=newState.at?items.filter(x=>!before.has(x.type+':'+x.id)).length:0;
+  newState.items=items;newState.at=Date.now();newState.sources=activeSources(items,['cinema',...HOME_PROVIDERS]).filter(x=>x==='cinema'||newState.names[x]);if(!newState.sources.map(String).includes(String(newState.source)))newState.source='all';
+  if(tab==='home'){if($('#new-rail')&&newState.items.length){$('.new-chips').innerHTML=newChips();$('#new-updated').textContent=updatedText(newState.at,Date.now());paintNewRail()}else paintNew();if(added)toast(added+' yeni yapım eklendi')}
+ }catch{if(tab==='home'&&!newState.items.length&&$('#home-new'))$('#home-new').innerHTML=''}finally{newState.busy=false}}
+function startNewLive(){clearInterval(newTimer);clearInterval(newTicker);
+ newTicker=setInterval(()=>{const el=$('#new-updated');if(el)el.textContent=updatedText(newState.at,Date.now())},60e3);
+ newTimer=setInterval(()=>{if(tab==='home'&&!document.hidden&&Date.now()-newState.at>=NEW_REFRESH)loadNewReleases(true)},60e3)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='home'&&newState.at&&Date.now()-newState.at>=NEW_REFRESH)loadNewReleases(true)});
+async function renderHome(main,token){const hasKey=hasTMDB();main.innerHTML=heading('Ana sayfa','', '<button class="btn primary" data-action="pick">✦ Bu akşam ne izlesem?</button>')+'<div id="home-hero">'+(hasKey?loader():hero(null))+'</div>'+(hasKey?'<div id="home-new">'+newSectionMarkup()+'</div>':'')+'<div id="home-local">'+localHome()+'</div><div id="home-remote">'+(hasKey?loader():'<section class="section">'+empty('Kütüphanen her zaman yanında','Kaydettiğin listelere bağlantı olmasa da erişebilirsin.','<button class="btn" data-nav="library">Listelerim</button>')+'</section>')+'</div>';
+ if(!hasKey)return;loadNewReleases(newState.at&&Date.now()-newState.at>=NEW_REFRESH);startNewLive();try{
  const trending=await tmdb('/trending/all/week');if(token!==renderToken)return;const items=fromResults(trending);homeFeatured=items.filter(x=>x.backdrop).slice(0,5);if(!homeFeatured.length)homeFeatured=items.slice(0,5);if(homeFeatured.length)showHero(0);else $('#home-hero').innerHTML=empty('Bu hafta popüler içerik bulunamadı');$('#home-remote').innerHTML='<div id="home-recommendations"></div>'+rail('Bu hafta popüler',items)+'<div id="home-extra"></div>';
  const favorites=snapshot().filter(e=>e.rating>=7||e.status==='watched'||e.status==='watching').sort((a,b)=>(b.rating||0)-(a.rating||0)||b.at-a.at).slice(0,3);
  const results=await Promise.allSettled([tmdb('/movie/now_playing',{region:'TR'}),tmdb('/tv/on_the_air'),...favorites.map(favorite=>tmdb('/'+favorite.type+'/'+favorite.id+'/recommendations'))]);
@@ -374,6 +405,8 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button,a[data-nav]');if(!b)return;
  if(b.dataset.detailTab){switchDetailTab(b.dataset.detailTab);return}
  if(b.dataset.heroToggle){toggleHeroAuto();return}
+ if(b.dataset.newType){newState.type=b.dataset.newType;paintNewRail();return}
+ if(b.dataset.newSource){newState.source=b.dataset.newSource==='all'||b.dataset.newSource==='cinema'?b.dataset.newSource:+b.dataset.newSource;paintNewRail();return}
  if(b.dataset.heroPage!==undefined){const v=b.dataset.heroPage;selectHero(v==='prev'?heroIndex-1:v==='next'?heroIndex+1:+v);return}
  if(b.dataset.libLayout){libLayout=b.dataset.libLayout;prefs.libraryLayout=libLayout;store.set('izlerim-prefs',prefs);renderLibrary($('#main'));return}
  if(b.dataset.trackJump){jumpTracking(b.dataset.trackJump);return}
@@ -422,6 +455,7 @@ document.addEventListener('click',async e=>{
   case 'cloud-retry':if(cloud.user){if(!cloud.ready)cloud.switchUser(cloud.user);else cloud.flush()}else cloud.start();break;
   case 'cloud-import':{if(!activeCloudUID||!cloud.ready)break;const guest=loadLibrary(store.get('lib',{}));const count=Object.keys(guest).length;if(!count||!confirm(count+' cihaz kaydı bu Google hesabındaki listeyle birleştirilecek. Devam edilsin mi?'))break;lib=mergeLibrary(lib,guest);save();store.set('izlerim-guest-import:'+activeCloudUID,true);render();toast('Kayıtlar birleştirildi; bulut aktarımı takip ediliyor.');break}
   case 'retry':render();break;
+  case 'new-refresh':b.classList.add('spinning');await loadNewReleases(true);b.classList.remove('spinning');toast('Yeni çıkanlar güncellendi');break;
   case 'search-clear':$('#q').value='';searchQuery='';render();break;
   case 'discover-apply':readFilters();fetchDiscovery(renderToken,false);break;
   case 'discover-reset':discover={type:discover.type,genre:'',provider:'',min:'',year:'',sort:'popularity.desc',maxRuntime:'',page:1};render();break;
