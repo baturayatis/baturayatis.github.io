@@ -943,7 +943,10 @@ async function importTorbox(e){
 }
 
 start();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator){const hadSW=!!navigator.serviceWorker.controller,t0=Date.now();let reloaded=false;
+ // A new version took over: reload once if we just opened the app (or are in the background) so updates show without a second launch.
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadSW||reloaded)return;if(Date.now()-t0<20000||document.hidden){reloaded=true;location.reload()}});
+ navigator.serviceWorker.register('sw.js').then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})}
 installTilt();
 initInstallBanner();
 
