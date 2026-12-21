@@ -473,3 +473,5 @@ button.heat-cell:hover{transform:scale(1.15);position:relative;z-index:1;box-sha
 @keyframes dna-fade{from{opacity:0}to{opacity:1}}
 @media (max-width:700px){.dna{grid-template-columns:1fr;padding:18px}.dna-chart{max-width:320px;margin:0 auto;width:100%}}
 @media (prefers-reduced-motion:reduce){.dna-shape,.dna-dot,.dna-label{animation:none}}
+/* Detail dialog: no classic scrollbar gutter cutting the hero image on desktop */
+#detail{scrollbar-width:none}#detail::-webkit-scrollbar{width:0;height:0;display:none}
