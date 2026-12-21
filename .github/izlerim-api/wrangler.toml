@@ -6,7 +6,7 @@ workers_dev = true
 [[ratelimits]]
 name = "RATE_LIMITER"
 namespace_id = "1001"
-simple = { limit = 120, period = 60 }
+simple = { limit = 600, period = 60 }
 
 # New-episode push notifications (subscriptions + VAPID keys live here)
 [[kv_namespaces]]

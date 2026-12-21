@@ -240,10 +240,10 @@ export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(
  if(request.method!=='GET')return reply({error:'method not allowed'},405);
  let req;try{req=normalizeRequest(url)}catch{return reply({error:'invalid request'},400)}
  if(req.type==='health')return reply({ok:true,tmdb:!!env.TMDB_TOKEN,omdb:!!env.OMDB_KEY,mubi:true,rt:true,seriesgraph:!!env.SERIESGRAPH_KEY,push:!!env.PUSH});
- if(!await allow(request,env))return reply({error:'rate limit'},429,ORIGIN,{'Retry-After':'60'});
  if(req.type==='rt'){
   const keyURL=new URL('/__izlerim_cache',url.origin);keyURL.searchParams.set('service','rt');for(const [k,v] of req.params)keyURL.searchParams.set(k,v);const key=new Request(keyURL.toString());
   if(cache){try{const hit=await cache.match(key);if(hit)return hit}catch{}}
+  if(!await allow(request,env))return reply({error:'rate limit'},429,ORIGIN,{'Retry-After':'60'});
   let out;try{out=await rtLookup(req.params,upstreamFetch)}catch(e){return reply({error:'upstream unavailable',upstream_status:e?.status||0},502)}
   const response=new Response(JSON.stringify(out),{status:200,headers:headers(ORIGIN,{'Cache-Control':'public, max-age='+(out.ok?259200:43200)})});
   if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
@@ -253,6 +253,7 @@ export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(
   if(!env.SERIESGRAPH_KEY)return reply({error:'service not configured'},503);
   const keyURL=new URL('/__izlerim_cache',url.origin);keyURL.searchParams.set('service','seriesgraph');keyURL.searchParams.set('id',req.params.get('id'));const key=new Request(keyURL.toString());
   if(cache){try{const hit=await cache.match(key);if(hit)return hit}catch{}}
+  if(!await allow(request,env))return reply({error:'rate limit'},429,ORIGIN,{'Retry-After':'60'});
   let out;try{
    const r=await upstreamFetch('https://api.seriesgraph.com/v1/shows/'+req.params.get('id')+'/episodes',{method:'GET',headers:{Accept:'application/json','X-API-Key':String(env.SERIESGRAPH_KEY).trim()},redirect:'manual',signal:AbortSignal.timeout(10000)});
    if(r.status===404)out={ok:false,episodes:[]};
@@ -266,6 +267,7 @@ export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(
  if(req.type==='mubi'){
   const keyURL=new URL('/__izlerim_cache',url.origin);keyURL.searchParams.set('service','mubi');for(const [k,v] of req.params)keyURL.searchParams.set(k,v);const key=new Request(keyURL.toString());
   if(cache){try{const hit=await cache.match(key);if(hit)return hit}catch{}}
+  if(!await allow(request,env))return reply({error:'rate limit'},429,ORIGIN,{'Retry-After':'60'});
   let out;try{out=await mubiLookup(req.params,upstreamFetch)}catch{return reply({error:'upstream unavailable'},502)}
   const response=new Response(JSON.stringify(out),{status:200,headers:headers(ORIGIN,{'Cache-Control':'public, max-age='+(out.ok?604800:86400)})});
   if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
@@ -276,6 +278,7 @@ export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(
  const keyURL=new URL('/__izlerim_cache',url.origin);keyURL.searchParams.set('service',req.type);if(req.path)keyURL.searchParams.set('path',req.path);for(const [k,v] of req.params)keyURL.searchParams.set(k,v);
  const key=new Request(keyURL.toString());
  if(cache){try{const hit=await cache.match(key);if(hit)return hit}catch{}}
+  if(!await allow(request,env))return reply({error:'rate limit'},429,ORIGIN,{'Retry-After':'60'});
  const target=req.type==='tmdb'?new URL('https://api.themoviedb.org/3'+req.path):new URL('https://www.omdbapi.com/');
  target.search=req.params.toString();
  const options={method:'GET',headers:{Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)};

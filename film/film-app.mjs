@@ -101,7 +101,7 @@ async function tmdb(path,params={},options={}){
  if(!hasTMDB()){if(cached)return cached.data;throw Error('nokey')}
  if(inFlight.has(k))return inFlight.get(k);
  const promise=(async()=>{try{
-  let r;if(shared.tmdb&&!options.personal){try{r=await sharedFetch('tmdb',{path,language:'tr-TR',...params});if(!r.ok&&keys.tmdb)r=null}catch(e){if(!keys.tmdb)throw e}}
+  let r;if(shared.tmdb&&!options.personal){try{for(let a=0;;a++){r=await sharedFetch('tmdb',{path,language:'tr-TR',...params});if(r.status!==429||a>=2)break;await new Promise(z=>setTimeout(z,1500*(a+1)+Math.random()*1000))}if(!r.ok&&keys.tmdb)r=null}catch(e){if(!keys.tmdb)throw e}}
   if(!r){if(!keys.tmdb)throw Error('nokey');const url=new URL('https://api.themoviedb.org/3'+path);url.searchParams.set('language','tr-TR');for(const [a,b]of Object.entries(params))if(b!==undefined&&b!=='')url.searchParams.set(a,String(b));
   const opt={headers:{Accept:'application/json'}};const token=keys.tmdb.replace(/^Bearer\s+/i,'');if(token.length>60)opt.headers.Authorization='Bearer '+token;else url.searchParams.set('api_key',token);r=await fetch(url,opt)}if(!r.ok){const e=Error('tmdb '+r.status);e.status=r.status;throw e}const data=await r.json();const entry={t:Date.now(),data};MEM.set(k,entry);if(MEM.size>140)MEM.delete(MEM.keys().next().value);
   // Store only data, never the API token or an authenticated request URL.
