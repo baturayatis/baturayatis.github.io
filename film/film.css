@@ -530,3 +530,10 @@ button.heat-cell:hover{transform:scale(1.15);position:relative;z-index:1;box-sha
 @keyframes ig-bounce{0%,100%{translate:0 0}50%{translate:0 10px}}
 .ig-arrow.ig-top{animation-name:ig-bounce-up}@keyframes ig-bounce-up{0%,100%{translate:0 0}50%{translate:0 -10px}}
 @media (prefers-reduced-motion:reduce){.ig-arrow{animation:none}}
+.rail-nav{position:relative;min-width:0}
+.rail-arrow{position:absolute;top:calc(42% - 22px);z-index:4;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--text);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px #0006;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s,background .2s}
+.rail-arrow.prev{left:-14px}.rail-arrow.next{right:-14px}
+.rail-arrow:hover{background:var(--accent);color:#fff;border-color:transparent;transform:scale(1.06)}
+.rail-nav.can-prev .rail-arrow.prev,.rail-nav.can-next .rail-arrow.next{opacity:.92;pointer-events:auto}
+.rail-nav:hover.can-prev .rail-arrow.prev,.rail-nav:hover.can-next .rail-arrow.next{opacity:1}
+@media (hover:none),(pointer:coarse){.rail-arrow{display:none}}

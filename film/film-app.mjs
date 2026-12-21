@@ -2,6 +2,7 @@ import {Social,socialSnapshot,feedFrom,leaderboard,suggestHandle,HANDLE_RX} from
 import {pushSupported,enablePush,disablePush,syncPush,currentSubscription} from './film-push.mjs?v=1';
 import {unzip,readTVTime} from './film-tvtime.mjs?v=1';
 import {initInstallBanner,install as installApp,isStandalone,canInstall} from './film-install.mjs?v=3';
+import {installRailArrows} from './film-rails.mjs?v=1';
 import {morphOpen,morphClose,confetti,MILESTONES,watchedCountThisYear,celebrateText,installTilt,filmColor} from './film-motion.mjs?v=3';
 import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=15';
 import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSearch,titleScore,foldTitle} from './film-search.mjs?v=15';
@@ -665,7 +666,7 @@ async function loadCollection(st){const c=st.data?.belongs_to_collection,box=$('
 // ---- Scroll reveal: sections glide in as they enter the screen ----
 const revealObs='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const x of es)if(x.isIntersecting){x.target.classList.add('in');revealObs.unobserve(x.target)}},{rootMargin:'0px 0px -6% 0px'}):null;
 new MutationObserver(()=>{for(const sec of document.querySelectorAll('#main .section:not(.rv):not(.sk-section)')){sec.classList.add('rv');if(revealObs)revealObs.observe(sec);else sec.classList.add('in')}}).observe($('#main'),{childList:true,subtree:true});
-async function start(){if(PUBLIC_API_URL){$('#main').innerHTML=loader();Object.assign(shared,await publicHealth())}appStarted=true;const deep=/^#(open|add)\//.test(location.hash)?location.hash:'';go(deep?'home':(location.hash.slice(1)||'home'),false);if(deep){history.replaceState(null,'',location.pathname+location.search+deep);setTimeout(openFromHash,400)}setTimeout(()=>{if(typeof Notification!=='undefined'&&Notification.permission==='granted')syncPush(snapshot())},6000);cloud.start();setTimeout(()=>checkTracking(false),2500);trackingTimer=setInterval(()=>{if(!document.hidden)checkTracking(false)},20*60e3)}
+async function start(){installRailArrows();if(PUBLIC_API_URL){$('#main').innerHTML=loader();Object.assign(shared,await publicHealth())}appStarted=true;const deep=/^#(open|add)\//.test(location.hash)?location.hash:'';go(deep?'home':(location.hash.slice(1)||'home'),false);if(deep){history.replaceState(null,'',location.pathname+location.search+deep);setTimeout(openFromHash,400)}setTimeout(()=>{if(typeof Notification!=='undefined'&&Notification.permission==='granted')syncPush(snapshot())},6000);cloud.start();setTimeout(()=>checkTracking(false),2500);trackingTimer=setInterval(()=>{if(!document.hidden)checkTracking(false)},20*60e3)}
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
 $('#track-shortcut').innerHTML=ico('bell');
