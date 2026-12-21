@@ -103,3 +103,17 @@ export function awardsTR(text){
  if(!main&&!total)return null;
  return {text:main?(total?main+' · toplam '+total:main):'Toplam '+total,big,wins:w?+w[1]:0};
 }
+
+// Favourite genres of one type, weighted by the user's own rating and watch status.
+export function favoriteGenres(entries,type,n=2){
+ const score=new Map();
+ for(const e of entries||[]){if(e.type!==type)continue;const r=+e.rating||0,w=r>=8?3:r>=7?2:(e.status==='watched'||e.status==='watching')?1:0;if(!w)continue;
+  for(const g of e.genreIds||[])score.set(+g,(score.get(+g)||0)+w)}
+ return [...score].sort((a,b)=>b[1]-a[1]||a[0]-b[0]).slice(0,n).map(x=>x[0]);
+}
+// Interleave several candidate lists, drop duplicates and anything already in the library.
+export function missedPicks(lists,owned,limit=20){
+ const out=[],seen=new Set(),has=k=>owned instanceof Set?owned.has(k):!!owned?.[k];
+ for(let i=0;out.length<limit&&lists.some(l=>i<l.length);i++)for(const l of lists){const x=l[i];if(!x)continue;const k=x.type+':'+x.id;if(seen.has(k)||has(k))continue;seen.add(k);out.push(x);if(out.length>=limit)break}
+ return out;
+}

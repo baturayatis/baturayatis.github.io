@@ -86,3 +86,11 @@ import {awardsTR} from '../film-new.mjs';
  assert.equal(awardsTR('1 nomination').text,'Toplam 1 aday');
  assert.equal(awardsTR('N/A'),null);assert.equal(awardsTR(''),null);
 }
+import {favoriteGenres,missedPicks} from '../film-new.mjs';
+{
+ const lib=[{type:'movie',rating:9,genreIds:[18,878]},{type:'movie',status:'watched',genreIds:[35]},{type:'movie',status:'watchlist',genreIds:[27]},{type:'tv',rating:8,genreIds:[80]},{type:'movie',rating:7,genreIds:[878]}];
+ assert.deepEqual(favoriteGenres(lib,'movie'),[878,18]);assert.deepEqual(favoriteGenres(lib,'tv'),[80]);assert.deepEqual(favoriteGenres([],'movie'),[]);
+ const a=[{type:'movie',id:1},{type:'movie',id:2},{type:'movie',id:3}],b=[{type:'tv',id:1},{type:'movie',id:2},{type:'tv',id:5}];
+ assert.deepEqual(missedPicks([a,b],new Set(['movie:3'])).map(x=>x.type+x.id),['movie1','tv1','movie2','tv5']);
+ assert.equal(missedPicks([a,b],{},2).length,2);
+}
