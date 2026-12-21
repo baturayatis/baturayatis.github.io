@@ -538,7 +538,8 @@ function showPreview(card){const k=pvKeyOf(card),item=lib[k]||catalog.get(k);if(
 function hidePreview(){clearTimeout(pvTimer);clearTimeout(pvVideoTimer);pvCard=null;const pv=$('#pv');if(pv){pv.id='';pv.classList.remove('show');setTimeout(()=>pv.remove(),180);if(tab==='home')restartHeroClock()}}
 function showSheet(card){const k=pvKeyOf(card),item=lib[k]||catalog.get(k);if(!item)return;let d=$('#pv-sheet');if(!d){d=document.createElement('dialog');d.id='pv-sheet';d.className='dialog pv-sheet';d.setAttribute('aria-label','Hızlı önizleme');document.body.appendChild(d);d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>{d.innerHTML='';d.dataset.key='';restartHeroClock()})}
  d.dataset.key=k;d.innerHTML='<button class="close-button" aria-label="Kapat" data-sheet-close>×</button>'+previewMarkup(item,k,true);d.showModal();heroClock.stop();try{navigator.vibrate?.(12)}catch{}previewExtras(d,item,k,true)}
-if(matchMedia('(hover: hover) and (pointer: fine)').matches){
+const HOVER_PREVIEW=false; // desktop hover popup disabled: it got in the way of clicking
+if(HOVER_PREVIEW&&matchMedia('(hover: hover) and (pointer: fine)').matches){
  document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const card=e.target.closest('.card');if(!card||card===pvCard||card.closest('.pv'))return;clearTimeout(pvTimer);pvCard=card;pvTimer=setTimeout(()=>{if(pvCard===card&&card.matches(':hover'))showPreview(card)},650)});
  document.addEventListener('pointerout',e=>{if(e.pointerType!=='mouse')return;const card=e.target.closest('.card');if(!card||card.contains(e.relatedTarget))return;if(card===pvCard){clearTimeout(pvTimer);pvCard=null;setTimeout(()=>{const pv=$('#pv');if(pv&&!pv.matches(':hover'))hidePreview()},140)}});
  addEventListener('scroll',()=>{if($('#pv'))hidePreview()},{passive:true,capture:true});
