@@ -481,3 +481,6 @@ button.heat-cell:hover{transform:scale(1.15);position:relative;z-index:1;box-sha
 .brand small{padding-left:3px}
 .mobile-brand .brand-logo{width:auto;height:28px;border-radius:0;display:block}
 .new-chip{flex:none}.new-chip img{flex:none}
+/* Account button: brand-neutral, synced state shown as a small green dot */
+.account-shortcut.connected{color:var(--text);border-color:var(--line);position:relative}
+.account-shortcut.connected::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 3px #3ddc8426;margin-right:8px;vertical-align:1px}
