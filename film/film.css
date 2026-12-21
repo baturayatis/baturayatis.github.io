@@ -498,3 +498,4 @@ button.heat-cell:hover{transform:scale(1.15);position:relative;z-index:1;box-sha
 .ig-body li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:15px}
 .ig-ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#fa594d1f;color:var(--accent);font-weight:800}
 .ig-body .btn{width:100%;min-height:46px}
+.push-on{color:#3ddc84;font-weight:700;align-self:center}

@@ -19,7 +19,7 @@ assert.equal((await handler(request('/movie/1'),{},null,fetcher,null)).status,50
 assert.equal((await handler(request('/movie/1'),{...env,RATE_LIMITER:{limit:async()=>({success:false})}},null,fetcher,null)).status,429);
 assert.equal(calls,1);
 const h=await handler(new Request(endpoint+'?service=health'),env,null,fetcher,null);
-assert.deepEqual(await h.json(),{ok:true,tmdb:true,omdb:false,mubi:true,rt:true,seriesgraph:false});
+assert.deepEqual(await h.json(),{ok:true,tmdb:true,omdb:false,mubi:true,rt:true,seriesgraph:false,push:false});
 // MUBI average rating route
 assert.throws(()=>normalizeRequest(new URL(endpoint+'?service=mubi&title=X&url=https://evil')));
 assert.throws(()=>normalizeRequest(new URL(endpoint+'?service=mubi&title=X&slug=../x')));

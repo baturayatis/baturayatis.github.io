@@ -75,7 +75,7 @@ export function normalizeRequest(url){
  params.sort();
  return {type,path,params};
 }
-const headers=(origin,extra={})=>({'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','X-Content-Type-Options':'nosniff',...extra});
+const headers=(origin,extra={})=>({'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','X-Content-Type-Options':'nosniff',...extra});
 const reply=(o,status=200,origin=ORIGIN,extra={})=>new Response(JSON.stringify(o),{status,headers:headers(origin,{'Cache-Control':'no-store',...extra})});
 const localBudget=new Map();
 async function allow(request,env){
@@ -145,6 +145,90 @@ async function rtLookup(params,upstreamFetch){
  const sc=rtScores(await get('https://www.rottentomatoes.com/m/'+row.slug));
  return sc?{ok:true,url:'https://www.rottentomatoes.com/m/'+row.slug,...sc}:{ok:false};
 }
+
+// ---- Web push: payload-less pushes + per-subscription inbox (no message encryption needed) ----
+const PUSH_HOST=/^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)$/;
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const subId=async endpoint=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(endpoint)))].slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');
+const trToday=(now=Date.now())=>new Date(now+3*3600e3).toISOString().slice(0,10);
+export function validEndpoint(e){try{const u=new URL(e);return u.protocol==='https:'&&PUSH_HOST.test(u.hostname)&&e.length<1000}catch{return false}}
+async function vapid(env){
+ let k=await env.PUSH.get('vapid',{type:'json'});
+ if(!k){const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);k={jwk:await crypto.subtle.exportKey('jwk',pair.privateKey),pub:b64u(await crypto.subtle.exportKey('raw',pair.publicKey))};await env.PUSH.put('vapid',JSON.stringify(k))}
+ return k;
+}
+export async function vapidJWT(k,endpoint,now=Date.now()){
+ const enc=o=>b64u(new TextEncoder().encode(JSON.stringify(o)));
+ const unsigned=enc({typ:'JWT',alg:'ES256'})+'.'+enc({aud:new URL(endpoint).origin,exp:Math.floor(now/1000)+12*3600,sub:'https://baturayatis.github.io/film/'});
+ const key=await crypto.subtle.importKey('jwk',k.jwk,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+ const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,new TextEncoder().encode(unsigned));
+ return unsigned+'.'+b64u(sig);
+}
+async function sendPush(env,endpoint,upstreamFetch=fetch){
+ const k=await vapid(env),jwt=await vapidJWT(k,endpoint);
+ const r=await upstreamFetch(endpoint,{method:'POST',headers:{TTL:'86400',Urgency:'normal','Content-Length':'0',Authorization:'vapid t='+jwt+', k='+k.pub},signal:AbortSignal.timeout(10000)});
+ return r.status;
+}
+async function readJSON(request,max=20000){const t=await request.text();if(t.length>max)throw Error('too large');return JSON.parse(t)}
+export async function pushHandler(request,env,url,upstreamFetch=fetch){
+ if(!env.PUSH)return reply({error:'push not configured'},503);
+ const svc=url.searchParams.get('service');
+ if(svc==='push-key'&&request.method==='GET')return reply({key:(await vapid(env)).pub});
+ if(svc==='push-inbox'&&request.method==='GET'){
+  const id=url.searchParams.get('id')||'';if(!/^[0-9a-f]{32}$/.test(id))return reply({error:'invalid request'},400);
+  const sub=await env.PUSH.get('sub:'+id,{type:'json'});if(!sub)return reply({items:[]});
+  const items=sub.inbox||[];if(items.length){sub.inbox=[];await env.PUSH.put('sub:'+id,JSON.stringify(sub))}
+  return reply({items});
+ }
+ if(request.method!=='POST')return reply({error:'method not allowed'},405);
+ let body;try{body=await readJSON(request)}catch{return reply({error:'invalid request'},400)}
+ const endpoint=String(body?.endpoint||'');if(!validEndpoint(endpoint))return reply({error:'invalid endpoint'},400);
+ const id=await subId(endpoint),key='sub:'+id;
+ if(svc==='push-unsub'){await env.PUSH.delete(key);return reply({ok:true})}
+ const old=await env.PUSH.get(key,{type:'json'})||{endpoint,inbox:[],sent:[]};
+ if(svc==='push-sub'){
+  const shows=[...new Set((Array.isArray(body.shows)?body.shows:[]).map(Number).filter(n=>Number.isInteger(n)&&n>0&&n<1e10))].slice(0,500);
+  await env.PUSH.put(key,JSON.stringify({...old,endpoint,shows,at:Date.now()}));return reply({ok:true,id,shows:shows.length});
+ }
+ if(svc==='push-test'){
+  old.inbox=[...(old.inbox||[]),{title:'Sinevu bildirimleri açık',body:'Takip ettiğin dizilerin yeni bölümü çıktığı gün haber vereceğiz.',url:'./#tracking',tag:'sinevu-test'}].slice(-20);
+  await env.PUSH.put(key,JSON.stringify({...old,endpoint,at:old.at||Date.now()}));
+  let status=0;try{status=await sendPush(env,endpoint,upstreamFetch)}catch{}
+  if(status===404||status===410){await env.PUSH.delete(key);return reply({ok:false,status},410)}
+  return reply({ok:status>=200&&status<300,status});
+ }
+ return reply({error:'invalid request'},400);
+}
+async function tmdbShow(env,id,upstreamFetch){
+ const target=new URL('https://api.themoviedb.org/3/tv/'+id);target.searchParams.set('language','tr-TR');
+ const options={method:'GET',headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)};
+ const value=String(env.TMDB_TOKEN||'').trim().replace(/^Bearer\s+/i,'').replace(/\s+/g,'');if(value.length>60)options.headers.Authorization='Bearer '+value;else target.searchParams.set('api_key',value);
+ const r=await upstreamFetch(target.toString(),options);if(!r.ok)return null;return r.json();
+}
+export function episodeToday(show,today){
+ for(const ep of [show?.last_episode_to_air,show?.next_episode_to_air])if(ep&&ep.air_date===today&&ep.season_number>0&&ep.episode_number>0)return ep;
+ return null;
+}
+// Runs from the cron trigger several times a day; each run stays under the free-plan subrequest limit.
+export async function runPushCron(env,now=Date.now(),upstreamFetch=fetch,limits={shows:30,pushes:15}){
+ if(!env.PUSH||!env.TMDB_TOKEN)return {skipped:true};
+ const today=trToday(now),dayKey='day:'+today,day=await env.PUSH.get(dayKey,{type:'json'})||{checked:[],hits:{}};
+ const subs=[];let cursor;do{const page=await env.PUSH.list({prefix:'sub:',cursor});for(const k of page.keys)subs.push(k.name);cursor=page.list_complete?null:page.cursor}while(cursor);
+ const records={};for(const k of subs){const v=await env.PUSH.get(k,{type:'json'});if(v)records[k]=v}
+ const wanted=[...new Set(Object.values(records).flatMap(r=>r.shows||[]))].filter(id=>!day.checked.includes(id)).slice(0,limits.shows);
+ for(const id of wanted){try{const sh=await tmdbShow(env,id,upstreamFetch);const ep=episodeToday(sh,today);if(ep)day.hits[id]={name:String(sh.name||'').slice(0,120),s:ep.season_number,e:ep.episode_number,title:String(ep.name||'').slice(0,120)}}catch{}day.checked.push(id)}
+ await env.PUSH.put(dayKey,JSON.stringify(day),{expirationTtl:3*86400});
+ let pushes=0;
+ for(const [k,r] of Object.entries(records)){
+  r.sent=r.sent||[];r.inbox=r.inbox||[];let changed=false;
+  for(const id of r.shows||[]){const h=day.hits[id];if(!h)continue;const tag=id+':'+h.s+'x'+h.e;if(r.sent.includes(tag))continue;
+   r.inbox.push({title:h.name,body:'S'+h.s+' · B'+h.e+(h.title&&!/^(Bölüm|Episode) \d+$/i.test(h.title)?' · '+h.title:'')+' bugün yayında',url:'./#open/tv:'+id,tag});r.sent.push(tag);r.pending=true;changed=true}
+  r.inbox=r.inbox.slice(-20);r.sent=r.sent.slice(-400);
+  if(r.pending&&pushes<limits.pushes){pushes++;let st=0;try{st=await sendPush(env,r.endpoint,upstreamFetch)}catch{}if(st===404||st===410){await env.PUSH.delete(k);continue}if(st>=200&&st<300){r.pending=false;changed=true}}
+  if(changed)await env.PUSH.put(k,JSON.stringify(r));
+ }
+ return {today,checked:wanted.length,hits:Object.keys(day.hits).length,pushes};
+}
 export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(input,init),cache=Reflect.get(globalThis,'caches')?.default){
  const origin=request.headers.get('Origin');
  // Health can be read from allowed browser origin or directly for deployment checks.
@@ -152,9 +236,10 @@ export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(
  if(url.pathname!=='/'&&url.pathname!=='/api')return reply({error:'not found'},404);
  if(origin!==ORIGIN&&!(origin===null&&url.searchParams.get('service')==='health'))return reply({error:'forbidden'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:headers(ORIGIN,{'Access-Control-Max-Age':'86400'})});
+ if(/^push-/.test(url.searchParams.get('service')||'')){if(!await allow(request,env))return reply({error:'rate limit'},429,ORIGIN,{'Retry-After':'60'});return pushHandler(request,env,url,upstreamFetch)}
  if(request.method!=='GET')return reply({error:'method not allowed'},405);
  let req;try{req=normalizeRequest(url)}catch{return reply({error:'invalid request'},400)}
- if(req.type==='health')return reply({ok:true,tmdb:!!env.TMDB_TOKEN,omdb:!!env.OMDB_KEY,mubi:true,rt:true,seriesgraph:!!env.SERIESGRAPH_KEY});
+ if(req.type==='health')return reply({ok:true,tmdb:!!env.TMDB_TOKEN,omdb:!!env.OMDB_KEY,mubi:true,rt:true,seriesgraph:!!env.SERIESGRAPH_KEY,push:!!env.PUSH});
  if(!await allow(request,env))return reply({error:'rate limit'},429,ORIGIN,{'Retry-After':'60'});
  if(req.type==='rt'){
   const keyURL=new URL('/__izlerim_cache',url.origin);keyURL.searchParams.set('service','rt');for(const [k,v] of req.params)keyURL.searchParams.set(k,v);const key=new Request(keyURL.toString());
@@ -206,4 +291,4 @@ export async function handler(request,env,ctx,upstreamFetch=(input,init)=>fetch(
   return response;
  }catch(e){const m=String(e?.message||'').toLowerCase();const detail=String(e?.cause?.code||'');const cause=/^[A-Z0-9_]{1,40}$/.test(detail)?detail:'none';const kind=m.includes('illegal invocation')?'illegal_invocation':m.includes('url')?'url_error':m.includes('network')?'network_error':m.includes('timeout')?'timeout':m.includes('fetch')?'fetch_error':m.includes('invalid')?'invalid_input':'unknown';console.warn('izlerim upstream exception',String(e?.name||'Error'),kind,cause);return reply({error:'upstream unavailable',kind},502)}
 }
-export default {fetch(request,env,ctx){return handler(request,env,ctx)}};
+export default {fetch(request,env,ctx){return handler(request,env,ctx)},scheduled(event,env,ctx){ctx.waitUntil(runPushCron(env))}};
