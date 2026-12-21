@@ -334,3 +334,9 @@ body{background:var(--bg)}
 }
 @media(prefers-reduced-motion:reduce){.hero-featured.auto-running .hero-dot.active span::after{animation:none;transform:none}}
 @media(max-width:480px){.hero-trailer{min-width:39px;padding-inline:11px}.hero-trailer .trailer-text{display:none}}
+/* Hero: fixed height so slides never jump */
+.hero-featured{height:440px;min-height:0;align-items:flex-end}
+.hero-featured h2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero-featured .hero-desc{-webkit-line-clamp:3;min-height:calc(1.5em*3)}
+.hero-featured .hero-content{width:100%}
+@media(max-width:720px){.hero-featured{height:400px}.hero-featured h2{font-size:27px}.hero-featured .hero-desc{-webkit-line-clamp:2;min-height:calc(1.5em*2)}.hero-featured .hero-pagination .hero-dot{min-width:22px;width:22px}.hero-featured .hero-dot span{width:14px}.hero-featured .hero-dot.active span{width:20px}}
