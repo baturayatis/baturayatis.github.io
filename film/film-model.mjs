@@ -1,4 +1,4 @@
-// Data model compatible with the original İzlerim localStorage keys.
+// Data model compatible with the original Sinevu localStorage keys.
 export const MEDIA=['movie','tv'];
 export const STATUS=['watchlist','watching','watched'];
 export const keyOf=(type,id)=>type+':'+id;

@@ -1,4 +1,4 @@
-// İzlerim · MUBI / CSV / JSON library import helpers.
+// Sinevu · MUBI / CSV / JSON library import helpers.
 // Text-only parsing: HTML is never executed, no URLs are loaded and no account data is read.
 import {cleanEntry,keyOf} from './film-model.mjs?v=15';
 import {fold,webArchiveHTML} from './film-v4.mjs?v=16';
@@ -137,7 +137,7 @@ export function searchQueries(r){
  return [...new Set(q.map(x=>x.trim()).filter(Boolean))];
 }
 
-// Merge: new films are added; existing İzlerim status, notes and ratings stay untouched.
+// Merge: new films are added; existing Sinevu status, notes and ratings stay untouched.
 // The only enrichment is an empty rating on an already-watched film.
 export function mergeMubi(lib,entries){
  const out={...lib};let added=0,kept=0,rated=0;

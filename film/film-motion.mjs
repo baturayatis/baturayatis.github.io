@@ -1,4 +1,4 @@
-// İzlerim motion helpers: poster → detail view transitions, watch celebrations, card tilt.
+// Sinevu motion helpers: poster → detail view transitions, watch celebrations, card tilt.
 const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canVT=()=>typeof document!=='undefined'&&typeof document.startViewTransition==='function'&&!reduced();
 const waitFor=(sel,ms)=>new Promise(res=>{const t0=performance.now();const tick=()=>{const el=document.querySelector(sel);if(el||performance.now()-t0>ms)return res(el);setTimeout(tick,16)};tick()});
@@ -27,7 +27,7 @@ export function morphClose(key,close){
 export function confetti(x,y,big=false){
  if(reduced())return;
  const c=document.createElement('canvas'),dpr=Math.min(2,devicePixelRatio||1);c.className='confetti';c.width=innerWidth*dpr;c.height=innerHeight*dpr;document.body.appendChild(c);
- const g=c.getContext('2d');g.scale(dpr,dpr);const colors=['#ffcc66','#ff7a59','#5cd6a8','#6aa8ff','#f06bb3','#ffffff'];
+ const g=c.getContext('2d');g.scale(dpr,dpr);const colors=['#fa594d','#ff7a59','#5cd6a8','#6aa8ff','#f06bb3','#ffffff'];
  const n=big?140:46,parts=Array.from({length:n},()=>{const a=-Math.PI/2+(Math.random()-.5)*(big?2.6:1.7),v=(big?9:6.5)*(.55+Math.random());return{x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,s:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.35,c:colors[Math.random()*colors.length|0],round:Math.random()<.3}});
  const t0=performance.now(),dur=big?1900:1250;
  const step=now=>{const k=(now-t0)/dur;g.clearRect(0,0,innerWidth,innerHeight);
