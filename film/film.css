@@ -480,3 +480,4 @@ button.heat-cell:hover{transform:scale(1.15);position:relative;z-index:1;box-sha
 .brand .brand-logo{width:168px;height:auto;border-radius:0;display:block}
 .brand small{padding-left:3px}
 .mobile-brand .brand-logo{width:auto;height:28px;border-radius:0;display:block}
+.new-chip{flex:none}.new-chip img{flex:none}
