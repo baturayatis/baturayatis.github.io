@@ -537,3 +537,6 @@ button.heat-cell:hover{transform:scale(1.15);position:relative;z-index:1;box-sha
 .rail-nav.can-prev .rail-arrow.prev,.rail-nav.can-next .rail-arrow.next{opacity:.92;pointer-events:auto}
 .rail-nav:hover.can-prev .rail-arrow.prev,.rail-nav:hover.can-next .rail-arrow.next{opacity:1}
 @media (hover:none),(pointer:coarse){.rail-arrow{display:none}}
+.rail-arrow{width:48px;height:48px;top:calc(42% - 24px);background:var(--accent);color:#fff;border-color:transparent;box-shadow:0 8px 24px #0008}
+.rail-arrow:hover{filter:brightness(1.1)}
+.rail-nav.can-prev .rail-arrow.prev,.rail-nav.can-next .rail-arrow.next{opacity:1}
