@@ -1,9 +1,9 @@
-import {Social,socialSnapshot,feedFrom,leaderboard,suggestHandle,HANDLE_RX} from './film-social.mjs?v=1';
+import {Social,socialSnapshot,feedFrom,leaderboard,suggestHandle,HANDLE_RX} from './film-social.mjs?v=2';
 import {pushSupported,enablePush,disablePush,syncPush,currentSubscription} from './film-push.mjs?v=1';
 import {unzip,readTVTime} from './film-tvtime.mjs?v=1';
 import {initInstallBanner,install as installApp,isStandalone,canInstall} from './film-install.mjs?v=3';
 import {installRailArrows} from './film-rails.mjs?v=1';
-import {MatchRooms,cleanCode,buildPool,mergePool,nextCard,progressOf,matchesOf,MAX_POOL} from './film-match.mjs?v=1';
+import {MatchRooms,cleanCode,buildPool,mergePool,nextCard,progressOf,matchesOf,MAX_POOL} from './film-match.mjs?v=2';
 import {morphOpen,morphClose,confetti,MILESTONES,watchedCountThisYear,celebrateText,installTilt,filmColor} from './film-motion.mjs?v=3';
 import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=15';
 import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSearch,titleScore,foldTitle} from './film-search.mjs?v=15';
@@ -892,7 +892,7 @@ async function renderFriends(main,token){
 }
 async function socialClaim(){const h=($('#social-handle')?.value||'').trim().toLowerCase(),n=($('#social-name')?.value||'').trim();if(!HANDLE_RX.test(h)){toast('Kullanıcı adı 3–20 karakter olmalı: küçük harf, rakam ve _');return}
  try{await social.claim(h,n,socialSnapshot(lib));toast('Profilin açıldı');let inv='';try{inv=sessionStorage.getItem('sinevu-invite')||''}catch{}if(inv&&inv!==h){try{await social.follow(inv);sessionStorage.removeItem('sinevu-invite');toast('@'+inv+' arkadaş olarak eklendi')}catch{}}render()}
- catch(e){toast(e?.message==='taken'?'Bu kullanıcı adı alınmış, başka bir tane dene.':'Profil açılamadı, tekrar dene.')}}
+ catch(e){console.warn('social claim',e);toast(e?.message==='taken'?'Bu kullanıcı adı alınmış, başka bir tane dene.':e?.message==='signin'?'Önce giriş yap.':'Profil açılamadı ('+(e?.code||e?.name||'hata')+'). Tekrar dene.')}}
 async function socialFollow(handle){const h=(handle||$('#social-add')?.value||'').trim().toLowerCase().replace(/^@/,'');if(!h)return;
  try{await social.follow(h);try{sessionStorage.removeItem('sinevu-invite')}catch{}toast('@'+h+' arkadaş olarak eklendi');render()}
  catch(e){toast(e?.message==='notfound'?'Bu kullanıcı adı bulunamadı.':e?.message==='self'?'Kendini ekleyemezsin 🙂':e?.message==='handle'?'Geçersiz kullanıcı adı.':'Eklenemedi, tekrar dene.')}}
@@ -970,9 +970,10 @@ async function renderMatch(main,token){
  matchLobby();
 }
 function matchLobby(){matcher.stop();M.code=null;M.room=null;$('#main')?.classList.remove('in-room');const body=$('#match-body');if(!body)return;
- body.innerHTML='<div class="match-lobby"><section class="settings-card match-start"><div class="match-hero-ico" aria-hidden="true">🍿</div><h2>Yeni oda aç</h2><p>Bir oda kur, linki eşine ya da arkadaşına gönder. İkiniz de filmleri sağa (beğendim) ya da sola (geç) kaydırın.</p><div class="match-type"><button class="btn primary" data-action="match-create" data-type="movie">Film seçelim</button><button class="btn" data-action="match-create" data-type="tv">Dizi seçelim</button></div><p class="muted small">Listede ikinizin izleme listesi ve Türkiye’de popüler yapımlar karışık gelir.</p></section>'
- +'<section class="settings-card"><h2>Koda katıl</h2><p>Sana gelen 6 haneli kodu yaz.</p><div class="match-join"><input id="match-code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ÖRN. K7M2QX" aria-label="Oda kodu"><button class="btn primary" data-action="match-join">Katıl</button></div></section></div>';
- $('#match-code')?.addEventListener('keydown',e=>{if(e.key==='Enter')matchJoin($('#match-code').value)});
+ body.innerHTML='<div class="match-lobby"><section class="settings-card match-join-card"><h2>Kodun mu var?</h2><p>Arkadaşının söylediği 4 haneli kodu yaz, otomatik katılırsın.</p><input id="match-code" class="match-code-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" spellcheck="false" placeholder="• • • •" aria-label="Oda kodu"></section>'
+ +'<section class="settings-card match-start"><div class="match-hero-ico" aria-hidden="true">🍿</div><h2>Yeni oda aç</h2><p>Oda açılınca 4 haneli bir kod çıkar. Kodu söyle ya da linki gönder; ikiniz de filmleri sağa (beğendim) ya da sola (geç) kaydırın.</p><div class="match-type"><button class="btn primary" data-action="match-create" data-type="movie">Film seçelim</button><button class="btn" data-action="match-create" data-type="tv">Dizi seçelim</button></div></section></div>';
+ const inp=$('#match-code');inp?.addEventListener('input',()=>{if(/^\d{4}$/.test(inp.value.trim()))matchJoin(inp.value)});
+ inp?.addEventListener('keydown',e=>{if(e.key==='Enter')matchJoin(inp.value)});
 }
 async function matchCreate(type){if(M.busy)return;M.busy=true;const b=$('#match-body');if(b)b.innerHTML=loader();
  try{const seed=Date.now().toString(36);let pop=[];try{pop=[...await popularFor(type,1),...await popularFor(type,2)]}catch{}
@@ -990,8 +991,8 @@ function matchOpen(code){M.code=code;M.deckKey='';M.uid=cloudState.user?.uid;$('
   if(!room.members.includes(cloudState.user?.uid)){roomSet(null);matchLobby();return}
   M.room=room;M.votes=votes;matchPaint()},()=>{toast('Odaya bağlanılamadı');roomSet(null);matchLobby()})}
 function matchPaint(){if(tab!=='match'||!M.room)return;const {room,votes}=M,uid=cloudState.user?.uid,mine=mineVotes(),card=nextCard(room.pool,mine),pr=progressOf(room.pool,mine),matches=matchesOf(room,votes);
- const top=$('#match-top');if(top)top.innerHTML='<div class="match-bar"><div class="match-code"><span class="muted small">Oda</span><b>'+esc(M.code)+'</b><span class="chip">'+(room.type==='tv'?'Dizi':'Film')+'</span></div><div class="match-people">'+room.members.map(u=>{const p=progressOf(room.pool,votes[u]);return '<span class="match-person'+(u===uid?' me':'')+'" title="'+p.done+' oy"><i>'+esc((room.names?.[u]||'?').slice(0,1).toUpperCase())+'</i>'+esc(u===uid?'Sen':room.names?.[u]||'Arkadaş')+'</span>'}).join('')+'</div><div class="match-actions"><button class="btn small primary" data-action="match-invite">Davet et</button><button class="btn small ghost" data-action="match-leave">Çık</button></div></div>'
-  +(room.members.length<2?'<p class="match-hint">Henüz yalnızsın. <b>Davet et</b>’e basıp linki gönder; o katılınca eşleşmeler canlı düşer. Bu arada oylamaya başlayabilirsin.</p>':'');
+ const top=$('#match-top');if(top)top.innerHTML='<div class="match-bar"><button class="match-code" data-action="match-invite" title="Kodu paylaş"><span class="muted small">Oda kodu</span><b>'+esc(M.code)+'</b><span class="chip">'+(room.type==='tv'?'Dizi':'Film')+'</span></button><div class="match-people">'+room.members.map(u=>{const p=progressOf(room.pool,votes[u]);return '<span class="match-person'+(u===uid?' me':'')+'" title="'+p.done+' oy"><i>'+esc((room.names?.[u]||'?').slice(0,1).toUpperCase())+'</i>'+esc(u===uid?'Sen':room.names?.[u]||'Arkadaş')+'</span>'}).join('')+'</div><div class="match-actions"><button class="btn small primary" data-action="match-invite">Davet et</button><button class="btn small ghost" data-action="match-leave">Çık</button></div></div>'
+  +(room.members.length<2?'<p class="match-hint">Arkadaşına kodu söyle: <b class="match-code-big">'+esc(M.code)+'</b> Sinevu’da <b>Birlikte seç</b>’e girip bu kodu yazsın. Ya da <b>Davet et</b> ile linki gönder.</p>':'');
  const key=card?.k||'end:'+pr.done;if(key!==M.deckKey){M.deckKey=key;const deck=$('#match-deck');if(deck)deck.innerHTML=card?matchCardHTML(card,pr):matchEndHTML(room);if(card)bindSwipe()}
  const side=$('#match-side');if(side)side.innerHTML='<h2>Eşleşmeler <span class="muted">'+matches.length+'</span></h2>'+(matches.length?'<div class="match-grid">'+matches.slice().reverse().map(x=>'<button class="match-hit" data-open="'+esc(x.k)+'" title="'+esc(x.title)+'">'+(imgPath(x.poster,'w185')?'<img src="'+imgPath(x.poster,'w185')+'" alt="" loading="lazy">':'<span>'+esc(x.title)+'</span>')+'<b>'+esc(x.title)+'</b></button>').join('')+'</div>':'<p class="muted">'+(room.members.length<2?'Arkadaşın katılınca ortak beğenileriniz burada görünecek.':'İkinizin de sağa kaydırdığı yapımlar burada çıkacak.')+'</p>');
  const ks=new Set(matches.map(x=>x.k));if(M.seen){const fresh=matches.filter(x=>!M.seen.has(x.k));if(fresh.length)matchCelebrate(fresh[fresh.length-1])}M.seen=ks;
@@ -1011,7 +1012,7 @@ async function matchMore(){if(!M.room||M.busy)return;M.busy=true;try{const page=
  const add=buildPool([],pop,M.code+page,M.room.type).filter(x=>!have.has(x.k));if(!add.length){toast('Yeni yapım bulunamadı');return}
  let pool=[...M.room.pool,...add];if(pool.length>MAX_POOL){const voted=new Set(Object.values(M.votes).flatMap(v=>[...(v.yes||[]),...(v.no||[])]));const liked=new Set(Object.values(M.votes).flatMap(v=>v.yes||[]));pool=pool.filter(x=>!voted.has(x.k)||liked.has(x.k)).slice(-MAX_POOL)}
  await matcher.addPool(M.code,pool)}catch{toast('Liste genişletilemedi')}finally{M.busy=false}}
-async function matchInvite(){if(!M.code)return;const url=location.origin+location.pathname+'#match/'+M.code,text='Sinevu’da birlikte ne izleyeceğimizi seçelim. Oda kodu: '+M.code;
+async function matchInvite(){if(!M.code)return;const url=location.origin+location.pathname+'#match/'+M.code,text='Sinevu’da birlikte ne izleyeceğimizi seçelim 🍿 Linke dokun ya da Birlikte seç’e girip şu kodu yaz: '+M.code;
  try{if(navigator.share){await navigator.share({title:'Sinevu · Birlikte seçelim',text,url});return}}catch(e){if(e?.name==='AbortError')return}
  try{await navigator.clipboard.writeText(url);toast('Davet linki kopyalandı')}catch{window.prompt('Davet linki',url)}}
 async function matchLeave(){if(!M.code)return;if(!confirm('Odadan çıkılsın mı? Oyların silinir.'))return;const c=M.code,r=M.room;roomSet(null);M.code=null;await matcher.leave(c,r);matchLobby()}

@@ -74,7 +74,7 @@ service cloud.firestore {
           && d.updatedAt == request.time;
       }
       allow read: if signedIn();
-      allow create: if signedIn() && code.matches('^[A-HJ-NP-Z2-9]{6}$')
+      allow create: if signedIn() && code.matches('^([0-9]{4}|[A-HJ-NP-Z2-9]{6})$')
         && roomShape(request.resource.data)
         && request.resource.data.host == request.auth.uid
         && request.resource.data.members == [request.auth.uid]

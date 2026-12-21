@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {makeCode,cleanCode,CODE_RX,poolItem,buildPool,mergePool,nextCard,progressOf,matchesOf,waitingOn,shuffle,MatchRooms,MAX_POOL} from '../film-match.mjs';
 
 for(let i=0;i<200;i++)assert.ok(CODE_RX.test(makeCode()));
+assert.equal(cleanCode(' 48 21 '),'4821');assert.equal(cleanCode('482'),null);for(let i=0;i<50;i++)assert.match(makeCode(),/^[1-9]\d{3}$/);
 assert.equal(cleanCode(' k7m-2qx '),'K7M2QX');assert.equal(cleanCode('abc'),null);assert.equal(cleanCode('IOIOIO'),null);
 assert.equal(poolItem({id:5,title:'A',release_date:'2020-01-02',poster_path:'/x.jpg',vote_average:7.345},'movie').vote,7.3);
 assert.equal(poolItem({id:5,poster_path:'javascript:x'},'movie').poster,'');assert.equal(poolItem({id:-1},'movie'),null);

@@ -15,17 +15,19 @@ export function weekKey(t=Date.now()){
 }
 const str=(v,n)=>String(v||'').slice(0,n);
 // Public snapshot of the library: weekly stats + last 20 activity groups (episodes of a show on one day are grouped).
+const okAt=(t,now)=>Number.isFinite(t)&&t>946684800000&&t<now+864e5;
+const mins=v=>{v=+v;return Number.isFinite(v)&&v>0&&v<1000?v:0};
 export function socialSnapshot(lib,now=Date.now()){
  const wk=weekKey(now),events=[];let weekMinutes=0,weekEpisodes=0,weekMovies=0,movies=0,episodes=0;
  for(const e of Object.values(lib||{})){
-  if(e.type==='movie'&&e.status==='watched'){movies++;const at=e.watchedAt||e.at||0;if(at){events.push({kind:'movie',type:'movie',id:e.id,title:e.title,poster:e.poster,rating:e.rating||0,at});if(weekKey(at)===wk){weekMovies++;weekMinutes+=+e.runtime||110}}}
-  if(e.type==='tv'){const byDay={};for(const [k,at]of Object.entries(e.eps||{})){const [s,n]=k.split('x').map(Number);if(!(s>0))continue;episodes++;if(!at)continue;
-    if(weekKey(at)===wk){weekEpisodes++;weekMinutes+=+(e.durations?.[k]||e.runtime||40)}
+  if(e.type==='movie'&&e.status==='watched'){movies++;const at=+(e.watchedAt||e.at||0);if(okAt(at,now)){events.push({kind:'movie',type:'movie',id:e.id,title:e.title,poster:e.poster,rating:e.rating||0,at});if(weekKey(at)===wk){weekMovies++;weekMinutes+=mins(e.runtime)||110}}}
+  if(e.type==='tv'){const byDay={};for(const [k,at]of Object.entries(e.eps||{})){const [s,n]=k.split('x').map(Number);if(!(s>0))continue;episodes++;if(!okAt(+at,now))continue;
+    if(weekKey(at)===wk){weekEpisodes++;weekMinutes+=mins(e.durations?.[k])||mins(e.runtime)||40}
     const day=new Date(at+3*3600e3).toISOString().slice(0,10),g=byDay[day]||(byDay[day]={count:0,at:0,s:0,e:0});g.count++;if(at>=g.at){g.at=at;g.s=s;g.e=n}}
    for(const g of Object.values(byDay))events.push({kind:'eps',type:'tv',id:e.id,title:e.title,poster:e.poster,rating:0,at:g.at,count:g.count,s:g.s,e:g.e})}
  }
- const recent=events.sort((a,b)=>b.at-a.at).slice(0,20).map(x=>({kind:x.kind,type:x.type,id:+x.id,title:str(x.title,120),poster:str(x.poster,80),rating:+x.rating||0,at:Math.round(x.at),count:x.count||1,s:x.s||0,e:x.e||0}));
- return {week:wk,weekMinutes:Math.round(weekMinutes),weekEpisodes,weekMovies,movies,episodes,recent};
+ const recent=events.sort((a,b)=>b.at-a.at).slice(0,20).map(x=>({kind:x.kind,type:x.type,id:Number.isInteger(+x.id)?+x.id:0,title:str(x.title,120),poster:str(x.poster,80),rating:Number.isFinite(+x.rating)?+x.rating:0,at:Math.round(x.at),count:x.count|0||1,s:x.s|0,e:x.e|0}));
+ return {week:wk,weekMinutes:Math.round(weekMinutes)|0,weekEpisodes,weekMovies,movies,episodes,recent};
 }
 export function feedFrom(profiles,limit=40){
  return profiles.flatMap(p=>(p.recent||[]).map(r=>({...r,who:p.name||p.handle,handle:p.handle,uid:p.uid}))).sort((a,b)=>b.at-a.at).slice(0,limit);

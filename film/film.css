@@ -601,3 +601,12 @@ button.heat-cell:hover{transform:scale(1.15);position:relative;z-index:1;box-sha
 }
 .friends-match{display:flex;align-items:center;gap:14px;cursor:pointer;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 16%,var(--surface)),var(--surface));text-align:left;color:var(--text);width:100%;font:inherit}
 .friends-match .match-hero-ico{font-size:34px;margin:0}.friends-match h2{margin:0;font-size:17px}.friends-match p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.match-deck{overflow-x:clip;overflow-y:visible;padding:0 8px}
+.match-main{min-width:0}
+body{overflow-x:clip}
+.match-code{border:0;background:none;color:var(--text);font:inherit;cursor:pointer;padding:0}
+.match-code b{font-size:24px;letter-spacing:.2em}
+.match-code-big{font:800 20px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;color:var(--accent);padding:0 4px}
+.match-join-card{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.match-code-input{width:100%;margin-top:6px;text-align:center;font:800 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4em;padding:14px 10px 14px 24px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--text)}
+.match-code-input:focus{outline:none;border-color:var(--accent)}

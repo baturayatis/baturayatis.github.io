@@ -2,10 +2,10 @@
 // rooms/{CODE}: {host, type, members[], names{uid:name}, pool[{k,id,t,title,year,poster,vote}], createdAt, updatedAt}
 // rooms/{CODE}/votes/{uid}: {yes[k], no[k], updatedAt}
 export const CODE_ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const CODE_RX=/^[A-HJ-NP-Z2-9]{6}$/;
+export const CODE_RX=/^(\d{4}|[A-HJ-NP-Z2-9]{6})$/; // 4-digit codes; old 6-char codes still open
 export const MAX_MEMBERS=8,MAX_POOL=120,MAX_VOTES=300;
-export function makeCode(rand=Math.random){let s='';for(let i=0;i<6;i++)s+=CODE_ALPHABET[Math.floor(rand()*CODE_ALPHABET.length)%CODE_ALPHABET.length];return s}
-export function cleanCode(v){const c=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/[O0]/g,'').slice(0,6);return CODE_RX.test(c)?c:null}
+export function makeCode(rand=Math.random){return String(1000+Math.floor(rand()*9000)%9000)}
+export function cleanCode(v){const raw=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(/^\d{4}$/.test(raw))return raw;const c=raw.replace(/[O0]/g,'').slice(0,6);return CODE_RX.test(c)?c:null}
 const s=(v,n)=>String(v??'').slice(0,n);
 export function poolItem(x,type){
  const t=x?.type||x?.media_type||type;const id=+x?.id;if(!(t==='movie'||t==='tv')||!Number.isInteger(id)||id<=0)return null;
@@ -46,7 +46,7 @@ export class MatchRooms{
  ref(...p){return this.f().doc(this.cloud.db,...p)}
  async create(type,name,pool,rand=Math.random){
   if(!this.ready)throw Error('signin');const f=this.f(),uid=this.uid;
-  for(let n=0;n<5;n++){const code=makeCode(rand);
+  for(let n=0;n<12;n++){const code=makeCode(rand);
    const ok=await f.runTransaction(this.cloud.db,async tx=>{const r=this.ref('rooms',code),snap=await tx.get(r);if(snap.exists())return false;
     tx.set(r,{host:uid,type,members:[uid],names:{[uid]:s(name,40)||'Ben'},pool:pool.slice(0,MAX_POOL),createdAt:f.serverTimestamp(),updatedAt:f.serverTimestamp()});return true});
    if(ok)return code}
