@@ -1,3 +1,4 @@
+import {morphOpen,morphClose,confetti,MILESTONES,watchedCountThisYear,celebrateText,installTilt} from './film-motion.mjs?v=1';
 import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=15';
 import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSearch,titleScore,foldTitle} from './film-search.mjs?v=15';
 import {PUBLIC_API_URL,shared,publicHealth,sharedFetch} from './film-api.mjs?v=18';
@@ -319,7 +320,8 @@ function scoreHTML(d,o){let rtd;const imdbId=d.external_ids?.imdb_id||d.imdb_id,
  return tile('TMDB',d.vote_average?Number(d.vote_average).toFixed(1):null)+tile('IMDb',imdb,/^tt\d+$/.test(imdbId||'')?'https://www.imdb.com/title/'+imdbId+'/':'')+((rtd=detailState&&rtCache[detailState.k]?.d)?.ok&&rtd.critics!=null?tile('RT · Eleştirmen',rtd.critics+'%',rtd.url):rt?tile('RT · Eleştirmen',rt):'')+(rtd?.ok&&rtd.audience!=null?tile('RT · İzleyici',rtd.audience+'%',rtd.url):'')+(meta?tile('Metacritic',meta):'')+(detailState&&mubiScores[detailState.k]?.d?.ok?tile('MUBI',Number(mubiScores[detailState.k].d.rating).toFixed(1),mubiScores[detailState.k].d.url):'')+(detailState&&lib[detailState.k]?.rating?tile('Puanım',lib[detailState.k].rating+'/10'):'')+awardsMarkup(o);
 }
 function awardsMarkup(o){const a=awardsTR(o?.Awards);return a?'<p class="awards'+(a.big?' big':'')+'"><span aria-hidden="true">🏆</span> '+esc(a.text)+'</p>':''}
-function closeDialog(id){const el=$(id);if(el.open)el.close();if(id==='#detail'){detailToken++;detailState=null;render()}}
+function closeDialog(id){const el=$(id);if(id==='#detail'&&el.open){const key=detailState?.k;morphClose(key,()=>{el.close();detailToken++;detailState=null;render()});return}if(el.open)el.close();if(id==='#detail'){detailToken++;detailState=null;render()}}
+function celebrate(entry,prev,btn){if(!entry||entry.status!=='watched'||prev==='watched')return '';const n=watchedCountThisYear(snapshot(),entry.type),r=btn?.getBoundingClientRect?.();confetti(r?r.left+r.width/2:innerWidth/2,r?r.top+r.height/2:innerHeight/2,MILESTONES.includes(n));requestAnimationFrame(()=>{for(const el of document.querySelectorAll('[data-open="'+CSS.escape(entry.type+':'+entry.id)+'"] .poster')){el.classList.remove('celebrate');void el.offsetWidth;el.classList.add('celebrate')}});return celebrateText(entry.type,n)}
 function openDialog(id){const el=$(id);if(!el.open)el.showModal()}
 const closeMarkup='<button class="close-button" data-action="close-detail" aria-label="Kapat">×</button>';
 async function openDetail(type,id,cont=false){
@@ -445,16 +447,16 @@ document.addEventListener('click',async e=>{
  if(b.dataset.trackAlertPage){trackAlertsPage=+b.dataset.trackAlertPage;renderTrackingAlerts();return}
  if(b.dataset.suggestQuery){runSearch(b.dataset.suggestQuery);$('#q').value=b.dataset.suggestQuery;return}
  if(b.dataset.searchFilter){searchFilter=b.dataset.searchFilter;for(const el of $$('[data-search-filter]'))el.classList.toggle('active',el.dataset.searchFilter===searchFilter);if(searchSession)paintSearch(searchSession,searchQuery,$('#discover-output'),searchSession.loading);return}
- if(b.dataset.quickWatch){const item=lib[b.dataset.quickWatch]||catalog.get(b.dataset.quickWatch);if(item){markStatus(ensureEntry(item),'watched');save();toast('İzlendi olarak kaydedildi');render()}return}
+ if(b.dataset.quickWatch){const item=lib[b.dataset.quickWatch]||catalog.get(b.dataset.quickWatch);if(item){const en=ensureEntry(item),prev=en.status;markStatus(en,'watched');save();const msg=celebrate(en,prev,b);toast(msg?'🎉 '+msg:'İzlendi olarak kaydedildi');render()}return}
  if(b.dataset.nav){e.preventDefault();if($('#v4-dialog').open)$('#v4-dialog').close();if($('#detail').open)closeDialog('#detail');if($('#pick').open)closeDialog('#pick');go(b.dataset.nav);return}
- if(b.dataset.open){hideSuggestions();if($('#v4-dialog')?.open)$('#v4-dialog').close();const p=parseKey(b.dataset.open);if(p)openDetail(...p,!!b.dataset.continue);return}
+ if(b.dataset.open){hideSuggestions();if($('#v4-dialog')?.open)$('#v4-dialog').close();const p=parseKey(b.dataset.open);if(p){const go=()=>openDetail(...p,!!b.dataset.continue);if(b.closest('.card')&&!$('#detail').open)morphOpen(b,go);else go()}return}
  if(b.dataset.pickOpen){const p=parseKey(b.dataset.pickOpen);closeDialog('#pick');if(p)openDetail(...p);return}
  if(b.dataset.quick){const p=parseKey(b.dataset.quick),item=lib[b.dataset.quick]||catalog.get(b.dataset.quick);if(p&&item)setSaved(item);return}
  if(b.dataset.person){hideSuggestions();showPerson(+b.dataset.person);return}
  if(b.dataset.discoverType){discover={type:b.dataset.discoverType,genre:'',provider:'',min:discover.min,year:discover.year,sort:'popularity.desc',maxRuntime:'',page:1};searchQuery='';render();return}
  if(b.dataset.libFilter){libFilter=b.dataset.libFilter;libPage=1;renderLibrary($('#main'));return}
  if(b.dataset.libType){libType=b.dataset.libType;libPage=1;renderLibrary($('#main'));return}
- if(b.dataset.status&&detailState){const entry=currentEntry();if(entry){markStatus(entry,b.dataset.status);save();drawDetailActions();drawProgress();syncEpisodes();toast(stateText(entry.status)+' olarak kaydedildi');}return}
+ if(b.dataset.status&&detailState){const entry=currentEntry();if(entry){const prev=entry.status;markStatus(entry,b.dataset.status);save();drawDetailActions();drawProgress();syncEpisodes();const msg=celebrate(entry,prev,b);toast(msg?'🎉 '+msg:stateText(entry.status)+' olarak kaydedildi');}return}
  if(b.dataset.rating&&detailState){const entry=currentEntry();if(entry){entry.rating=+b.dataset.rating;entry.at=Date.now();save();drawRating();drawDetailActions();toast('Puanın kaydedildi')}return}
  if(b.dataset.seasonRetry&&detailState){const dt=$('#season-'+b.dataset.seasonRetry);if(dt)loadSeason(detailState,dt);return}
  if(b.dataset.seasonAll&&detailState){const sn=+b.dataset.seasonAll,sd=detailState.seasons?.[sn],entry=currentEntry();if(!entry||!sd)return;const checkboxes=[...$('#season-'+sn).querySelectorAll('[data-episode]')].filter(x=>!x.disabled);const all=checkboxes.every(x=>x.checked);const changes=checkboxes.map(x=>({season:sn,number:+x.dataset.episode.split('x')[1],on:!all,runtime:+x.dataset.runtime}));markEpisodes(entry,changes);save();syncEpisodes();toast(all?'Sezon işaretleri kaldırıldı':'Yayınlanan bölümler işaretlendi');return}
@@ -812,3 +814,4 @@ async function importTorbox(e){
 
 start();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+installTilt();
