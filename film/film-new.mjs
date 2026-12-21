@@ -29,3 +29,11 @@ export function filterNew(items,{type='all',source='all'}={}){
 export function activeSources(items,order){const have=new Set(items.flatMap(x=>x.sources.map(String)));return order.filter(s=>have.has(String(s)))}
 export function badgeFor(age){return age===0?'BUGÜN':age<=7?'YENİ':''}
 export function updatedText(at,now){if(!at)return '';const m=Math.floor((now-at)/60000);return m<1?'az önce güncellendi':m<60?m+' dk önce güncellendi':Math.floor(m/60)+' sa önce güncellendi'}
+// Turkish locative suffix for a platform name: Netflix'te, Prime Video'da, Disney Plus'ta, MUBI'de. Unknown endings get no suffix.
+export function locativeTR(name){
+ const n=String(name||'').trim();if(!n)return '';const low=n.replace(/İ/g,'i').replace(/I/g,'i').toLowerCase(),last=low.at(-1);
+ if(!/[a-zçğıöşü]/.test(last))return n;
+ const vowels=[...low].filter(c=>'aeıioöuü'.includes(c)),v=vowels.at(-1)||'e';
+ const back='aıou'.includes(v),hard='fstkçşhpx'.includes(last);
+ return n+'’'+(hard?'t':'d')+(back?'a':'e');
+}

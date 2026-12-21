@@ -34,3 +34,10 @@ test('badges and live update text',()=>{
  const now=Date.UTC(2026,11,21,12);
  assert.equal(updatedText(now-20e3,now),'az önce güncellendi');assert.equal(updatedText(now-5*60e3,now),'5 dk önce güncellendi');assert.equal(updatedText(now-125*60e3,now),'2 sa önce güncellendi');
 });
+import {locativeTR} from '../film-new.mjs';
+test('Turkish locative suffix for platform names',()=>{
+ assert.equal(locativeTR('Netflix'),'Netflix’te');assert.equal(locativeTR('Amazon Prime Video'),'Amazon Prime Video’da');
+ assert.equal(locativeTR('Disney Plus'),'Disney Plus’ta');assert.equal(locativeTR('HBO Max'),'HBO Max’ta');
+ assert.equal(locativeTR('MUBI'),'MUBI’de');assert.equal(locativeTR('TV+'),'TV+');assert.equal(locativeTR('tabii'),'tabii’de');
+ assert.equal(locativeTR('TOD'),'TOD’da');assert.equal(locativeTR('Exxen'),'Exxen’de');
+});

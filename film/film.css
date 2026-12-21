@@ -310,3 +310,27 @@ body{background:var(--bg)}
 .new-when{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.new-swap{animation:newswap .28s ease-out}@keyframes newswap{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}.new-empty{padding:22px 14px}
 @media(max-width:720px){.live-pill{font-size:11px;padding:4px 9px}.new-chips{margin-right:-14px;padding-right:14px}}
 @media(prefers-reduced-motion:reduce){.live-pill i,.new-badge.today,.new-swap,.new-refresh.spinning{animation:none}}
+/* Hero v2: readable kicker, platform, trailer, live progress */
+.hero-featured .hero-kicker{display:inline-block;background:#0b0e16b3;border:1px solid #ffffff1f;border-radius:999px;padding:4px 10px;backdrop-filter:blur(8px);color:var(--accent)}
+.hero-featured h2,.hero-featured .hero-meta,.hero-featured .hero-desc{text-shadow:0 1px 12px #000a,0 1px 2px #0008}
+.hero-where{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:999px;background:#65d9ac26;border:1px solid #65d9ac59;color:#9ff0cf;font-size:12px;font-weight:700;text-shadow:none}
+.hero-where[hidden],.hero-trailer[hidden]{display:none}
+.hero-featured.auto-running .hero-dot.active span{position:relative;overflow:hidden;background:#ffffff45}
+.hero-featured.auto-running .hero-dot.active span::after{content:'';position:absolute;inset:0;background:var(--accent);transform-origin:left;animation:herofill 8s linear forwards}
+@keyframes herofill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.trailer-dialog{width:min(960px,calc(100vw - 32px));background:#000;border-color:#ffffff22;overflow:hidden}
+.trailer-frame{aspect-ratio:16/9;width:100%}.trailer-frame iframe{width:100%;height:100%;border:0;display:block}
+.new-tabs button.active small{opacity:1;color:#171a20b3}
+@media(max-width:720px){
+ .hero-featured:after{background:linear-gradient(0deg,#101319fa 0%,#101319d9 40%,#10131966 75%,#10131926 100%)}
+ .hero-featured{padding-bottom:58px}
+ .hero-featured .hero-controls{left:14px;right:12px;bottom:10px}
+ .hero-featured .hero-nav .hero-prev,.hero-featured .hero-nav .hero-next{display:none}
+ .hero-featured .hero-nav{padding:2px;border-radius:11px}
+ .hero-featured .hero-nav .hero-arrow{min-width:38px;width:38px;height:38px}
+ .hero-where{font-size:11px;margin-left:6px}
+ .trailer-dialog{width:100vw;height:auto;max-height:none;margin:auto;border-radius:0;padding:0}
+ .trailer-dialog .close-button{top:8px;right:8px}
+}
+@media(prefers-reduced-motion:reduce){.hero-featured.auto-running .hero-dot.active span::after{animation:none;transform:none}}
+@media(max-width:480px){.hero-trailer{min-width:39px;padding-inline:11px}.hero-trailer .trailer-text{display:none}}
