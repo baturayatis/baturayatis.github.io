@@ -383,3 +383,4 @@ body{background:var(--bg)}
 @media(hover:hover){.card:hover .poster{transform:translateY(-3px);box-shadow:0 10px 24px #0008}}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.sk{animation:none}.pop{animation:none}.pv{transition:none}#ambient img{transition:none}}
 .pv-actions .btn{padding:6px 10px;font-size:13px;gap:4px}
+.trailer-out{display:block;padding:10px 14px;text-align:center;font-size:13px;color:var(--muted);background:#0b0e14}.trailer-out:hover{color:var(--accent)}
