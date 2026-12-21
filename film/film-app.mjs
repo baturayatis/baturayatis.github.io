@@ -1,7 +1,7 @@
 import {Social,socialSnapshot,feedFrom,leaderboard,suggestHandle,HANDLE_RX} from './film-social.mjs?v=1';
 import {pushSupported,enablePush,disablePush,syncPush,currentSubscription} from './film-push.mjs?v=1';
 import {unzip,readTVTime} from './film-tvtime.mjs?v=1';
-import {initInstallBanner,install as installApp,isStandalone,canInstall} from './film-install.mjs?v=2';
+import {initInstallBanner,install as installApp,isStandalone,canInstall} from './film-install.mjs?v=3';
 import {morphOpen,morphClose,confetti,MILESTONES,watchedCountThisYear,celebrateText,installTilt,filmColor} from './film-motion.mjs?v=3';
 import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=15';
 import {createSearchSession,runSearchPage,rankSearchRows,searchHasMore,splitSearch,titleScore,foldTitle} from './film-search.mjs?v=15';
