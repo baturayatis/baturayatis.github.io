@@ -7,7 +7,8 @@ const allowedRoutes=[
  [/^\/trending\/all\/week$/,[]],
  [/^\/movie\/(now_playing|upcoming)$/,['region','page']],
  [/^\/tv\/on_the_air$/,['page']],
- [/^\/search\/(movie|tv|person)$/,['query','page','include_adult']],
+ [/^\/search\/(movie|tv|person)$/,['query','page','include_adult','year','first_air_date_year','primary_release_year']],
+ [/^\/find\/(?:tt\d{7,12}|[1-9]\d{0,9})$/,['external_source']],
  [/^\/discover\/(movie|tv)$/,['sort_by','include_adult','page','with_genres','watch_region','with_watch_providers','vote_average.gte','vote_count.gte','primary_release_year','first_air_date_year','with_runtime.lte']],
  [/^\/genre\/(movie|tv)\/list$/,[]],
  [/^\/watch\/providers\/(movie|tv)$/,['watch_region']],
@@ -32,6 +33,8 @@ const validParam=(k,v)=>({
  'with_runtime.lte':/^\d{1,3}$/,
  append_to_response:/^(?:(?:credits|videos|watch\/providers|external_ids|recommendations|combined_credits)(?:,|$))+$/,
  query:/^[^\u0000-\u001f\u007f]{2,120}$/,
+ external_source:/^(imdb_id|tvdb_id)$/,
+ year:/^\d{4}$/,
 }[k]?.test(v)??false);
 export function normalizeRequest(url){
  const type=url.searchParams.get('service')||'tmdb';
