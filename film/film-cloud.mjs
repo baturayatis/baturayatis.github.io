@@ -58,11 +58,20 @@ export class CloudLibrary {
   const uid=user.uid;this.remote=loadLibrary(this.read(this.key(uid),{}));this.setStatus('connecting');this.publish();
   const {db}=this.sdk;
   const collection=db.collection(this.db,'users',uid,'library');
-  this.unsubscribe=db.onSnapshot(collection,{includeMetadataChanges:true},snap=>{
+  // Incremental sync: after one full read, listen only to records changed since the last sync.
+  // A full read of a big library on every app start used up the free daily read quota.
+  const metaKey=prefix+'meta:'+uid,meta=this.read(metaKey,{}),haveCache=Object.keys(this.remote).length>0;
+  const incremental=haveCache&&meta.since>0&&Date.now()-(meta.full||0)<7*864e5&&typeof db.query==='function';
+  const target=incremental?db.query(collection,db.where('updatedAt','>',db.Timestamp.fromMillis(meta.since-5*60e3))):collection;
+  const millis=d=>{const t=d?.updatedAt;return typeof t?.toMillis==='function'?t.toMillis():0};
+  this.unsubscribe=db.onSnapshot(target,{includeMetadataChanges:true},snap=>{
    if(epoch!==this.epoch)return;
    if(snap.metadata.fromCache){if(!navigator.onLine)this.setStatus('offline');return}
-   const remote={};for(const doc of snap.docs){const value=remoteEntry(doc.id,doc.data());if(value)remote[doc.id]=value}
-   this.remote=remote;this.ready=true;this.write(this.key(uid),remote);
+   let since=meta.since||0;
+   if(incremental){for(const doc of snap.docs){const data=doc.data(),value=remoteEntry(doc.id,data);if(value)this.remote[doc.id]=value;else delete this.remote[doc.id];since=Math.max(since,millis(data))}}
+   else{const remote={};for(const doc of snap.docs){const data=doc.data(),value=remoteEntry(doc.id,data);if(value)remote[doc.id]=value;since=Math.max(since,millis(data))}this.remote=remote;meta.full=Date.now()}
+   this.ready=true;
+   if(this.write(this.key(uid),this.remote)){meta.since=since||Date.now();this.write(metaKey,meta)}else{try{localStorage.removeItem(metaKey)}catch{}}
    this.publish();this.setStatus(this.queue().length?'syncing':'synced');this.flush();
   },e=>{if(epoch===this.epoch)this.setStatus('error',safeError(e)||'read')});
   if(!navigator.onLine)this.setStatus('offline');
