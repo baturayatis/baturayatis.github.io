@@ -340,10 +340,8 @@ function customerMatches(c, filter) {
   return true;
 }
 function renderSummary(act, checks, pending) {
-  const month=today().slice(0,7), monthPaid=act.flatMap(c=>c.rows).filter(r=>r.g==='a'&&(r.t||'').startsWith(month)).reduce((s,r)=>s+alt(r),0);
   const p=posTotals(pending);
   $('dashReceivable').textContent=uiTL(act.reduce((s,c)=>s+Math.max(c.K,0),0))+' TL';
-  $('dashReceived').textContent=uiTL(monthPaid)+' TL';
   $('dashChecks').textContent=uiTL(checks.reduce((s,[,r])=>s+r.tut,0))+' TL';
   $('dashPos').textContent=uiTL(p.net)+' TL';
   $('dashPosNote').textContent=p.unknownCount?p.unknownCount+' neti belirsiz kayıt':'Hesaplanan banka neti';
