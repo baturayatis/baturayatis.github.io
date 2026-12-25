@@ -1,4 +1,4 @@
-const C = 'cari-v3', KUTU = 'cari-lib-v1', S = new URL('./', self.location.href);
+const C = 'cari-v4', KUTU = 'cari-lib-v1', S = new URL('./', self.location.href);
 const SHELL = ['./', 'index.html', 'cari.js', 'bulut.js', 'pdf-fonts.js', 'manifest.json', 'ikon-192.png', 'ikon-180.png', 'ikon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('cari-') && k !== C && k !== KUTU) await caches.delete(k); await self.clients.claim(); })()));

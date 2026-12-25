@@ -61,9 +61,10 @@ function render() {
 }
 function renderList() {
   const q = low($('q').value.trim());
-  const L = all().filter(c => !!c.arsiv === arsiv && low(c.ad).includes(q)).sort((a, b) => b.K - a.K || a.ad.localeCompare(b.ad, 'tr'));
+  const filter = $('qBal').value;
+  const L = all().filter(c => !!c.arsiv === arsiv && low(c.ad).includes(q) && customerMatches(c, filter)).sort((a, b) => b.K - a.K || a.ad.localeCompare(b.ad, 'tr'));
   $('list').innerHTML = L.map(c => `<button data-c="${esc(c.id)}" aria-current="${c.id === sel}"><span class="customer-avatar avatar-${(c.ad.codePointAt(0) || 0) % 5}" aria-hidden="true">${esc(c.ad.trim().split(/\s+/).slice(0,2).map(w => Array.from(w)[0] || '').join('').toLocaleUpperCase('tr'))}</span><strong>${esc(c.ad)}</strong><span class="n ${c.K > 0 ? 'red' : c.K < 0 ? 'credit' : 'dim'}">${tl(c.K)}</span><small class="dim">${acikMetin(c)}</small></button>`).join('')
-    || `<p class="empty dim">${q ? 'Bu isimde müşteri yok.' : 'Henüz müşteri yok. “+ Müşteri” ile ekle veya Excel’den aktar.'}</p>`;
+    || `<p class="empty dim">${q ? 'Bu isimde müşteri yok.' : filter !== 'all' ? 'Bu filtreye uyan müşteri yok.' : 'Henüz müşteri yok. “+ Müşteri” ile ekle veya Excel’den aktar.'}</p>`;
 }
 function acikMetin(c) {
   if (c.K < 0) return 'Müşteri alacaklı';
@@ -87,34 +88,163 @@ function renderHome(act) {
     const d = r.vade ? gun(today(), r.vade) : null;
     return `<div class="row"><span class="n">${tr(r.vade) || 'Vade yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><br><small class="${d !== null && d < 0 ? 'red' : 'dim'}">${d === null ? '' : d < 0 ? 'Vadesi ' + -d + ' gün önce geldi' : d ? d + ' gün kaldı' : 'Vadesi bugün'}</small></span><span class="act"><b class="n">${tl(r.tut)}</b><button data-tah="${esc(c.id)}/${esc(r.rid)}">Tahsil edildi</button></span></div>`;
   }).join('');
-  renderPos(all());
+  const pending = posEntries(all()).pending;
+  renderPos(all()); renderSummary(act, cek, pending); setCalendar(cek, pending);
   $('son').innerHTML = son.sort((a, b) => (a[1].sd || '') < (b[1].sd || '') ? 1 : (a[1].sd || '') > (b[1].sd || '') ? -1 : (b[1].i || 0) - (a[1].i || 0)).slice(0, 12).map(([c, r]) =>
     `<div class="row"><span class="n dim">${tr(r.t) || 'Tarih yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><br><small class="dim">${esc(r.ac)}</small></span><b class="n ${r.g === 'a' ? 'credit' : 'red'}">${r.g === 'a' ? '− ' : ''}${tl(r.tut)}</b></div>`).join('') || '<p class="dim">Henüz hareket yok.</p>';
 }
-// POS takibi müşteri bakiyesinden bağımsızdır; eski işaretlenmemiş kayıtlar bekleyen tutara dahil edilmez.
-function renderPos(cs) {
-  const pending = [], unknown = [];
-  for (const c of cs) for (const r of c.rows) if (r.g === 'a' && r.tur === 'pos' && r.posDur !== 'yatti') {
-    (r.posDur === 'bekliyor' ? pending : unknown).push([c, r]);
-  }
-  $('posS').hidden = !pending.length && !unknown.length;
-  $('posTotal').textContent = tl(pending.reduce((sum, [, r]) => sum + r.tut, 0)) + ' TL';
-  $('posCount').textContent = pending.length + ' bekleyen ödeme';
-  const row = ([c, r], takip) => {
-    const d = r.posVade ? gun(today(), r.posVade) : null;
-    const status = !takip ? 'Takip durumu belirtilmedi' : !r.posVade ? 'Yatış tarihi belirtilmedi' : d < 0 ? (-d) + ' gün gecikti' : d === 0 ? 'Bugün bekleniyor' : d + ' gün kaldı';
-    return `<div class="row pos-row"><span class="n pos-date">${r.posVade ? esc(tr(r.posVade)) : 'Tarih yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><small class="dim pos-description">${esc(r.ac)} · ${esc(tr(r.t) || 'İşlem tarihi yok')}</small><small class="${takip && d !== null && d < 0 ? 'red' : 'dim'}">${status}</small></span><span class="act"><b class="n">${tl(r.tut)} TL</b><span class="pos-actions"><button data-pos-edit="${esc(c.id)}/${esc(r.rid)}">${takip ? 'Düzenle' : 'Takibi ayarla'}</button>${takip ? `<button class="pos-paid" data-pos-paid="${esc(c.id)}/${esc(r.rid)}">Hesaba yattı</button>` : ''}</span></span></div>`;
-  };
-  $('posList').innerHTML = pending.sort((a, b) => (a[1].posVade || '9999').localeCompare(b[1].posVade || '9999')).map(x => row(x, true)).join('') || '<p class="dim pos-empty">Bekleyen POS ödemesi yok.</p>';
-  $('posUnknown').hidden = !unknown.length;
-  $('posUnknownCount').textContent = 'Takibi ayarlanmamış eski POS kayıtları (' + unknown.length + ')';
-  $('posUnknownList').innerHTML = unknown.sort((a, b) => (b[1].sd || '').localeCompare(a[1].sd || '')).map(x => row(x, false)).join('');
+/* POS koşulları sadece banka takibini etkiler; cari tahsilat tutarı brüt kalır. */
+const POS_DEFAULT = {ad: 'QNB VPOS Online', gun: 40, bps: 0};
+const POS_KEY = 'atis-cari-pos-profilleri-v1';
+const validDays = n => Number.isInteger(n) && n >= 0 && n <= 3650;
+const validBps = n => Number.isInteger(n) && n >= 0 && n <= 10000;
+const readDays = s => /^\d+$/.test(String(s).trim()) && validDays(Number(s)) ? Number(s) : null;
+const readRate = s => /^\d{1,3}([.,]\d{1,2})?$/.test(String(s).trim()) && validBps(Math.round(Number(String(s).replace(',', '.')) * 100)) ? Math.round(Number(String(s).replace(',', '.')) * 100) : null;
+const rateText = bps => validBps(bps) ? new Intl.NumberFormat('tr-TR', {maximumFractionDigits: 2}).format(bps / 100) : '';
+const validDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
+function posDate(t, days) {
+  if (!validDate(t) || !validDays(days)) return '';
+  const d = new Date(t + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
 }
+const posCut = (tut, bps) => validBps(bps) && Number.isFinite(tut) ? Math.round(tut * bps / 10000) : null;
+const posNet = r => posCut(r.tut, r.posBps) === null ? null : r.tut - posCut(r.tut, r.posBps);
+const posProfileKey = ad => low(ad).trim();
+function posProfiles() {
+  const map = new Map([[posProfileKey(POS_DEFAULT.ad), POS_DEFAULT]]);
+  // Başka cihazda kaydedilmiş POS adlarını işlem anındaki koşullardan tanı.
+  // QNB'nin fabrika varsayılanı ile cihazda açıkça kaydedilmiş ayarlar önceliklidir.
+  const known = all().flatMap(c => c.rows).filter(r => r.tur === 'pos' && r.posAd && validDays(r.posBloke) && validBps(r.posBps)).sort((a,b) => (b.i || 0) - (a.i || 0));
+  for (const r of known) if (!map.has(posProfileKey(r.posAd))) map.set(posProfileKey(r.posAd), {ad:r.posAd,gun:r.posBloke,bps:r.posBps});
+  try {
+    const saved = JSON.parse(localStorage.getItem(POS_KEY) || '[]');
+    if (Array.isArray(saved)) for (const p of saved) if (typeof p?.ad === 'string' && p.ad.trim() && validDays(p.gun) && validBps(p.bps)) map.set(posProfileKey(p.ad), p);
+  } catch {}
+  return [...map.values()];
+}
+function savePosProfile(p) {
+  let stored = [];
+  try { const s = JSON.parse(localStorage.getItem(POS_KEY) || '[]'); if (Array.isArray(s)) stored = s; } catch {}
+  const next = stored.filter(x => posProfileKey(x?.ad) !== posProfileKey(p.ad));
+  next.push(p);
+  try { localStorage.setItem(POS_KEY, JSON.stringify(next)); return true; } catch { return false; }
+}
+function refreshPosProfiles() {
+  const profiles = posProfiles();
+  $('posNames').replaceChildren(...profiles.map(p => { const o = document.createElement('option'); o.value = p.ad; return o; }));
+}
+function getProfile(ad) { return posProfiles().find(p => posProfileKey(p.ad) === posProfileKey(ad)); }
+function showPosSettings() {
+  const profiles = posProfiles();
+  $('pProfile').replaceChildren(...profiles.map(p => { const o=document.createElement('option'); o.value=p.ad; o.textContent=p.ad; return o; }), Object.assign(document.createElement('option'),{value:'',textContent:'Yeni POS ekle'}));
+  const fill = () => { const p = getProfile($('pProfile').value); $('pAd').value = p?.ad || ''; $('pDays').value = p?.gun ?? ''; $('pRate').value = rateText(p?.bps); };
+  $('pProfile').value = profiles[0].ad; fill(); $('pProfile').onchange = fill; $('pErr').textContent = ''; $('dPosSettings').showModal();
+}
+function profileFromForm(ad, days, rate) {
+  const p = {ad:ad.trim(), gun:readDays(days), bps:readRate(rate)};
+  return p.ad && p.ad.length <= 80 && p.gun !== null && p.bps !== null ? p : null;
+}
+function updatePosPreview() {
+  if (!rec || rec.g !== 'a' || radio('yon') !== 'pos') return;
+  const days = readDays($('rPosDays').value), bps = readRate($('rPosRate').value), tut = parseTL($('rTut').value);
+  if (rec.posOto) $('rPosVade').value = posDate($('rTar').value, days);
+  $('posMode').textContent = rec.posOto ? 'Otomatik · takvim günü' : 'Manuel tarih';
+  const cut = posCut(tut, bps);
+  $('posEstimate').textContent = cut === null ? 'Net tutar için tutarı ve komisyon oranını gir.' : 'Kesinti: ' + tl(cut) + ' TL · Beklenen net: ' + tl(tut - cut) + ' TL';
+}
+function applyPosPreset() {
+  if (!rec) return;
+  const p = getProfile($('rPosAd').value);
+  if (p) { $('rPosAd').value = p.ad; $('rPosDays').value = p.gun; $('rPosRate').value = rateText(p.bps); if (!$('rPosVade').value) rec.posOto = true; }
+  else { $('rPosDays').value = ''; $('rPosRate').value = ''; }
+  updatePosPreview();
+}
+function posEntries(cs) {
+  const pending=[], unknown=[];
+  for (const c of cs) for (const r of c.rows) if (r.g === 'a' && r.tur === 'pos' && r.posDur !== 'yatti') (r.posDur === 'bekliyor' ? pending : unknown).push([c,r]);
+  pending.sort((a,b)=>(a[1].posVade || '9999').localeCompare(b[1].posVade || '9999') || (a[1].t || '').localeCompare(b[1].t || ''));
+  return {pending, unknown};
+}
+function posTotals(pending) {
+  let net=0, unknown=0, unknownCount=0;
+  for (const [,r] of pending) { const n=posNet(r); if (n===null) { unknown+=r.tut; unknownCount++; } else net+=n; }
+  return {net, unknown, unknownCount};
+}
+function dueStatus(v) {
+  if (!validDate(v)) return {cls:'undated',text:'Tarih belirtilmedi'};
+  const d=gun(today(),v);
+  return d<0 ? {cls:'late',text:(-d)+' gün gecikti'} : d===0 ? {cls:'due',text:'Bugün bekleniyor'} : d<=7 ? {cls:'soon',text:d+' gün kaldı'} : {cls:'later',text:d+' gün kaldı'};
+}
+function renderPos(cs) {
+  const {pending,unknown}=posEntries(cs), totals=posTotals(pending);
+  $('posS').hidden=false;
+  $('posTotal').textContent=tl(totals.net)+' TL';
+  $('posCount').textContent=pending.length+' bekleyen ödeme · hesaplanan net toplam';
+  $('posUnknownNet').hidden=!totals.unknownCount;
+  $('posUnknownNet').textContent=totals.unknownCount+' bekleyen kaydın komisyonu bilinmiyor; brüt '+tl(totals.unknown)+' TL net toplama dahil değil.';
+  const row=([c,r],takip)=>{
+    const status=takip?dueStatus(r.posVade):{cls:'undated',text:'Takip belirtilmedi'}, net=posNet(r);
+    return `<div class="pos-row" data-pos-status="${status.cls}"><div class="pos-who"><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><small class="dim">${esc(r.posAd || 'POS adı belirtilmedi')}${c.arsiv?' · Arşiv':''}</small></div><div class="pos-cell pos-transaction"><small class="dim">İşlem tarihi</small><span class="n">${esc(tr(r.t)||'—')}</span></div><div class="pos-cell pos-net"><small class="dim">Beklenen net</small><b class="n">${net===null?'—':tl(net)+' TL'}</b><small class="dim">${net===null?'Brüt '+tl(r.tut)+' TL':'Brüt '+tl(r.tut)+' TL · %'+rateText(r.posBps)}</small></div><div class="pos-cell pos-due"><small class="dim">Hesaba geçiş</small><span class="n">${esc(tr(r.posVade)||'—')}</span><span class="due-badge ${status.cls}">${status.text}</span></div><div class="pos-actions"><button data-pos-edit="${esc(c.id)}/${esc(r.rid)}">${takip?'Düzenle':'Takibi ayarla'}</button>${takip?`<button class="pos-paid" data-pos-paid="${esc(c.id)}/${esc(r.rid)}">Hesaba yattı</button>`:''}</div></div>`;
+  };
+  $('posList').innerHTML=pending.map(x=>row(x,true)).join('')||'<p class="dim pos-empty">Bekleyen POS ödemesi yok.</p>';
+  $('posUnknown').hidden=!unknown.length;
+  $('posUnknownCount').textContent='Takibi ayarlanmamış eski POS kayıtları ('+unknown.length+')';
+  $('posUnknownList').innerHTML=unknown.sort((a,b)=>(b[1].sd||'').localeCompare(a[1].sd||'')).map(x=>row(x,false)).join('');
+}
+
+/* Ana ekran rakamları mevcut cari hesaplardan okunur; yazma işlemi yapılmaz. */
+const ageOf = r => validDate(r.t) ? gun(r.t,today()) : null;
+function customerMatches(c, filter) {
+  if (filter==='debt') return c.K>0;
+  if (filter==='zero') return c.K===0;
+  if (filter==='credit') return c.K<0;
+  if (/^age\d+$/.test(filter)) return c.acik.some(r=>ageOf(r)!==null && ageOf(r)>Number(filter.slice(3)));
+  return true;
+}
+function renderSummary(act, checks, pending) {
+  const month=today().slice(0,7), monthPaid=act.flatMap(c=>c.rows).filter(r=>r.g==='a'&&(r.t||'').startsWith(month)).reduce((s,r)=>s+alt(r),0);
+  const p=posTotals(pending);
+  $('dashReceivable').textContent=tl(act.reduce((s,c)=>s+Math.max(c.K,0),0))+' TL';
+  $('dashReceived').textContent=tl(monthPaid)+' TL';
+  $('dashChecks').textContent=tl(checks.reduce((s,[,r])=>s+r.tut,0))+' TL';
+  $('dashPos').textContent=tl(p.net)+' TL';
+  $('dashPosNote').textContent=p.unknownCount?p.unknownCount+' neti belirsiz kayıt':'Hesaplanan banka neti';
+  for (const d of [30,60,90]) {
+    const rows=act.flatMap(c=>c.acik.filter(r=>ageOf(r)!==null&&ageOf(r)>d));
+    $('age'+d).textContent=tl(rows.reduce((s,r)=>s+r.acik,0))+' TL';
+    $('ageN'+d).textContent=rows.length+' açık kayıt';
+  }
+}
+let calMonth=today().slice(0,7), calDay='', calItems=[];
+function calendarMonth(delta) {
+  const [y,m]=calMonth.split('-').map(Number), d=new Date(Date.UTC(y,m-1+delta,1));
+  calMonth=d.toISOString().slice(0,7);calDay='';renderCalendar();
+}
+function renderCalendar() {
+  const [y,m]=calMonth.split('-').map(Number), first=new Date(Date.UTC(y,m-1,1)), count=new Date(Date.UTC(y,m,0)).getUTCDate(), blanks=(first.getUTCDay()+6)%7;
+  $('calTitle').textContent=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric',timeZone:'UTC'}).format(first);
+  const match=calItems.filter(x=>validDate(x.date)&&x.date.startsWith(calMonth)), byDate=new Map();
+  for(const x of match){if(!byDate.has(x.date))byDate.set(x.date,[]);byDate.get(x.date).push(x);}
+  let html='<span></span>'.repeat(blanks);
+  for(let i=1;i<=count;i++){const date=calMonth+'-'+p2(i), items=byDate.get(date)||[], cek=items.some(x=>x.kind==='cek'),pos=items.some(x=>x.kind==='pos');
+    html+=`<button type="button" class="cal-day${date===today()?' cal-today':''}" data-cal-day="${date}" aria-pressed="${calDay===date}" aria-label="${tr(date)}, ${items.length} ödeme"><span>${i}</span><span class="cal-dots">${cek?'<i class="check-dot"></i>':''}${pos?'<i class="pos-dot"></i>':''}</span></button>`;
+  }
+  $('calGrid').innerHTML=html;
+  const rows=(calDay?match.filter(x=>x.date===calDay):match).sort((a,b)=>a.date.localeCompare(b.date));
+  $('calSelection').textContent=(calDay?tr(calDay):'Bu ay')+' · '+rows.length+' ödeme';
+  $('calRows').innerHTML=rows.map(x=>`<div class="cal-payment"><span class="cal-type ${x.kind}">${x.kind==='cek'?'Çek':'POS'}</span><div><a href="#m-${esc(x.c.id)}">${esc(x.c.ad)}</a><small class="dim">${tr(x.date)}</small></div><span class="n">${x.net===null?'Net belirsiz':tl(x.net)+' TL'}</span></div>`).join('')||'<p class="dim cal-empty">Bu tarihte bekleyen ödeme yok.</p>';
+}
+function setCalendar(checks,pending) {
+  calItems=[...checks.map(([c,r])=>({c,r,kind:'cek',date:r.vade,net:r.tut})),...pending.map(([c,r])=>({c,r,kind:'pos',date:r.posVade,net:posNet(r)}))];
+  $('calUndated').textContent=calItems.filter(x=>!validDate(x.date)).length ? calItems.filter(x=>!validDate(x.date)).length+' bekleyen ödemenin tarihi henüz belirtilmedi.' : '';
+  renderCalendar();
+}
+
 function sub(r) {
   const s = [];
   if (r.g === 'b' && r.tur === 'is') s.push('Faturasız iş');
   if (r.g === 'a' && r.tur) s.push(YON[r.tur] + (r.tur === 'cek' ? (r.vade ? ', vade ' + tr(r.vade) : '') + (r.dur ? ', ' + DUR[r.dur] : '') : ''));
-  if (r.g === 'a' && r.tur === 'pos') s.push((r.posVade ? 'Yatış: ' + tr(r.posVade) + ' · ' : '') + (POS_DUR[r.posDur] || 'POS takibi belirtilmedi'));
+  if (r.g === 'a' && r.tur === 'pos') s.push([r.posAd, r.posVade ? 'Yatış: ' + tr(r.posVade) : '', POS_DUR[r.posDur] || 'POS takibi belirtilmedi', posNet(r)===null ? '' : 'Net: '+tl(posNet(r))+' TL'].filter(Boolean).join(' · '));
   if (r.not) s.push('Not: ' + r.not);
   return s.map(x => `<small class="dim">${esc(x)}</small>`).join('') + (r.acik > 0 ? `<span class="tag n">${r.acik < r.tut ? 'Kalan ' + tl(r.acik) : 'Ödenmedi'}</span>` : '');
 }
@@ -123,10 +253,14 @@ function renderCust(c) {
   $('cInfo').textContent = [acikMetin(c), c.tel, c.not].filter(Boolean).join(' · ');
   $('sB').textContent = tl(c.B); $('sA').textContent = tl(c.A); $('sK').textContent = tl(c.K); $('sK').classList.toggle('red', c.K > 0);
   for (const [id, v] of [['sB', c.B], ['sA', c.A], ['sK', c.K]]) $(id).classList.toggle('zero', v === 0);
+  if (shown !== c.id) $('moveFilter').value = 'all';
+  const filter = $('moveFilter').value, rows = filter === 'all' ? c.rows : c.rows.filter(r => filter === 'other' ? r.g === 'a' && !r.tur : r.tur === filter);
+  $('moveCount').textContent = rows.length + ' / ' + c.rows.length + ' kayıt';
+  $('waReminder').hidden = !(c.K > 0);
   const box = $('led'), keep = box.scrollTop, end = box.scrollHeight - keep - box.clientHeight < 40;
-  box.innerHTML = c.rows.length ? `<table><thead><tr><th>Tarih</th><th>Fatura no</th><th>Açıklama</th><th class="m">Borç</th><th class="m">Alınan</th><th class="m">Bakiye</th></tr></thead><tbody>` + c.rows.map(r =>
+  box.innerHTML = rows.length ? `<table><thead><tr><th>Tarih</th><th>Fatura no</th><th>Açıklama</th><th class="m">Borç</th><th class="m">Alınan</th><th class="m">Bakiye</th></tr></thead><tbody>` + rows.map(r =>
     `<tr data-r="${esc(r.rid)}" tabindex="0"><td class="d n">${tr(r.t) || 'Tarih yok'}</td><td class="f">${esc(r.no)}</td><td class="a">${esc(r.ac)}${sub(r)}</td><td class="m n ${r.tut === 0 ? 'zero' : 'red'}">${r.g === 'b' ? tl(r.tut) : ''}</td><td class="m al n ${r.tut === 0 ? 'zero' : 'credit'}">${r.g === 'a' ? tl(r.tut) : ''}</td><td class="m b n ${r.bak > 0 ? 'red' : r.bak === 0 ? 'zero' : ''}">${tl(r.bak)}</td></tr>`).join('') + '</tbody></table>'
-    : '<p class="empty dim">Bu müşteride kayıt yok. Yaptığın işi veya aldığın parayı yukarıdan ekle.</p>';
+    : filter !== 'all' ? '<p class="empty dim">Bu türde hesap hareketi yok.</p>' : '<p class="empty dim">Bu müşteride kayıt yok. Yaptığın işi veya aldığın parayı yukarıdan ekle.</p>';
   box.scrollTop = shown !== c.id || end ? box.scrollHeight : keep;
   shown = c.id;
 }
@@ -175,12 +309,20 @@ const setRadio = (n, v) => document.querySelectorAll(`input[name=${n}]`).forEach
 function openRec(cid, g, rid, vals) {
   const o = rid && C.get(cid)?.rows.find(r => r.rid === rid);
   rec = {cid, g, rid: rid || newId(), old: o || null, yeni: !o};
-  const v = vals || (o ? {tut: tl(o.tut), t: o.t, no: o.no, ac: o.ac, not: o.not, vade: o.vade, dur: o.dur, tur: o.tur, posVade: o.posVade, posDur: o.posDur}
+  const v = vals || (o ? {tut: tl(o.tut), t: o.t, no: o.no, ac: o.ac, not: o.not, vade: o.vade, dur: o.dur, tur: o.tur, posVade: o.posVade, posDur: o.posDur, posAd: o.posAd, posBloke: o.posBloke, posBps: o.posBps, posOto: o.posOto}
     : {tut: '', t: today(), tur: g === 'b' ? 'fatura' : 'nakit', ac: '', dur: 'bekliyor', posDur: 'bekliyor'});
   $('rT').textContent = (o ? 'Kaydı düzenle' : g === 'b' ? 'Yeni iş / fatura' : 'Para alındı') + ': ' + (C.get(cid)?.ad || '');
   $('rTut').value = v.tut; $('rTar').value = v.t || ''; $('rNo').value = v.no || ''; $('rAc').value = v.ac || ''; $('rNot').value = v.not || '';
   $('rVade').value = v.vade || ''; $('rDur').value = v.dur || '';
   $('rPosVade').value = v.posVade || ''; $('rPosDur').value = v.posDur || '';
+  refreshPosProfiles();
+  const preset = getProfile(POS_DEFAULT.ad) || POS_DEFAULT;
+  const fresh = !o && !vals || (o && o.tur !== 'pos' && !vals);
+  if (fresh) $('rPosDur').value = 'bekliyor';
+  $('rPosAd').value = fresh ? preset.ad : v.posAd || '';
+  $('rPosDays').value = fresh ? preset.gun : validDays(v.posBloke) ? v.posBloke : '';
+  $('rPosRate').value = fresh ? rateText(preset.bps) : rateText(v.posBps);
+  rec.posOto = fresh || v.posOto === true;
   setRadio(g === 'b' ? 'tur' : 'yon', v.tur); $('rErr').textContent = ''; $('rSil').hidden = !o;
   recUI(); $('dRec').showModal(); if (!o) $('rTut').focus();
 }
@@ -188,10 +330,16 @@ function recUI() {
   const b = rec.g === 'b', cek = !b && radio('yon') === 'cek', fat = b && radio('tur') === 'fatura';
   $('segB').hidden = !b; $('segA').hidden = b; $('lNo').hidden = !fat; $('lVade').hidden = $('lDur').hidden = !cek; $('kdv').hidden = !b;
   const pos = !b && radio('yon') === 'pos';
-  $('lPosVade').hidden = $('lPosDur').hidden = $('posHelp').hidden = !pos;
+  $('lPosVade').hidden = $('lPosDur').hidden = $('posHelp').hidden = $('posTerms').hidden = $('posModeRow').hidden = !pos;
+  if (pos) updatePosPreview();
   $('rAc').placeholder = b ? (fat ? 'Kesilen Fatura' : 'Yapılan iş') : cek ? 'Alınan Çek' : radio('yon') === 'takas' ? 'Alınan mal' : 'Yapılan Tahsilat';
 }
 $('fRec').addEventListener('change', recUI);
+$('rPosAd').addEventListener('change', applyPosPreset);
+for (const id of ['rPosDays','rPosRate','rTar','rTut']) $(id).addEventListener('input', updatePosPreview);
+$('rPosVade').addEventListener('input', () => { if (rec) rec.posOto=false; updatePosPreview(); });
+$('rPosAuto').onclick = () => { if (rec) rec.posOto=true; updatePosPreview(); };
+$('rPosSavePreset').onclick = () => { const p=profileFromForm($('rPosAd').value,$('rPosDays').value,$('rPosRate').value); if (!p) return $('rErr').textContent='POS adı, 0–3650 gün ve %0–100 komisyon gir.'; if (!savePosProfile(p)) return $('rErr').textContent='Bu cihazda varsayılan kaydedilemedi.'; refreshPosProfiles(); $('rErr').textContent=''; $('posEstimate').textContent += ' · Varsayılan kaydedildi.'; };
 $('kdv').onclick = () => { const k = parseTL($('rTut').value); if (k > 0) $('rTut').value = tl(Math.round(k * 1.2)); };
 $('rTut').onblur = () => { const k = parseTL($('rTut').value); if (k) $('rTut').value = tl(k); };
 $('fRec').onsubmit = async e => {
@@ -203,8 +351,14 @@ $('fRec').onsubmit = async e => {
   if (cek && !$('rVade').value && !(o?.tur === 'cek' && !o.vade)) return $('rErr').textContent = 'Çekin vade tarihini seç.';
   const r = {g: rec.g, tur, t, sd: t || o?.sd || '', i: o?.i || Date.now(), no: tur === 'fatura' ? $('rNo').value.trim() : '', ac: $('rAc').value.trim() || $('rAc').placeholder,
     tut, not: $('rNot').value.trim(), vade: cek ? $('rVade').value : '', dur: cek ? $('rDur').value : ''};
-  if (tur === 'pos' && !b) { r.posVade = $('rPosVade').value; r.posDur = $('rPosDur').value; }
-  else if (o?.tur === 'pos' || o?.posVade || o?.posDur) { r.posVade = ''; r.posDur = ''; }
+  if (tur === 'pos' && !b) {
+    const ad=$('rPosAd').value.trim(), days=readDays($('rPosDays').value), bps=readRate($('rPosRate').value), fresh=!o || o.tur!=='pos';
+    if (ad.length>80 || ($('rPosDays').value!==''&&days===null) || ($('rPosRate').value!==''&&bps===null) || (fresh&&(!ad||days===null||bps===null))) return $('rErr').textContent='POS adını, bloke gününü (0–3650) ve komisyonu (%0–100) kontrol et.';
+    const vade=rec.posOto?posDate(t,days):$('rPosVade').value;
+    if (rec.posOto&&!vade) return $('rErr').textContent='Otomatik yatış için tarih ve bloke gününü gir.';
+    if (vade&&(!validDate(vade)||(validDate(t)&&vade<t))) return $('rErr').textContent='Yatış tarihi işlem tarihinden önce olamaz.';
+    Object.assign(r,{posVade:vade,posDur:$('rPosDur').value,posAd:ad,posBloke:days,posBps:bps,posOto:!!rec.posOto});
+  } else if (o?.tur === 'pos' || o?.posVade || o?.posDur) { Object.assign(r,{posVade:'',posDur:'',posAd:'',posBloke:null,posBps:null,posOto:false}); }
   const no = low(r.no), ayni = no && all().flatMap(c => c.rows.map(x => [c, x])).find(([, x]) => x.rid !== rec.rid && low(x.no) === no);
   if (ayni && rec.uyar !== no) { rec.uyar = no; return $('rErr').textContent = `Bu fatura no ${ayni[0].ad} hesabında zaten var. Yine de eklemek için tekrar Kaydet’e bas.`; }
   if (await busy($('rOk'), $('rErr'), () => saveRec(rec.cid, rec.rid, r))) { $('dRec').close(); toast('Kaydedildi'); }
@@ -344,13 +498,13 @@ async function yedek() {
   for (const c of all()) {
     let ad = c.ad.replace(/[*?:\\/[\]]/g, ' ').slice(0, 28).trim() || 'Müşteri', n = ad, i = 2; while (used.has(low(n))) n = ad + ' ' + i++; used.add(low(n));
     const s = wb.addWorksheet(n, {views: [{state: 'frozen', ySplit: 1}]});
-    s.addRow(['Sıra', 'Tarih', 'Fatura No.', 'Açıklama', 'Borç (kdv dahil)', 'Alacak', 'Bakiye', 'Tür', 'Çek vadesi', 'Not', 'POS yatış tarihi', 'POS durumu']).font = {bold: true};
+    s.addRow(['Sıra', 'Tarih', 'Fatura No.', 'Açıklama', 'Borç (kdv dahil)', 'Alacak', 'Bakiye', 'Tür', 'Çek vadesi', 'Not', 'POS yatış tarihi', 'POS durumu', 'POS adı', 'POS bloke günü', 'POS komisyon (%)', 'POS tarih modu']).font = {bold: true};
     c.rows.forEach((r, j) => {
-      const q = s.addRow([j + 1, r.t ? new Date(r.t + 'T00:00:00Z') : null, r.no || null, r.ac, r.g === 'b' ? r.tut / 100 : null, r.g === 'a' ? alt(r) / 100 : null, r.bak / 100, r.g === 'b' ? (r.tur === 'is' ? 'Faturasız iş' : 'Fatura') : (YON[r.tur] || 'Tahsilat') + (r.tur === 'cek' ? ' ' + (DUR[r.dur] || '') + (r.dur === 'karsiliksiz' ? ' ' + tl(r.tut) : '') : ''), r.vade ? new Date(r.vade + 'T00:00:00Z') : null, r.not || null, r.tur === 'pos' && r.posVade ? new Date(r.posVade + 'T00:00:00Z') : null, r.tur === 'pos' ? POS_DUR[r.posDur] || null : null]);
+      const q = s.addRow([j + 1, r.t ? new Date(r.t + 'T00:00:00Z') : null, r.no || null, r.ac, r.g === 'b' ? r.tut / 100 : null, r.g === 'a' ? alt(r) / 100 : null, r.bak / 100, r.g === 'b' ? (r.tur === 'is' ? 'Faturasız iş' : 'Fatura') : (YON[r.tur] || 'Tahsilat') + (r.tur === 'cek' ? ' ' + (DUR[r.dur] || '') + (r.dur === 'karsiliksiz' ? ' ' + tl(r.tut) : '') : ''), r.vade ? new Date(r.vade + 'T00:00:00Z') : null, r.not || null, r.tur === 'pos' && r.posVade ? new Date(r.posVade + 'T00:00:00Z') : null, r.tur === 'pos' ? POS_DUR[r.posDur] || null : null, r.tur === 'pos' ? r.posAd || null : null, r.tur === 'pos' && validDays(r.posBloke) ? r.posBloke : null, r.tur === 'pos' && validBps(r.posBps) ? r.posBps / 100 : null, r.tur === 'pos' && typeof r.posOto === 'boolean' ? (r.posOto ? 'Otomatik' : 'Manuel') : null]);
       q.getCell(2).numFmt = q.getCell(9).numFmt = q.getCell(11).numFmt = 'dd.mm.yyyy';
     });
     const L = s.rowCount, f = s.addRow([null, null, null, 'TOPLAM', {formula: `SUM(E2:E${Math.max(L, 2)})`, result: c.B / 100}, {formula: `SUM(F2:F${Math.max(L, 2)})`, result: c.A / 100}, {formula: `E${L + 1}-F${L + 1}`, result: c.K / 100}]); f.font = {bold: true};
-    [6, 12, 20, 40, 16, 15, 15, 20, 12, 30, 18, 19].forEach((w, i) => s.getColumn(i + 1).width = w); [5, 6, 7].forEach(i => s.getColumn(i).numFmt = '#,##0.00');
+    [6, 12, 20, 40, 16, 15, 15, 20, 12, 30, 18, 19, 24, 16, 19, 16].forEach((w, i) => s.getColumn(i + 1).width = w); [5, 6, 7].forEach(i => s.getColumn(i).numFmt = '#,##0.00');
   }
   return wb.xlsx.writeBuffer();
 }
@@ -386,7 +540,7 @@ function oku(ws) {
   let H = null, hr = 0;
   for (let r = 1; r <= Math.min(ws.rowCount, 15) && !H; r++) {
     const h = {}; ws.getRow(r).eachCell((c, i) => { const s = low(val(c)).trim();
-      if (s === 'tarih') h.t = i; else if (s.startsWith('fatura no')) h.no = i; else if (s.startsWith('açıklama')) h.ac = i; else if (s.startsWith('borç')) h.b = i; else if (s.startsWith('alacak') || s.startsWith('alınan')) h.a = i; else if (s === 'bakiye') h.k = i; else if (s.startsWith('sıra')) h.s = i; else if (s === 'tür') h.tur = i; else if (s === 'çek vadesi') h.v = i; else if (s === 'pos yatış tarihi') h.pv = i; else if (s === 'pos durumu') h.ps = i; else if (s === 'adet') h.ad = i; else if (s.length > 1 && s !== 'not') (h.x ||= {})[i] = String(val(c)).trim(); });
+      if (s === 'tarih') h.t = i; else if (s.startsWith('fatura no')) h.no = i; else if (s.startsWith('açıklama')) h.ac = i; else if (s.startsWith('borç')) h.b = i; else if (s.startsWith('alacak') || s.startsWith('alınan')) h.a = i; else if (s === 'bakiye') h.k = i; else if (s.startsWith('sıra')) h.s = i; else if (s === 'tür') h.tur = i; else if (s === 'çek vadesi') h.v = i; else if (s === 'pos yatış tarihi') h.pv = i; else if (s === 'pos durumu') h.ps = i; else if (s === 'pos adı') h.pn = i; else if (s === 'pos bloke günü') h.pg = i; else if (s === 'pos komisyon (%)') h.pc = i; else if (s === 'pos tarih modu') h.pm = i; else if (s === 'adet') h.ad = i; else if (s.length > 1 && s !== 'not') (h.x ||= {})[i] = String(val(c)).trim(); });
     if (h.t && h.b && h.a) { H = h; hr = r; }
   }
   if (!H) { // başlık satırı olmayan sayfa: bilinen sütun düzeni ve altında TOPLAM varsa kabul et
@@ -418,7 +572,9 @@ function oku(ws) {
       const cek = T !== 'pos' && (T.startsWith('çek') || /(^|\s)çek(?=$|[\s(:,.-])/.test(L));
       const tur = cek ? 'cek' : T === 'pos' ? 'pos' : T.startsWith('mal') || (/al[ıi]nan/.test(L) && !/tahsilat|para|ödeme|ücret|havale|nakit|avans/.test(L)) ? 'takas' : /(^|\s)pos(\s|$)/.test(L + ' ' + T) ? 'pos' : /havale|eft|banka/.test(L + T) ? 'havale' : /nakit|elden/.test(L + T) ? 'nakit' : '';
       const pd = low(g(r, H.ps)).trim();
-      const posMeta = tur === 'pos' && (H.pv || H.ps) ? {posVade: tarih(g(r, H.pv)), posDur: pd === 'bekliyor' ? 'bekliyor' : pd === 'hesaba yattı' || pd === 'yatti' ? 'yatti' : ''} : {};
+      const posMeta = tur === 'pos' && (H.pv || H.ps || H.pn || H.pg || H.pc || H.pm) ? {posVade: tarih(g(r, H.pv)), posDur: pd === 'bekliyor' ? 'bekliyor' : pd === 'hesaba yattı' || pd === 'yatti' ? 'yatti' : '', posAd:String(g(r,H.pn) ?? '').trim().slice(0,80), posBloke:readDays(g(r,H.pg) ?? ''),posBps:readRate(g(r,H.pc) ?? ''),posOto:low(g(r,H.pm))==='otomatik'} : {};
+      // İçe alırken mevcut tarih değiştirilmez; otomatik işareti sadece tutarlıysa korunur.
+      if (posMeta.posOto && (!posMeta.posVade || posDate(t,posMeta.posBloke)!==posMeta.posVade)) posMeta.posOto=false;
       ek('a', tur, a || kars, cek ? {vade: tarih(g(r, H.v)) || tarih(ac), dur: kars ? 'karsiliksiz' : T.includes('tahsil') ? 'tahsil' : T.includes('bekliyor') || !((tarih(g(r, H.v)) || tarih(ac)) < today()) ? 'bekliyor' : ''} : posMeta);
     }
   }
@@ -444,6 +600,19 @@ $('fImp').onsubmit = async e => {
 /* ---------- olaylar ---------- */
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
 $('q').oninput = renderList;
+$('qBal').onchange=renderList;
+$('moveFilter').onchange=()=>{ if(sel&&C.has(sel))renderCust(C.get(sel)); };
+$('ageCards').onclick=e=>{const b=e.target.closest('[data-age]');if(!b)return;arsiv=false;$('q').value='';$('qBal').value='age'+b.dataset.age;render();if(matchMedia('(max-width:860px)').matches)document.querySelector('aside').scrollIntoView({block:'start'});};
+$('posSettings').onclick=showPosSettings;
+$('fPosSettings').onsubmit=e=>{e.preventDefault();const p=profileFromForm($('pAd').value,$('pDays').value,$('pRate').value);if(!p)return $('pErr').textContent='POS adı, 0–3650 gün ve %0–100 komisyon gir.';if(!savePosProfile(p))return $('pErr').textContent='Bu cihazda varsayılan kaydedilemedi.';refreshPosProfiles();$('dPosSettings').close();toast('POS varsayılanı kaydedildi');};
+$('calPrev').onclick=()=>calendarMonth(-1);$('calNext').onclick=()=>calendarMonth(1);$('calAll').onclick=()=>{calDay='';renderCalendar();};
+$('calGrid').onclick=e=>{const b=e.target.closest('[data-cal-day]');if(!b)return;calDay=b.dataset.calDay;renderCalendar();};
+$('waReminder').onclick=()=>{const c=C.get(sel);if(!c||c.K<=0)return;$('waTel').value=c.tel||'';$('waText').value='Merhaba '+c.ad+', Atış Ajans olarak güncel cari bakiyeniz '+tl(c.K)+' TL. Ödeme konusunda uygun olduğunuzda yardımcı olabilir misiniz? Teşekkür ederiz.';$('waErr').textContent='';$('dWa').showModal();};
+$('waCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('waText').value);$('waErr').textContent='Mesaj kopyalandı.';}catch{$('waText').focus();$('waText').select();$('waErr').textContent='Metni seçip kopyalayabilirsin.';}};
+$('waOpen').onclick=()=>{let tel=$('waTel').value.replace(/[^\d+]/g,'');if(tel.startsWith('+'))tel=tel.slice(1);else if(tel.startsWith('00'))tel=tel.slice(2);else if(/^0\d{10}$/.test(tel))tel='90'+tel.slice(1);else if(/^\d{10}$/.test(tel))tel='90'+tel;if(!/^\d{8,15}$/.test(tel))return $('waErr').textContent='Ülke koduyla geçerli bir telefon yaz.';window.open('https://wa.me/'+tel+'?text='+encodeURIComponent($('waText').value),'_blank','noopener,noreferrer');};
+let previewUrl='';
+$('ePreview').onclick=async()=>{const b=$('ePreview'),T=curT();b.disabled=true;$('eErr').textContent='';try{const bytes=await pdf(T);if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));$('pdfFrame').src=previewUrl;$('pdfOpen').href=previewUrl;$('dPdfPreview').showModal();}catch(e){console.error(e);$('eErr').textContent='PDF önizleme hazırlanamadı. Tekrar dene.';}finally{b.disabled=false;}};
+$('dPdfPreview').addEventListener('close',()=>{const old=previewUrl;previewUrl='';$('pdfFrame').removeAttribute('src');$('pdfOpen').removeAttribute('href');if(old)setTimeout(()=>URL.revokeObjectURL(old),60000);});
 $('list').onclick = e => { const b = e.target.closest('[data-c]'); if (b) go(b.dataset.c); };
 $('goOverview').onclick = () => { if (sel) go(''); else if (matchMedia('(max-width:860px)').matches) $('home').scrollIntoView({block: 'start'}); else $('home').scrollTop = 0; };
 $('goCustomers').onclick = () => document.querySelector('aside').scrollIntoView({block: 'start'});
@@ -470,7 +639,7 @@ addEventListener('hashchange', route);
 
 /* ---------- başlat ---------- */
 const hot = window.claude?.hot;
-hot?.snapshot(() => ({f: $('dRec').open ? {w: 'r', cid: rec.cid, g: rec.g, rid: rec.rid, yeni: rec.yeni, v: {tut: $('rTut').value, t: $('rTar').value, no: $('rNo').value, ac: $('rAc').value, not: $('rNot').value, vade: $('rVade').value, dur: $('rDur').value, posVade: $('rPosVade').value, posDur: $('rPosDur').value, tur: radio(rec.g === 'b' ? 'tur' : 'yon')}}
+hot?.snapshot(() => ({f: $('dRec').open ? {w: 'r', cid: rec.cid, g: rec.g, rid: rec.rid, yeni: rec.yeni, v: {tut: $('rTut').value, t: $('rTar').value, no: $('rNo').value, ac: $('rAc').value, not: $('rNot').value, vade: $('rVade').value, dur: $('rDur').value, posVade: $('rPosVade').value, posDur: $('rPosDur').value,posAd:$('rPosAd').value,posBloke:readDays($('rPosDays').value),posBps:readRate($('rPosRate').value),posOto:rec.posOto, tur: radio(rec.g === 'b' ? 'tur' : 'yon')}}
   : $('dCus').open ? {w: 'c', id: cus.yeni ? '' : cus.id, v: {ad: $('uAd').value, tel: $('uTel').value, not: $('uNot').value}} : null}));
 let geri = null;
 const setGeri = d => { geri = d?.f || null; if (loaded) don(); };
@@ -505,5 +674,5 @@ window.claude?.use?.('desktop').then(async d => {
   const goster = s => { if (s === 'available' || (s === 'installed' && d.install.open)) { b.hidden = false; b.textContent = s === 'installed' ? 'Uygulamayı aç' : 'Mac’e kur'; b.onclick = () => d.install[s === 'installed' ? 'open' : 'request']().then(r => r === 'installed' && goster(r), console.error); } };
   goster(s);
 }).catch(() => {});
-if (location.hostname === 'a.test') window.__test = {oku, tablo, pdf, xls, yedek, C: () => C, parseTL, tarih};
+if (location.hostname === 'a.test') window.__test = {oku, tablo, pdf, xls, yedek, C: () => C, parseTL, tarih, posDate, posNet, posCut, dueStatus, posProfiles};
 }
