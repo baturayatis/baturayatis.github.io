@@ -61,7 +61,7 @@ function render() {
 function renderList() {
   const q = low($('q').value.trim());
   const L = all().filter(c => !!c.arsiv === arsiv && low(c.ad).includes(q)).sort((a, b) => b.K - a.K || a.ad.localeCompare(b.ad, 'tr'));
-  $('list').innerHTML = L.map(c => `<button data-c="${esc(c.id)}" aria-current="${c.id === sel}"><strong>${esc(c.ad)}</strong><span class="n ${c.K > 0 ? 'red' : 'dim'}">${tl(c.K)}</span><small class="dim">${acikMetin(c)}</small></button>`).join('')
+  $('list').innerHTML = L.map(c => `<button data-c="${esc(c.id)}" aria-current="${c.id === sel}"><strong>${esc(c.ad)}</strong><span class="n ${c.K > 0 ? 'red' : c.K < 0 ? 'credit' : 'dim'}">${tl(c.K)}</span><small class="dim">${acikMetin(c)}</small></button>`).join('')
     || `<p class="empty dim">${q ? 'Bu isimde müşteri yok.' : 'Henüz müşteri yok. “+ Müşteri” ile ekle veya Excel’den aktar.'}</p>`;
 }
 function acikMetin(c) {
@@ -87,7 +87,7 @@ function renderHome(act) {
     return `<div class="row"><span class="n">${tr(r.vade) || 'Vade yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><br><small class="${d !== null && d < 0 ? 'red' : 'dim'}">${d === null ? '' : d < 0 ? 'Vadesi ' + -d + ' gün önce geldi' : d ? d + ' gün kaldı' : 'Vadesi bugün'}</small></span><span class="act"><b class="n">${tl(r.tut)}</b><button data-tah="${esc(c.id)}/${esc(r.rid)}">Tahsil edildi</button></span></div>`;
   }).join('');
   $('son').innerHTML = son.sort((a, b) => (a[1].sd || '') < (b[1].sd || '') ? 1 : (a[1].sd || '') > (b[1].sd || '') ? -1 : (b[1].i || 0) - (a[1].i || 0)).slice(0, 12).map(([c, r]) =>
-    `<div class="row"><span class="n dim">${tr(r.t) || 'Tarih yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><br><small class="dim">${esc(r.ac)}</small></span><b class="n">${r.g === 'a' ? '− ' : ''}${tl(r.tut)}</b></div>`).join('') || '<p class="dim">Henüz hareket yok.</p>';
+    `<div class="row"><span class="n dim">${tr(r.t) || 'Tarih yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><br><small class="dim">${esc(r.ac)}</small></span><b class="n ${r.g === 'a' ? 'credit' : 'red'}">${r.g === 'a' ? '− ' : ''}${tl(r.tut)}</b></div>`).join('') || '<p class="dim">Henüz hareket yok.</p>';
 }
 function sub(r) {
   const s = [];
@@ -99,10 +99,10 @@ function sub(r) {
 function renderCust(c) {
   $('cAd').textContent = c.ad;
   $('cInfo').textContent = [acikMetin(c), c.tel, c.not].filter(Boolean).join(' · ');
-  $('sB').textContent = tl(c.B); $('sA').textContent = tl(c.A); $('sK').textContent = tl(c.K);
+  $('sB').textContent = tl(c.B); $('sA').textContent = tl(c.A); $('sK').textContent = tl(c.K); $('sK').classList.toggle('red', c.K > 0);
   const box = $('led'), keep = box.scrollTop, end = box.scrollHeight - keep - box.clientHeight < 40;
   box.innerHTML = c.rows.length ? `<table><thead><tr><th>Tarih</th><th>Fatura no</th><th>Açıklama</th><th class="m">Borç</th><th class="m">Alınan</th><th class="m">Bakiye</th></tr></thead><tbody>` + c.rows.map(r =>
-    `<tr data-r="${esc(r.rid)}" tabindex="0"><td class="d n">${tr(r.t) || 'Tarih yok'}</td><td class="f">${esc(r.no)}</td><td class="a">${esc(r.ac)}${sub(r)}</td><td class="m n">${r.g === 'b' ? tl(r.tut) : ''}</td><td class="m al n">${r.g === 'a' ? tl(r.tut) : ''}</td><td class="m b n">${tl(r.bak)}</td></tr>`).join('') + '</tbody></table>'
+    `<tr data-r="${esc(r.rid)}" tabindex="0"><td class="d n">${tr(r.t) || 'Tarih yok'}</td><td class="f">${esc(r.no)}</td><td class="a">${esc(r.ac)}${sub(r)}</td><td class="m n red">${r.g === 'b' ? tl(r.tut) : ''}</td><td class="m al n credit">${r.g === 'a' ? tl(r.tut) : ''}</td><td class="m b n ${r.bak > 0 ? 'red' : ''}">${tl(r.bak)}</td></tr>`).join('') + '</tbody></table>'
     : '<p class="empty dim">Bu müşteride kayıt yok. Yaptığın işi veya aldığın parayı yukarıdan ekle.</p>';
   box.scrollTop = shown !== c.id || end ? box.scrollHeight : keep;
   shown = c.id;
@@ -141,7 +141,7 @@ async function busy(btn, err, fn) {
   try { await fn(); return true; } catch (e) { console.error(e); err.textContent = hata(e); return false; } finally { btn.disabled = false; }
 }
 function sor(t, m, ok, fn) {
-  $('sT').textContent = t; $('sM').textContent = m; $('sOk').textContent = ok;
+  $('sT').textContent = t; $('sM').textContent = m; $('sOk').textContent = ok; $('sOk').classList.toggle('danger', ok === 'Kalıcı olarak sil');
   $('sOk').onclick = () => { $('dSor').close(); fn(); };
   $('dSor').showModal();
 }
@@ -400,7 +400,7 @@ $('iF').onchange = async () => {
   catch (e) { console.error(e); $('iL').textContent = ''; return $('iErr').textContent = 'Dosya okunamadı. .xlsx olarak kaydedip tekrar dene.'; }
   $('iL').innerHTML = sheets.map((s, i) => {
     const var_ = all().some(c => low(c.ad) === low(s.ad)); s.var = var_;
-    return `<label class="pick"><input type="checkbox" data-i="${i}" ${var_ ? 'disabled' : 'checked'}><span>${esc(s.ad)}</span><span class="n">${tl(s.B - s.A)}</span><small class="dim">${var_ ? 'Zaten kayıtlı, atlanacak' : s.n + ' kayıt' + (s.tarihsiz ? `, ${s.tarihsiz} tanesinde tarih yok` : '') + (s.uyum === true ? ', toplam Excel ile aynı' : s.uyum === false ? ', DİKKAT: toplam Excel’den farklı' : '')}</small></label>`;
+    return `<label class="pick"><input type="checkbox" data-i="${i}" ${var_ ? 'disabled' : 'checked'}><span>${esc(s.ad)}</span><span class="n ${s.B > s.A ? 'red' : s.B < s.A ? 'credit' : ''}">${tl(s.B - s.A)}</span><small class="dim">${var_ ? 'Zaten kayıtlı, atlanacak' : s.n + ' kayıt' + (s.tarihsiz ? `, ${s.tarihsiz} tanesinde tarih yok` : '') + (s.uyum === true ? ', toplam Excel ile aynı' : s.uyum === false ? ', DİKKAT: toplam Excel’den farklı' : '')}</small></label>`;
   }).join('');
   if (!sheets.length) $('iErr').textContent = 'Bu dosyada Tarih, Borç ve Alacak sütunları olan bir sayfa bulunamadı.';
   $('iOk').disabled = !sheets.some(s => !s.var);
