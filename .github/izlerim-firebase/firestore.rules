@@ -25,6 +25,20 @@ service cloud.firestore {
       allow delete: if owner();
     }
 
+    // Atış Cari: only the owner's account, only its own customers.
+    // Replace OWNER_EMAIL with the owner's address when deploying (kept out of this public repo).
+    match /cari/{uid}/musteriler/{id} {
+      function cariOwner() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.email == 'OWNER_EMAIL'
+          && request.auth.token.email_verified == true;
+      }
+      allow read, delete: if cariOwner();
+      allow create, update: if cariOwner()
+        && request.resource.data.ad is string && request.resource.data.ad.size() <= 200
+        && request.resource.data.k is map;
+    }
+
     // Friends the user follows (private to the user).
     match /users/{uid}/friends/{friendUid} {
       allow read, delete: if signedIn() && request.auth.uid == uid;

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atış Cari</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#e4002b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Atış Cari">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f4f4f4);--dim:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdcdc,#333);--soft:light-dark(#f3f3f3,#1c1c1c);--red:#e4002b;--redt:light-dark(#d10027,#ff6b81)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.08;font-weight:800;font-stretch:112%;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--ink);background:none;border-radius:0;cursor:pointer;font-weight:600}
+button:hover{background:var(--soft)}
+button.main{background:var(--ink);color:var(--bg)}button.main:hover{opacity:.85}
+button.plain{border:0;padding:0 8px;text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--dim);background:var(--bg);border-radius:0;font-size:16px}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.dim{color:var(--dim)}.red{color:var(--redt)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#app{display:grid;grid-template-columns:340px minmax(0,1fr);height:100dvh}
+aside{display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:hidden}
+.brand{display:flex;align-items:center;gap:8px;padding:10px 16px;min-height:56px}
+.brand h1{font-size:20px;flex:1}
+.total{background:var(--red);color:#fff;padding:14px 16px 16px}
+.total b{display:block;font-size:34px;line-height:1.1;font-weight:800;font-stretch:112%;letter-spacing:-.02em}
+.find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 16px}
+#list{overflow-y:auto;flex:1}
+#list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:11px 16px;border:0;border-bottom:1px solid var(--line);text-align:left;align-items:baseline}
+#list button[aria-current=true]{background:var(--ink);color:var(--bg)}
+#list button[aria-current=true] :is(.dim,.red){color:inherit}
+#list small{grid-column:1/-1;font-weight:400;font-size:13px}
+#list strong{overflow-wrap:anywhere}
+.empty{padding:20px 16px}
+.foot{display:flex;flex-wrap:wrap;gap:0 4px;padding:6px 8px;border-top:1px solid var(--line);font-size:14px}
+</style>
+<style>
+#giris{min-height:100dvh;display:grid;align-content:center;justify-items:start;gap:16px;padding:32px max(24px,8vw);background:var(--red);color:#fff}
+#giris h1{font-size:clamp(40px,9vw,72px)}#giris p{margin:0;max-width:34ch}
+#giris button{background:#fff;color:#000;border:0;min-height:52px;padding:0 24px}#giris :focus-visible{outline-color:#000}
+</style>
+<div id="giris" hidden><h1>Atış Cari</h1><p>Müşteri hesaplarını görmek için Google hesabınla giriş yap.</p><button id="gir">Google ile giriş yap</button><p id="gMsg" role="alert"></p></div>
+<div id="app" data-view="home" hidden>
+<aside>
+  <div class="brand"><h1>Atış Cari</h1><button class="plain" id="install" hidden>Mac’e kur</button><button class="plain" id="cik" hidden>Çıkış</button></div>
+  <div class="total"><span>Toplam alacağım</span><b class="n" id="sum">…</b><span id="sumNote"></span></div>
+  <div class="find"><input id="q" type="search" placeholder="Müşteri ara" aria-label="Müşteri ara"><button class="main" id="newCust">+ Müşteri</button></div>
+  <div id="list"><p class="empty dim">Kayıtlar yükleniyor…</p></div>
+  <div class="foot"><button class="plain" id="genEks">Genel döküm</button><button class="plain" id="imp">Excel’den aktar</button><button class="plain" id="bak">Yedek indir</button><button class="plain" id="arcT" hidden></button></div>
+</aside>
+
+<style>
+main{overflow:hidden;height:100%}
+#home{height:100%;overflow-y:auto;padding:24px 28px 40px;display:grid;gap:36px;align-content:start}
+#home section{border-top:4px solid var(--ink);padding-top:12px;max-width:1100px}
+#home h2{font-size:24px;margin-bottom:12px}
+.fig{display:flex;flex-wrap:wrap;gap:8px 40px;margin-bottom:16px}.fig b{display:block;font-size:26px;font-stretch:112%}
+.fig i{display:inline-block;width:12px;height:12px;background:var(--ink);margin-right:6px}.fig i.r{background:var(--red)}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:190px}
+.bars div{display:grid;grid-template-rows:minmax(0,1fr) 22px;text-align:center;font-size:13px}
+.bars span{display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--ink)}
+.bars i{flex:1;background:var(--ink)}.bars i+i{background:var(--red)}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.row button{min-height:36px;font-size:14px;padding:0 10px}
+.row a{color:inherit;font-weight:700}
+.row .act{display:flex;gap:8px;align-items:center;justify-content:end;flex-wrap:wrap}
+
+#cust{height:100%;display:flex;flex-direction:column}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:16px 28px;border-bottom:4px solid var(--ink)}
+.top h2{font-size:30px;overflow-wrap:anywhere}.top>div:first-of-type{flex:1 1 260px}
+.top p{margin:4px 0 0}
+#back{display:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+#led{flex:1;overflow:auto;padding:0 28px}
+table{width:100%;border-collapse:collapse}
+#led th{position:sticky;top:0;background:var(--bg);text-align:left;font-size:14px;padding:10px 8px;border-bottom:1px solid var(--ink);z-index:1}
+#led td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+#led tbody tr{cursor:pointer}#led tbody tr:hover{background:var(--soft)}
+#led :is(th,td).m{text-align:right}
+#led small{display:block;font-size:13px}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--redt);border:1px solid;padding:0 6px;margin:3px 0 0 8px}
+.sums{display:grid;grid-template-columns:repeat(3,auto);justify-content:end;gap:4px 36px;padding:12px 36px;border-top:4px solid var(--ink);text-align:right}
+.sums b{display:block;font-size:22px;font-stretch:108%}
+.sums div:last-child b{font-size:28px;color:var(--redt)}
+@media(max-width:860px){
+  #app{display:block;height:auto}
+  aside{border:0;overflow:visible}#list{overflow:visible}
+  main{height:auto;overflow:visible}
+  #home{height:auto;padding:24px 16px 40px}
+  [data-view=cust] aside,[data-view=home] #cust,[data-view=cust] #home{display:none!important}
+  #cust{height:100dvh}
+  #back{display:block}
+  .top{padding:10px 16px;gap:8px 12px}.top h2{font-size:22px}.top>div:first-of-type{flex:1 1 200px}
+  .acts{width:100%}.acts button{flex:1 1 auto;padding:0 6px;font-size:15px;white-space:nowrap}
+  #led{padding:0 16px}#led table,#led tbody{display:block}#led thead{display:none}
+  #led tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px 0;border-bottom:1px solid var(--line)}
+  #led td{border:0;padding:0}#led td:empty{display:none}
+  #led .a{grid-column:1;grid-row:1}#led .m{grid-column:2;grid-row:1;padding-left:12px;font-weight:700}
+  #led .d{grid-column:1;grid-row:2;color:var(--dim);font-size:14px}#led .f{grid-column:1/-1;grid-row:3;color:var(--dim);font-size:14px}
+  #led .b{grid-column:2;grid-row:2;color:var(--dim);font-size:14px;font-weight:400}
+  #led .m.al::before{content:"− "}
+  .sums{grid-template-columns:auto auto 1fr;gap:4px 14px;padding:10px 16px;justify-content:stretch;font-size:13px}
+  .sums b{font-size:15px}.sums div:last-child b{font-size:20px}
+  .row{grid-template-columns:minmax(0,1fr) auto}.row>:first-child{grid-column:1/-1;font-size:14px}
+}
+</style>
+<main>
+  <div id="home">
+    <section id="cekS" hidden><h2>Bekleyen çekler</h2><div id="cek"></div></section>
+    <section><h2 id="yT"></h2><div class="fig" id="yF"></div><div class="bars" id="yB" role="img" aria-label="Aylara göre yapılan iş ve alınan para"></div></section>
+    <section><h2>Son hareketler</h2><div id="son"></div></section>
+  </div>
+  <div id="cust" hidden>
+    <div class="top"><button id="back" aria-label="Müşterilere dön">←</button><div><h2 id="cAd"></h2><p class="dim" id="cInfo"></p></div>
+      <div class="acts"><button class="main" id="addB">+ İş ekle</button><button class="main" id="addA">+ Tahsilat</button><button id="eks">Ekstre</button><button id="edC">Düzenle</button></div></div>
+    <div id="led" tabindex="0" aria-label="Hesap hareketleri"></div>
+    <div class="sums"><div>Toplam borç<b class="n" id="sB"></b></div><div>Alınan<b class="n" id="sA"></b></div><div>Kalan<b class="n" id="sK"></b></div></div>
+  </div>
+</main>
+</div>
+
+<style>
+dialog{border:0;border-top:8px solid var(--red);background:var(--bg);color:var(--ink);width:min(520px,100vw);max-width:100vw;max-height:94dvh;padding:20px;overflow-y:auto}
+dialog::backdrop{background:#0009}
+dialog h2{font-size:24px;margin-bottom:14px}
+dialog form{display:grid;gap:14px}
+dialog label{display:grid;gap:4px;font-weight:600;font-size:15px}
+dialog label input,dialog label select,dialog label textarea{font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--ink)}
+.seg label{flex:1 1 auto;display:block;position:relative}
+.seg input{position:absolute;inset:0;opacity:0;min-height:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:44px;padding:0 10px}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
+.end{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.end .l{margin-right:auto;color:var(--redt)}
+.err{color:var(--redt);font-weight:600;margin:0}.err:empty{display:none}
+.tut{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.pick{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pick input{width:20px;min-height:20px;height:20px}.pick small{grid-column:2/-1;font-weight:400}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 16px;z-index:9;display:flex;gap:12px;align-items:center;max-width:92vw}
+#toast button{border:0;text-decoration:underline;padding:0 6px;min-height:36px}#toast button:hover{background:none}
+</style>
+<dialog id="dRec"><h2 id="rT"></h2><form id="fRec" novalidate>
+  <div class="seg" id="segB"><label><input type="radio" name="tur" value="fatura" id="tF"><span>Faturalı</span></label><label><input type="radio" name="tur" value="is" id="tI"><span>Faturasız iş</span></label></div>
+  <div class="seg" id="segA"><label><input type="radio" name="yon" value="nakit" id="yN"><span>Nakit</span></label><label><input type="radio" name="yon" value="havale" id="yH"><span>Havale</span></label><label><input type="radio" name="yon" value="pos" id="yP"><span>POS</span></label><label><input type="radio" name="yon" value="cek" id="yC"><span>Çek</span></label><label><input type="radio" name="yon" value="takas" id="yT2"><span>Mal / takas</span></label></div>
+  <label>Tutar (KDV dahil, TL)<span class="tut"><input id="rTut" inputmode="decimal" autocomplete="off" placeholder="0,00"><button type="button" id="kdv">+%20 KDV</button></span></label>
+  <div class="two"><label>Tarih<input id="rTar" type="date"></label><label id="lNo">Fatura no<input id="rNo" autocomplete="off"></label><label id="lVade">Çek vadesi<input id="rVade" type="date"></label></div>
+  <label id="lDur">Çek durumu<select id="rDur"><option value="bekliyor">Bekliyor</option><option value="">Belirtilmemiş</option><option value="tahsil">Tahsil edildi</option><option value="karsiliksiz">Karşılıksız (bakiyeden düşmez)</option></select></label>
+  <label>Açıklama<input id="rAc" autocomplete="off"></label>
+  <label>Not (ekstrede çıkmaz)<input id="rNot" autocomplete="off"></label>
+  <p class="err" id="rErr" role="alert"></p>
+  <div class="end"><button type="button" class="l" id="rSil">Sil</button><button type="button" data-x>Vazgeç</button><button class="main" id="rOk">Kaydet</button></div>
+</form></dialog>
+
+<dialog id="dCus"><h2 id="uT"></h2><form id="fCus" novalidate>
+  <label>Müşteri adı<input id="uAd" autocomplete="off"></label><label>Telefon<input id="uTel" type="tel" autocomplete="off"></label><label>Not<textarea id="uNot" rows="2"></textarea></label>
+  <p class="err" id="uErr" role="alert"></p>
+  <div class="end"><button type="button" class="l" id="uSil">Sil</button><button type="button" id="uArs">Arşivle</button><button type="button" data-x>Vazgeç</button><button class="main">Kaydet</button></div>
+</form></dialog>
+
+<dialog id="dEks"><h2 id="eT"></h2><form id="fEks">
+  <div class="seg"><label><input type="radio" name="kap" value="hepsi" id="kH" checked><span>Tüm hareketler</span></label><label><input type="radio" name="kap" value="fatura" id="kF"><span>Sadece faturalar</span></label></div>
+  <label>Dönem<select id="eD"><option value="hepsi">Tüm zamanlar</option><option value="yil">Bu yıl</option><option value="gyil">Geçen yıl</option><option value="ay">Bu ay</option><option value="gay">Geçen ay</option><option value="ozel">Tarih seç</option></select></label>
+  <div class="two" id="eO" hidden><label>Başlangıç<input id="e1" type="date"></label><label>Bitiş<input id="e2" type="date"></label></div>
+  <p id="eS" style="margin:0"></p><p class="err" id="eErr" role="alert"></p>
+  <div class="end"><button type="button" data-x>Kapat</button><button type="button" id="eX">Excel indir</button><button type="button" class="main" id="eP">PDF indir</button></div>
+</form></dialog>
+
+<dialog id="dImp"><h2>Excel’den aktar</h2><form id="fImp">
+  <p style="margin:0">Her müşterinin ayrı sayfada olduğu dosyayı seç. Sütunlar: Tarih, Fatura No., Açıklama, Borç, Alacak.</p>
+  <input type="file" id="iF" accept=".xlsx" aria-label="Excel dosyası"><div id="iL"></div><p class="err" id="iErr" role="alert"></p>
+  <div class="end"><button type="button" data-x>Vazgeç</button><button class="main" id="iOk" disabled>Aktar</button></div>
+</form></dialog>
+
+<dialog id="dSor"><h2 id="sT"></h2><p id="sM"></p><div class="end"><button type="button" data-x>Vazgeç</button><button type="button" class="main" id="sOk"></button></div></dialog>
+<dialog id="dPay"><h2>Dosya hazır</h2><p id="payAd"></p><div class="end"><button type="button" data-x>Vazgeç</button><button type="button" class="main" id="payOk">Paylaş</button></div></dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>Geri al</button></div>
+
+<script type="module" src="bulut.js"></script>
+<script type="module" src="cari.js"></script>
+</body></html>
