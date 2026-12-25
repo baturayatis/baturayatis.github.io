@@ -15,6 +15,7 @@ const low = s => String(s ?? '').toLocaleLowerCase('tr');
 const gun = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const YON = {nakit: 'Nakit', havale: 'Havale', pos: 'POS', cek: 'Çek', takas: 'Mal / takas'};
 const DUR = {bekliyor: 'bekliyor', tahsil: 'tahsil edildi', karsiliksiz: 'karşılıksız'};
+const POS_DUR = {bekliyor: 'Bekliyor', yatti: 'Hesaba yattı'};
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 let db = null, dl = null, C = new Map(), loaded = false, sel = '', arsiv = false, rec = null, cus = null, eks = null, sheets = [], shown = '';
@@ -46,7 +47,7 @@ const active = () => all().filter(c => !c.arsiv);
 /* ---------- ekran ---------- */
 function render() {
   const act = active(), top = act.reduce((s, c) => s + Math.max(c.K, 0), 0), eksi = act.filter(c => c.K < 0), borclu = act.filter(c => c.K > 0).length;
-  $('sum').textContent = tl(top) + ' TL';
+  $('sum').textContent = tl(top) + ' TL'; $('sum').classList.toggle('zero', top === 0);
   $('sumNote').textContent = borclu ? borclu + ' müşteride açık bakiye var' : 'Açık bakiye yok';
   if (eksi.length) $('sumNote').textContent += `, ${eksi.length} müşteri ${tl(-eksi.reduce((s, c) => s + c.K, 0))} TL alacaklı`;
   renderList();
@@ -61,7 +62,7 @@ function render() {
 function renderList() {
   const q = low($('q').value.trim());
   const L = all().filter(c => !!c.arsiv === arsiv && low(c.ad).includes(q)).sort((a, b) => b.K - a.K || a.ad.localeCompare(b.ad, 'tr'));
-  $('list').innerHTML = L.map(c => `<button data-c="${esc(c.id)}" aria-current="${c.id === sel}"><strong>${esc(c.ad)}</strong><span class="n ${c.K > 0 ? 'red' : c.K < 0 ? 'credit' : 'dim'}">${tl(c.K)}</span><small class="dim">${acikMetin(c)}</small></button>`).join('')
+  $('list').innerHTML = L.map(c => `<button data-c="${esc(c.id)}" aria-current="${c.id === sel}"><span class="customer-avatar avatar-${(c.ad.codePointAt(0) || 0) % 5}" aria-hidden="true">${esc(c.ad.trim().split(/\s+/).slice(0,2).map(w => Array.from(w)[0] || '').join('').toLocaleUpperCase('tr'))}</span><strong>${esc(c.ad)}</strong><span class="n ${c.K > 0 ? 'red' : c.K < 0 ? 'credit' : 'dim'}">${tl(c.K)}</span><small class="dim">${acikMetin(c)}</small></button>`).join('')
     || `<p class="empty dim">${q ? 'Bu isimde müşteri yok.' : 'Henüz müşteri yok. “+ Müşteri” ile ekle veya Excel’den aktar.'}</p>`;
 }
 function acikMetin(c) {
@@ -86,13 +87,34 @@ function renderHome(act) {
     const d = r.vade ? gun(today(), r.vade) : null;
     return `<div class="row"><span class="n">${tr(r.vade) || 'Vade yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><br><small class="${d !== null && d < 0 ? 'red' : 'dim'}">${d === null ? '' : d < 0 ? 'Vadesi ' + -d + ' gün önce geldi' : d ? d + ' gün kaldı' : 'Vadesi bugün'}</small></span><span class="act"><b class="n">${tl(r.tut)}</b><button data-tah="${esc(c.id)}/${esc(r.rid)}">Tahsil edildi</button></span></div>`;
   }).join('');
+  renderPos(all());
   $('son').innerHTML = son.sort((a, b) => (a[1].sd || '') < (b[1].sd || '') ? 1 : (a[1].sd || '') > (b[1].sd || '') ? -1 : (b[1].i || 0) - (a[1].i || 0)).slice(0, 12).map(([c, r]) =>
     `<div class="row"><span class="n dim">${tr(r.t) || 'Tarih yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><br><small class="dim">${esc(r.ac)}</small></span><b class="n ${r.g === 'a' ? 'credit' : 'red'}">${r.g === 'a' ? '− ' : ''}${tl(r.tut)}</b></div>`).join('') || '<p class="dim">Henüz hareket yok.</p>';
+}
+// POS takibi müşteri bakiyesinden bağımsızdır; eski işaretlenmemiş kayıtlar bekleyen tutara dahil edilmez.
+function renderPos(cs) {
+  const pending = [], unknown = [];
+  for (const c of cs) for (const r of c.rows) if (r.g === 'a' && r.tur === 'pos' && r.posDur !== 'yatti') {
+    (r.posDur === 'bekliyor' ? pending : unknown).push([c, r]);
+  }
+  $('posS').hidden = !pending.length && !unknown.length;
+  $('posTotal').textContent = tl(pending.reduce((sum, [, r]) => sum + r.tut, 0)) + ' TL';
+  $('posCount').textContent = pending.length + ' bekleyen ödeme';
+  const row = ([c, r], takip) => {
+    const d = r.posVade ? gun(today(), r.posVade) : null;
+    const status = !takip ? 'Takip durumu belirtilmedi' : !r.posVade ? 'Yatış tarihi belirtilmedi' : d < 0 ? (-d) + ' gün gecikti' : d === 0 ? 'Bugün bekleniyor' : d + ' gün kaldı';
+    return `<div class="row pos-row"><span class="n pos-date">${r.posVade ? esc(tr(r.posVade)) : 'Tarih yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><small class="dim pos-description">${esc(r.ac)} · ${esc(tr(r.t) || 'İşlem tarihi yok')}</small><small class="${takip && d !== null && d < 0 ? 'red' : 'dim'}">${status}</small></span><span class="act"><b class="n">${tl(r.tut)} TL</b><span class="pos-actions"><button data-pos-edit="${esc(c.id)}/${esc(r.rid)}">${takip ? 'Düzenle' : 'Takibi ayarla'}</button>${takip ? `<button class="pos-paid" data-pos-paid="${esc(c.id)}/${esc(r.rid)}">Hesaba yattı</button>` : ''}</span></span></div>`;
+  };
+  $('posList').innerHTML = pending.sort((a, b) => (a[1].posVade || '9999').localeCompare(b[1].posVade || '9999')).map(x => row(x, true)).join('') || '<p class="dim pos-empty">Bekleyen POS ödemesi yok.</p>';
+  $('posUnknown').hidden = !unknown.length;
+  $('posUnknownCount').textContent = 'Takibi ayarlanmamış eski POS kayıtları (' + unknown.length + ')';
+  $('posUnknownList').innerHTML = unknown.sort((a, b) => (b[1].sd || '').localeCompare(a[1].sd || '')).map(x => row(x, false)).join('');
 }
 function sub(r) {
   const s = [];
   if (r.g === 'b' && r.tur === 'is') s.push('Faturasız iş');
   if (r.g === 'a' && r.tur) s.push(YON[r.tur] + (r.tur === 'cek' ? (r.vade ? ', vade ' + tr(r.vade) : '') + (r.dur ? ', ' + DUR[r.dur] : '') : ''));
+  if (r.g === 'a' && r.tur === 'pos') s.push((r.posVade ? 'Yatış: ' + tr(r.posVade) + ' · ' : '') + (POS_DUR[r.posDur] || 'POS takibi belirtilmedi'));
   if (r.not) s.push('Not: ' + r.not);
   return s.map(x => `<small class="dim">${esc(x)}</small>`).join('') + (r.acik > 0 ? `<span class="tag n">${r.acik < r.tut ? 'Kalan ' + tl(r.acik) : 'Ödenmedi'}</span>` : '');
 }
@@ -100,9 +122,10 @@ function renderCust(c) {
   $('cAd').textContent = c.ad;
   $('cInfo').textContent = [acikMetin(c), c.tel, c.not].filter(Boolean).join(' · ');
   $('sB').textContent = tl(c.B); $('sA').textContent = tl(c.A); $('sK').textContent = tl(c.K); $('sK').classList.toggle('red', c.K > 0);
+  for (const [id, v] of [['sB', c.B], ['sA', c.A], ['sK', c.K]]) $(id).classList.toggle('zero', v === 0);
   const box = $('led'), keep = box.scrollTop, end = box.scrollHeight - keep - box.clientHeight < 40;
   box.innerHTML = c.rows.length ? `<table><thead><tr><th>Tarih</th><th>Fatura no</th><th>Açıklama</th><th class="m">Borç</th><th class="m">Alınan</th><th class="m">Bakiye</th></tr></thead><tbody>` + c.rows.map(r =>
-    `<tr data-r="${esc(r.rid)}" tabindex="0"><td class="d n">${tr(r.t) || 'Tarih yok'}</td><td class="f">${esc(r.no)}</td><td class="a">${esc(r.ac)}${sub(r)}</td><td class="m n red">${r.g === 'b' ? tl(r.tut) : ''}</td><td class="m al n credit">${r.g === 'a' ? tl(r.tut) : ''}</td><td class="m b n ${r.bak > 0 ? 'red' : ''}">${tl(r.bak)}</td></tr>`).join('') + '</tbody></table>'
+    `<tr data-r="${esc(r.rid)}" tabindex="0"><td class="d n">${tr(r.t) || 'Tarih yok'}</td><td class="f">${esc(r.no)}</td><td class="a">${esc(r.ac)}${sub(r)}</td><td class="m n ${r.tut === 0 ? 'zero' : 'red'}">${r.g === 'b' ? tl(r.tut) : ''}</td><td class="m al n ${r.tut === 0 ? 'zero' : 'credit'}">${r.g === 'a' ? tl(r.tut) : ''}</td><td class="m b n ${r.bak > 0 ? 'red' : r.bak === 0 ? 'zero' : ''}">${tl(r.bak)}</td></tr>`).join('') + '</tbody></table>'
     : '<p class="empty dim">Bu müşteride kayıt yok. Yaptığın işi veya aldığın parayı yukarıdan ekle.</p>';
   box.scrollTop = shown !== c.id || end ? box.scrollHeight : keep;
   shown = c.id;
@@ -152,17 +175,20 @@ const setRadio = (n, v) => document.querySelectorAll(`input[name=${n}]`).forEach
 function openRec(cid, g, rid, vals) {
   const o = rid && C.get(cid)?.rows.find(r => r.rid === rid);
   rec = {cid, g, rid: rid || newId(), old: o || null, yeni: !o};
-  const v = vals || (o ? {tut: tl(o.tut), t: o.t, no: o.no, ac: o.ac, not: o.not, vade: o.vade, dur: o.dur, tur: o.tur}
-    : {tut: '', t: today(), tur: g === 'b' ? 'fatura' : 'nakit', ac: '', dur: 'bekliyor'});
+  const v = vals || (o ? {tut: tl(o.tut), t: o.t, no: o.no, ac: o.ac, not: o.not, vade: o.vade, dur: o.dur, tur: o.tur, posVade: o.posVade, posDur: o.posDur}
+    : {tut: '', t: today(), tur: g === 'b' ? 'fatura' : 'nakit', ac: '', dur: 'bekliyor', posDur: 'bekliyor'});
   $('rT').textContent = (o ? 'Kaydı düzenle' : g === 'b' ? 'Yeni iş / fatura' : 'Para alındı') + ': ' + (C.get(cid)?.ad || '');
   $('rTut').value = v.tut; $('rTar').value = v.t || ''; $('rNo').value = v.no || ''; $('rAc').value = v.ac || ''; $('rNot').value = v.not || '';
   $('rVade').value = v.vade || ''; $('rDur').value = v.dur || '';
+  $('rPosVade').value = v.posVade || ''; $('rPosDur').value = v.posDur || '';
   setRadio(g === 'b' ? 'tur' : 'yon', v.tur); $('rErr').textContent = ''; $('rSil').hidden = !o;
   recUI(); $('dRec').showModal(); if (!o) $('rTut').focus();
 }
 function recUI() {
   const b = rec.g === 'b', cek = !b && radio('yon') === 'cek', fat = b && radio('tur') === 'fatura';
   $('segB').hidden = !b; $('segA').hidden = b; $('lNo').hidden = !fat; $('lVade').hidden = $('lDur').hidden = !cek; $('kdv').hidden = !b;
+  const pos = !b && radio('yon') === 'pos';
+  $('lPosVade').hidden = $('lPosDur').hidden = $('posHelp').hidden = !pos;
   $('rAc').placeholder = b ? (fat ? 'Kesilen Fatura' : 'Yapılan iş') : cek ? 'Alınan Çek' : radio('yon') === 'takas' ? 'Alınan mal' : 'Yapılan Tahsilat';
 }
 $('fRec').addEventListener('change', recUI);
@@ -177,6 +203,8 @@ $('fRec').onsubmit = async e => {
   if (cek && !$('rVade').value && !(o?.tur === 'cek' && !o.vade)) return $('rErr').textContent = 'Çekin vade tarihini seç.';
   const r = {g: rec.g, tur, t, sd: t || o?.sd || '', i: o?.i || Date.now(), no: tur === 'fatura' ? $('rNo').value.trim() : '', ac: $('rAc').value.trim() || $('rAc').placeholder,
     tut, not: $('rNot').value.trim(), vade: cek ? $('rVade').value : '', dur: cek ? $('rDur').value : ''};
+  if (tur === 'pos' && !b) { r.posVade = $('rPosVade').value; r.posDur = $('rPosDur').value; }
+  else if (o?.tur === 'pos' || o?.posVade || o?.posDur) { r.posVade = ''; r.posDur = ''; }
   const no = low(r.no), ayni = no && all().flatMap(c => c.rows.map(x => [c, x])).find(([, x]) => x.rid !== rec.rid && low(x.no) === no);
   if (ayni && rec.uyar !== no) { rec.uyar = no; return $('rErr').textContent = `Bu fatura no ${ayni[0].ad} hesabında zaten var. Yine de eklemek için tekrar Kaydet’e bas.`; }
   if (await busy($('rOk'), $('rErr'), () => saveRec(rec.cid, rec.rid, r))) { $('dRec').close(); toast('Kaydedildi'); }
@@ -316,13 +344,13 @@ async function yedek() {
   for (const c of all()) {
     let ad = c.ad.replace(/[*?:\\/[\]]/g, ' ').slice(0, 28).trim() || 'Müşteri', n = ad, i = 2; while (used.has(low(n))) n = ad + ' ' + i++; used.add(low(n));
     const s = wb.addWorksheet(n, {views: [{state: 'frozen', ySplit: 1}]});
-    s.addRow(['Sıra', 'Tarih', 'Fatura No.', 'Açıklama', 'Borç (kdv dahil)', 'Alacak', 'Bakiye', 'Tür', 'Çek vadesi', 'Not']).font = {bold: true};
+    s.addRow(['Sıra', 'Tarih', 'Fatura No.', 'Açıklama', 'Borç (kdv dahil)', 'Alacak', 'Bakiye', 'Tür', 'Çek vadesi', 'Not', 'POS yatış tarihi', 'POS durumu']).font = {bold: true};
     c.rows.forEach((r, j) => {
-      const q = s.addRow([j + 1, r.t ? new Date(r.t + 'T00:00:00Z') : null, r.no || null, r.ac, r.g === 'b' ? r.tut / 100 : null, r.g === 'a' ? alt(r) / 100 : null, r.bak / 100, r.g === 'b' ? (r.tur === 'is' ? 'Faturasız iş' : 'Fatura') : (YON[r.tur] || 'Tahsilat') + (r.tur === 'cek' ? ' ' + (DUR[r.dur] || '') + (r.dur === 'karsiliksiz' ? ' ' + tl(r.tut) : '') : ''), r.vade ? new Date(r.vade + 'T00:00:00Z') : null, r.not || null]);
-      q.getCell(2).numFmt = q.getCell(9).numFmt = 'dd.mm.yyyy';
+      const q = s.addRow([j + 1, r.t ? new Date(r.t + 'T00:00:00Z') : null, r.no || null, r.ac, r.g === 'b' ? r.tut / 100 : null, r.g === 'a' ? alt(r) / 100 : null, r.bak / 100, r.g === 'b' ? (r.tur === 'is' ? 'Faturasız iş' : 'Fatura') : (YON[r.tur] || 'Tahsilat') + (r.tur === 'cek' ? ' ' + (DUR[r.dur] || '') + (r.dur === 'karsiliksiz' ? ' ' + tl(r.tut) : '') : ''), r.vade ? new Date(r.vade + 'T00:00:00Z') : null, r.not || null, r.tur === 'pos' && r.posVade ? new Date(r.posVade + 'T00:00:00Z') : null, r.tur === 'pos' ? POS_DUR[r.posDur] || null : null]);
+      q.getCell(2).numFmt = q.getCell(9).numFmt = q.getCell(11).numFmt = 'dd.mm.yyyy';
     });
     const L = s.rowCount, f = s.addRow([null, null, null, 'TOPLAM', {formula: `SUM(E2:E${Math.max(L, 2)})`, result: c.B / 100}, {formula: `SUM(F2:F${Math.max(L, 2)})`, result: c.A / 100}, {formula: `E${L + 1}-F${L + 1}`, result: c.K / 100}]); f.font = {bold: true};
-    [6, 12, 20, 40, 16, 15, 15, 20, 12, 30].forEach((w, i) => s.getColumn(i + 1).width = w); [5, 6, 7].forEach(i => s.getColumn(i).numFmt = '#,##0.00');
+    [6, 12, 20, 40, 16, 15, 15, 20, 12, 30, 18, 19].forEach((w, i) => s.getColumn(i + 1).width = w); [5, 6, 7].forEach(i => s.getColumn(i).numFmt = '#,##0.00');
   }
   return wb.xlsx.writeBuffer();
 }
@@ -358,7 +386,7 @@ function oku(ws) {
   let H = null, hr = 0;
   for (let r = 1; r <= Math.min(ws.rowCount, 15) && !H; r++) {
     const h = {}; ws.getRow(r).eachCell((c, i) => { const s = low(val(c)).trim();
-      if (s === 'tarih') h.t = i; else if (s.startsWith('fatura no')) h.no = i; else if (s.startsWith('açıklama')) h.ac = i; else if (s.startsWith('borç')) h.b = i; else if (s.startsWith('alacak') || s.startsWith('alınan')) h.a = i; else if (s === 'bakiye') h.k = i; else if (s.startsWith('sıra')) h.s = i; else if (s === 'tür') h.tur = i; else if (s === 'çek vadesi') h.v = i; else if (s === 'adet') h.ad = i; else if (s.length > 1 && s !== 'not') (h.x ||= {})[i] = String(val(c)).trim(); });
+      if (s === 'tarih') h.t = i; else if (s.startsWith('fatura no')) h.no = i; else if (s.startsWith('açıklama')) h.ac = i; else if (s.startsWith('borç')) h.b = i; else if (s.startsWith('alacak') || s.startsWith('alınan')) h.a = i; else if (s === 'bakiye') h.k = i; else if (s.startsWith('sıra')) h.s = i; else if (s === 'tür') h.tur = i; else if (s === 'çek vadesi') h.v = i; else if (s === 'pos yatış tarihi') h.pv = i; else if (s === 'pos durumu') h.ps = i; else if (s === 'adet') h.ad = i; else if (s.length > 1 && s !== 'not') (h.x ||= {})[i] = String(val(c)).trim(); });
     if (h.t && h.b && h.a) { H = h; hr = r; }
   }
   if (!H) { // başlık satırı olmayan sayfa: bilinen sütun düzeni ve altında TOPLAM varsa kabul et
@@ -387,9 +415,11 @@ function oku(ws) {
     if (b || (bos && !od)) { B += b; ek('b', T ? (T.startsWith('faturasız') ? 'is' : 'fatura') : no || gib || /kes\S*n fatura|fatura(sı|ların)(\s|$)|e-?arşiv/.test(L) ? 'fatura' : 'is', b); }
     if (a || kars || od) {
       A += a;
-      const cek = T.startsWith('çek') || /(^|\s)çek(?=$|[\s(:,.-])/.test(L);
-      const tur = cek ? 'cek' : T.startsWith('mal') || (/al[ıi]nan/.test(L) && !/tahsilat|para|ödeme|ücret|havale|nakit|avans/.test(L)) ? 'takas' : /(^|\s)pos(\s|$)/.test(L + ' ' + T) ? 'pos' : /havale|eft|banka/.test(L + T) ? 'havale' : /nakit|elden/.test(L + T) ? 'nakit' : '';
-      ek('a', tur, a || kars, cek ? {vade: tarih(g(r, H.v)) || tarih(ac), dur: kars ? 'karsiliksiz' : T.includes('tahsil') ? 'tahsil' : T.includes('bekliyor') || !((tarih(g(r, H.v)) || tarih(ac)) < today()) ? 'bekliyor' : ''} : {});
+      const cek = T !== 'pos' && (T.startsWith('çek') || /(^|\s)çek(?=$|[\s(:,.-])/.test(L));
+      const tur = cek ? 'cek' : T === 'pos' ? 'pos' : T.startsWith('mal') || (/al[ıi]nan/.test(L) && !/tahsilat|para|ödeme|ücret|havale|nakit|avans/.test(L)) ? 'takas' : /(^|\s)pos(\s|$)/.test(L + ' ' + T) ? 'pos' : /havale|eft|banka/.test(L + T) ? 'havale' : /nakit|elden/.test(L + T) ? 'nakit' : '';
+      const pd = low(g(r, H.ps)).trim();
+      const posMeta = tur === 'pos' && (H.pv || H.ps) ? {posVade: tarih(g(r, H.pv)), posDur: pd === 'bekliyor' ? 'bekliyor' : pd === 'hesaba yattı' || pd === 'yatti' ? 'yatti' : ''} : {};
+      ek('a', tur, a || kars, cek ? {vade: tarih(g(r, H.v)) || tarih(ac), dur: kars ? 'karsiliksiz' : T.includes('tahsil') ? 'tahsil' : T.includes('bekliyor') || !((tarih(g(r, H.v)) || tarih(ac)) < today()) ? 'bekliyor' : ''} : posMeta);
     }
   }
   return n ? {ad: ws.name.trim(), k, n, B, A, tarihsiz, uyum: sB === null ? null : sB === B && sA === A} : null;
@@ -415,6 +445,8 @@ $('fImp').onsubmit = async e => {
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
 $('q').oninput = renderList;
 $('list').onclick = e => { const b = e.target.closest('[data-c]'); if (b) go(b.dataset.c); };
+$('goOverview').onclick = () => { if (sel) go(''); else if (matchMedia('(max-width:860px)').matches) $('home').scrollIntoView({block: 'start'}); else $('home').scrollTop = 0; };
+$('goCustomers').onclick = () => document.querySelector('aside').scrollIntoView({block: 'start'});
 $('newCust').onclick = () => openCus(); $('edC').onclick = () => openCus(sel); $('back').onclick = () => go('');
 document.querySelector('.brand h1').onclick = () => go(''); document.querySelector('.brand h1').style.cursor = 'pointer';
 $('addB').onclick = () => openRec(sel, 'b'); $('addA').onclick = () => openRec(sel, 'a');
@@ -425,11 +457,20 @@ const openRow = e => { const r = e.target.closest('[data-r]'); if (r) openRec(se
 $('led').onclick = openRow; $('led').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); openRow(e); } };
 $('cek').onclick = e => { const b = e.target.closest('[data-tah]'); if (!b) return; const [c, r] = b.dataset.tah.split('/'); b.disabled = true;
   write(c, d => d.update({k: {[r]: {dur: 'tahsil'}}})).then(() => toast('Çek tahsil edildi', () => write(c, d => d.update({k: {[r]: {dur: 'bekliyor'}}})).catch(e => toast(hata(e)))), e => { b.disabled = false; toast(hata(e)); }); };
+$('posS').onclick = e => {
+  const edit = e.target.closest('[data-pos-edit]'), paid = e.target.closest('[data-pos-paid]');
+  if (edit) { const [cid, rid] = edit.dataset.posEdit.split('/'); const r = C.get(cid)?.rows.find(x => x.rid === rid); if (r?.tur === 'pos') openRec(cid, 'a', rid); return; }
+  if (!paid) return;
+  const [cid, rid] = paid.dataset.posPaid.split('/'), r = C.get(cid)?.rows.find(x => x.rid === rid);
+  if (r?.tur !== 'pos' || r.posDur !== 'bekliyor') return;
+  paid.disabled = true;
+  write(cid, d => d.update({k: {[rid]: {posDur: 'yatti'}}})).then(() => toast('POS ödemesi hesaba yattı', () => write(cid, d => d.update({k: {[rid]: {posDur: 'bekliyor'}}})).catch(e => toast(hata(e)))), e => { paid.disabled = false; toast(hata(e)); });
+};
 addEventListener('hashchange', route);
 
 /* ---------- başlat ---------- */
 const hot = window.claude?.hot;
-hot?.snapshot(() => ({f: $('dRec').open ? {w: 'r', cid: rec.cid, g: rec.g, rid: rec.rid, yeni: rec.yeni, v: {tut: $('rTut').value, t: $('rTar').value, no: $('rNo').value, ac: $('rAc').value, not: $('rNot').value, vade: $('rVade').value, dur: $('rDur').value, tur: radio(rec.g === 'b' ? 'tur' : 'yon')}}
+hot?.snapshot(() => ({f: $('dRec').open ? {w: 'r', cid: rec.cid, g: rec.g, rid: rec.rid, yeni: rec.yeni, v: {tut: $('rTut').value, t: $('rTar').value, no: $('rNo').value, ac: $('rAc').value, not: $('rNot').value, vade: $('rVade').value, dur: $('rDur').value, posVade: $('rPosVade').value, posDur: $('rPosDur').value, tur: radio(rec.g === 'b' ? 'tur' : 'yon')}}
   : $('dCus').open ? {w: 'c', id: cus.yeni ? '' : cus.id, v: {ad: $('uAd').value, tel: $('uTel').value, not: $('uNot').value}} : null}));
 let geri = null;
 const setGeri = d => { geri = d?.f || null; if (loaded) don(); };
@@ -457,7 +498,7 @@ window.claude?.use?.('desktop').then(async d => {
   if (!d) return;
   if (d.app) {
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
-    x.fillStyle = '#e4002b'; x.beginPath(); x.roundRect(20, 20, 216, 216, 48); x.fill(); x.fillStyle = '#fff'; x.font = '800 140px Archivo,Helvetica,sans-serif'; x.textAlign = 'center'; x.fillText('₺', 128, 176);
+    x.fillStyle = '#2469dc'; x.beginPath(); x.roundRect(20, 20, 216, 216, 48); x.fill(); x.fillStyle = '#fff'; x.font = '800 140px Archivo,Helvetica,sans-serif'; x.textAlign = 'center'; x.fillText('₺', 128, 176);
     return d.app.dock.setIcon(c.toDataURL('image/png')).catch(console.error);
   }
   const b = $('install'), s = await d.install?.state();

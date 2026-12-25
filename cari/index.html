@@ -12,14 +12,14 @@
 <style>
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f2f3f7, #111217);
-  --surface: light-dark(#ffffff, #1c1e25);
-  --surface-alt: light-dark(#f7f8fa, #252831);
+  --bg: light-dark(#f2f3f7, #141517);
+  --surface: light-dark(#ffffff, #202124);
+  --surface-alt: light-dark(#f7f8fa, #292a2e);
   --ink: light-dark(#242832, #f3f4f8);
-  --dim: light-dark(#626b7b, #a7afbf);
-  --line: light-dark(#e4e7ee, #353945);
-  --control-line: light-dark(#d4d9e3, #434957);
-  --soft: light-dark(#eef2f7, #29303a);
+  --dim: light-dark(#626b7b, #aeb1b9);
+  --line: light-dark(#e4e7ee, #37393e);
+  --control-line: light-dark(#d4d9e3, #484b50);
+  --soft: light-dark(#eef2f7, #303238);
   --accent: light-dark(#1761d7, #81adff);
   --primary: light-dark(#2469dc, #2869d8);
   --primary-hover: light-dark(#1858c6, #3479e8);
@@ -264,6 +264,74 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
 }
 @media (hover: none) { button:hover { border-color: var(--control-line) } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+
+/* Apple Minimal — compact, accessible detail refinements */
+.theme-control { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: var(--surface-alt); border: 1px solid var(--line); border-radius: 12px; min-height: 0 }
+.theme-control button { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--dim) }
+.theme-control button[aria-pressed=true] { color: var(--accent); background: var(--surface); box-shadow: 0 1px 4px light-dark(#172c4920,#00000044) }
+.theme-control button:hover { color: var(--accent); background: var(--soft) }
+.foot { gap: 2px; padding-block: 6px }
+.foot .theme-control { margin-left: auto }
+.find { position: relative }
+.find::before { position: absolute; content: ""; width: 18px; height: 18px; left: 29px; top: 29px; background: var(--dim); pointer-events: none; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M16 16l5 5'/%3E%3C/svg%3E") center/contain no-repeat; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M16 16l5 5'/%3E%3C/svg%3E") center/contain no-repeat }
+#q { padding-left: 38px }
+#q:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+#list button { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 1px 9px; min-height: 58px; padding: 9px 10px; align-items: center }
+#list button .customer-avatar { grid-column: 1; grid-row: 1 / 3; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; font-size: 12px; font-weight: 650; letter-spacing: -.03em; color: var(--accent); background: var(--selected) }
+#list button .avatar-1 { color: light-dark(#287d69,#9bdbc7); background: light-dark(#e2f3ed,#29453c) }
+#list button .avatar-2 { color: light-dark(#7954a9,#d0b2f5); background: light-dark(#f0eafa,#3e3151) }
+#list button .avatar-3 { color: light-dark(#976128,#efca8f); background: light-dark(#f9eddb,#493e2d) }
+#list button .avatar-4 { color: light-dark(#4d738c,#a9cee7); background: light-dark(#e6f0f7,#30414c) }
+#list button strong { grid-column: 2; font-size: 14px }
+#list button > .n { grid-column: 3; font-size: 13px }
+#list small { grid-column: 2 / -1; font-size: 11px }
+#led td { padding-block: 9px }
+#led th { padding-block: 11px }
+.zero, #sum.zero, #led td.zero, .sums #sB.zero, .sums #sA.zero, .sums #sK.zero { color: var(--dim) }
+.sums > div:last-child { border-color: var(--accent); background: var(--selected) }
+.sums > div:last-child b { font-size: clamp(21px,2.6vw,30px) }
+.sums > div:has(#sK.zero) { background: var(--surface-alt); border-color: var(--line) }
+.acts button { display: inline-flex; align-items: center; justify-content: center; gap: 7px }
+.acts button::before { content: ""; display: inline-block; width: 16px; height: 16px; background: currentColor; flex: 0 0 16px; mask: var(--btn-icon) center/contain no-repeat; -webkit-mask: var(--btn-icon) center/contain no-repeat }
+#addB, #addA { --btn-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") }
+#eks { --btn-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7'/%3E%3C/svg%3E") }
+#edC { --btn-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 20l4-1 12-12-3-3L5 16zM14 7l3 3'/%3E%3C/svg%3E") }
+.pos-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px }
+#home .pos-heading h2 { margin-bottom: 3px }
+#posCount { font-size: 13px }
+#posTotal { color: var(--accent); font-size: 23px; font-weight: 650; letter-spacing: -.025em; text-align: right; margin-left: auto; white-space: normal }
+.pos-date { font-size: 13px; color: var(--dim) }
+.pos-description { display: block; overflow-wrap: anywhere }
+.pos-row small { display: block }
+.pos-row .act > b { color: var(--ink) }
+.pos-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px }
+.pos-paid { color: var(--accent); border-color: var(--line); background: var(--selected) }
+.pos-empty, #posHelp, #posUnknown p { margin: 0; font-size: 13px }
+#posUnknown { margin-top: 14px; border: 1px solid var(--line); border-radius: 11px; padding: 12px }
+#posUnknown summary { cursor: pointer; color: var(--accent); font-weight: 550; font-size: 13px }
+#posUnknown p { margin-top: 8px }
+#posUnknownList { max-height: 420px; overflow-y: auto; overscroll-behavior: contain }
+@media (max-width:1150px) { #led td { padding: 0 } #led tr { padding-block: 10px } }
+@media (max-width:860px) {
+  .sums > div:last-child, .sums > div:has(#sK.zero) { background: transparent; border-color: var(--line) }
+  .sums > div:last-child b { font-size: 22px }
+  .pos-row { grid-template-columns: minmax(0, 1fr) auto }
+  .pos-row .act { max-width: none; grid-column: 2; display: grid; justify-items: end; gap: 6px }
+  .pos-row .pos-actions { grid-column: 1 / -1 }
+  .pos-row .act b { font-size: 13px; white-space: normal }
+  .pos-row .pos-actions button { font-size: 12px; padding: 0 8px }
+  #posTotal { font-size: 20px }
+}
+@media (max-width:480px) {
+  #list button { grid-template-columns: 32px minmax(0, 1fr) minmax(0, 38%); gap: 2px 8px; padding-inline: 8px }
+  .pos-row { grid-template-columns: minmax(0, 1fr) }
+  .pos-row .act { grid-column: 1 / -1; display: flex; justify-content: space-between; flex-wrap: wrap }
+}
+
+.home-link { color: var(--accent) !important; padding-inline: 6px !important; white-space: nowrap }
+.home-back { display: none }
+@media (max-width:860px) { .home-back { display: block; justify-self: start; color: var(--accent) !important; font-size: 14px; padding-inline: 6px } }
+@media (max-width:480px) { #dRec:has(#lPosDur:not([hidden])) form { gap: 10px } }
 </style>
 <script>
 /* Yalnızca görünüm tercihi; hesap verilerine veya oturuma dokunmaz. */
@@ -276,8 +344,8 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
   const apply = () => {
     if (theme === 'system') delete root.dataset.theme;
     else root.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = (theme === 'dark' || (theme === 'system' && system.matches)) ? '#111217' : '#f2f3f7';
-    document.querySelectorAll('.theme-control').forEach(select => { select.value = theme; });
+    document.querySelector('meta[name="theme-color"]').content = (theme === 'dark' || (theme === 'system' && system.matches)) ? '#141517' : '#f2f3f7';
+    document.querySelectorAll('[data-appearance]').forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.appearance === theme)); });
   };
   apply();
   const sync = () => apply();
@@ -285,8 +353,8 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
   else system.addListener(sync);
   document.addEventListener('DOMContentLoaded', () => {
     apply();
-    document.querySelectorAll('.theme-control').forEach(select => select.addEventListener('change', () => {
-      theme = select.value;
+    document.querySelectorAll('[data-appearance]').forEach(button => button.addEventListener('click', () => {
+      theme = button.dataset.appearance;
       try { localStorage.setItem(key, theme); } catch {}
       apply();
     }));
@@ -295,25 +363,27 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
 </script>
 </head><body>
 
-<div id="giris" hidden><div class="giris-card"><h1>Atış Cari</h1><p>Müşteri hesaplarını görmek için Google hesabınla giriş yap.</p><button class="main" id="gir">Google ile giriş yap</button><p id="gMsg" role="alert"></p><select class="theme-control" aria-label="Renk teması"><option value="system">Sistem teması</option><option value="light">Açık tema</option><option value="dark">Koyu tema</option></select></div></div>
+<div id="giris" hidden><div class="giris-card"><h1>Atış Cari</h1><p>Müşteri hesaplarını görmek için Google hesabınla giriş yap.</p><button class="main" id="gir">Google ile giriş yap</button><p id="gMsg" role="alert"></p><div class="theme-control" role="group" aria-label="Renk teması"><button type="button" data-appearance="light" aria-label="Açık tema" title="Açık tema" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg></button><button type="button" data-appearance="dark" aria-label="Koyu tema" title="Koyu tema" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 14.8A9 9 0 0 1 9.2 3.4 9 9 0 1 0 20.6 14.8Z"/></svg></button><button type="button" data-appearance="system" aria-label="Sistem teması" title="Sistem teması" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></button></div></div></div>
 <div id="app" data-view="home" hidden>
 <aside>
-  <div class="brand"><h1>Atış Cari</h1><button class="plain" id="install" hidden>Mac’e kur</button><button class="plain" id="cik" hidden>Çıkış</button></div>
+  <div class="brand"><h1>Atış Cari</h1><button type="button" class="plain home-link" id="goOverview">Genel bakış</button><button class="plain" id="install" hidden>Mac’e kur</button><button class="plain" id="cik" hidden>Çıkış</button></div>
   <div class="total"><span>Toplam alacağım</span><b class="n" id="sum">…</b><span id="sumNote"></span></div>
   <div class="find"><input id="q" type="search" placeholder="Müşteri ara" aria-label="Müşteri ara"><button class="main" id="newCust">+ Müşteri</button></div>
   <div id="list"><p class="empty dim">Kayıtlar yükleniyor…</p></div>
-  <div class="foot"><button class="plain" id="genEks">Genel döküm</button><button class="plain" id="imp">Excel’den aktar</button><button class="plain" id="bak">Yedek indir</button><button class="plain" id="arcT" hidden></button><select class="theme-control" aria-label="Renk teması"><option value="system">Sistem teması</option><option value="light">Açık tema</option><option value="dark">Koyu tema</option></select></div>
+  <div class="foot"><button class="plain" id="genEks">Genel döküm</button><button class="plain" id="imp">Excel’den aktar</button><button class="plain" id="bak">Yedek indir</button><button class="plain" id="arcT" hidden></button><div class="theme-control" role="group" aria-label="Renk teması"><button type="button" data-appearance="light" aria-label="Açık tema" title="Açık tema" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg></button><button type="button" data-appearance="dark" aria-label="Koyu tema" title="Koyu tema" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 14.8A9 9 0 0 1 9.2 3.4 9 9 0 1 0 20.6 14.8Z"/></svg></button><button type="button" data-appearance="system" aria-label="Sistem teması" title="Sistem teması" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></button></div></div>
 </aside>
 
 <main>
   <div id="home">
+    <button type="button" id="goCustomers" class="plain home-back">← Müşteri listesi</button>
     <section id="cekS" hidden><h2>Bekleyen çekler</h2><div id="cek"></div></section>
+    <section id="posS" hidden><div class="pos-heading"><div><h2>Bekleyen POS ödemeleri</h2><span class="dim" id="posCount"></span></div><b class="n" id="posTotal"></b></div><div id="posList"></div><details id="posUnknown" hidden><summary id="posUnknownCount"></summary><p class="dim">Bu kayıtların bankaya yatış durumu henüz belirtilmedi. Bekleyen toplama dahil edilmez.</p><div id="posUnknownList"></div></details></section>
     <section><h2 id="yT"></h2><div class="fig" id="yF"></div><div class="bars" id="yB" role="img" aria-label="Aylara göre yapılan iş ve alınan para"></div></section>
     <section><h2>Son hareketler</h2><div id="son"></div></section>
   </div>
   <div id="cust" hidden>
     <div class="top"><button id="back" aria-label="Müşterilere dön">←</button><div><h2 id="cAd"></h2><p class="dim" id="cInfo"></p></div>
-      <div class="acts"><button class="main" id="addB">+ İş ekle</button><button class="main" id="addA">+ Tahsilat</button><button id="eks">Ekstre</button><button id="edC">Düzenle</button></div></div>
+      <div class="acts"><button class="main" id="addB">İş ekle</button><button class="main" id="addA">Tahsilat</button><button id="eks">Ekstre</button><button id="edC">Düzenle</button></div></div>
     <div id="led" tabindex="0" aria-label="Hesap hareketleri"></div>
     <div class="sums"><div>Toplam borç<b class="n" id="sB"></b></div><div>Alınan<b class="n" id="sA"></b></div><div>Kalan<b class="n" id="sK"></b></div></div>
   </div>
@@ -324,8 +394,10 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
   <div class="seg" id="segB"><label><input type="radio" name="tur" value="fatura" id="tF"><span>Faturalı</span></label><label><input type="radio" name="tur" value="is" id="tI"><span>Faturasız iş</span></label></div>
   <div class="seg" id="segA"><label><input type="radio" name="yon" value="nakit" id="yN"><span>Nakit</span></label><label><input type="radio" name="yon" value="havale" id="yH"><span>Havale</span></label><label><input type="radio" name="yon" value="pos" id="yP"><span>POS</span></label><label><input type="radio" name="yon" value="cek" id="yC"><span>Çek</span></label><label><input type="radio" name="yon" value="takas" id="yT2"><span>Mal / takas</span></label></div>
   <label>Tutar (KDV dahil, TL)<span class="tut"><input id="rTut" inputmode="decimal" autocomplete="off" placeholder="0,00"><button type="button" id="kdv">+%20 KDV</button></span></label>
-  <div class="two"><label>Tarih<input id="rTar" type="date"></label><label id="lNo">Fatura no<input id="rNo" autocomplete="off"></label><label id="lVade">Çek vadesi<input id="rVade" type="date"></label></div>
+  <div class="two"><label>Tarih<input id="rTar" type="date"></label><label id="lNo">Fatura no<input id="rNo" autocomplete="off"></label><label id="lVade">Çek vadesi<input id="rVade" type="date"></label><label id="lPosVade" hidden>Beklenen yatış<input id="rPosVade" type="date"></label></div>
   <label id="lDur">Çek durumu<select id="rDur"><option value="bekliyor">Bekliyor</option><option value="">Belirtilmemiş</option><option value="tahsil">Tahsil edildi</option><option value="karsiliksiz">Karşılıksız (bakiyeden düşmez)</option></select></label>
+  <label id="lPosDur" hidden>Bankaya yatış durumu<select id="rPosDur"><option value="">Belirtilmemiş</option><option value="bekliyor">Bekliyor</option><option value="yatti">Hesaba yattı</option></select></label>
+  <p id="posHelp" class="dim" hidden>Yatış tarihi bankaya göre değişir. Müşteri bakiyesini etkilemez.</p>
   <label>Açıklama<input id="rAc" autocomplete="off"></label>
   <label>Not (ekstrede çıkmaz)<input id="rNot" autocomplete="off"></label>
   <p class="err" id="rErr" role="alert"></p>
