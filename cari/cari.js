@@ -750,8 +750,9 @@ function oku(ws) {
     if (b || (bos && !od)) { B += b; ek('b', T ? (T.startsWith('faturasız') ? 'is' : 'fatura') : no || gib || /kes\S*n fatura|fatura(sı|ların)(\s|$)|e-?arşiv/.test(L) ? 'fatura' : 'is', b); }
     if (a || kars || od) {
       A += a;
-      const cek = T !== 'pos' && (T.startsWith('çek') || /(^|\s)çek(?=$|[\s(:,.-])/.test(L));
-      const tur = cek ? 'cek' : T === 'pos' ? 'pos' : T.startsWith('mal') || (/al[ıi]nan/.test(L) && !/tahsilat|para|ödeme|ücret|havale|nakit|avans/.test(L)) ? 'takas' : /(^|\s)pos(\s|$)/.test(L + ' ' + T) ? 'pos' : /havale|eft|banka/.test(L + T) ? 'havale' : /nakit|elden/.test(L + T) ? 'nakit' : '';
+      const bilinen = {nakit: 'nakit', havale: 'havale', pos: 'pos', 'mal / takas': 'takas', tahsilat: ''}[T.trim()]; // yedekteki tür kesindir, açıklamadan tahmin edilmez
+      const cek = bilinen === undefined && (T.startsWith('çek') || /(^|\s)çek(?=$|[\s(:,.-])/.test(L));
+      const tur = cek ? 'cek' : bilinen !== undefined ? bilinen : T.startsWith('mal') || (/al[ıi]nan/.test(L) && !/tahsilat|para|ödeme|ücret|havale|nakit|avans/.test(L)) ? 'takas' : /(^|\s)pos(\s|$)/.test(L + ' ' + T) ? 'pos' : /havale|eft|banka/.test(L + T) ? 'havale' : /nakit|elden/.test(L + T) ? 'nakit' : '';
       const pd = low(g(r, H.ps)).trim();
       const posMeta = tur === 'pos' && (H.pv || H.ps || H.pn || H.pg || H.pc || H.pm) ? {posVade: tarih(g(r, H.pv)), posDur: pd === 'bekliyor' ? 'bekliyor' : pd === 'hesaba yattı' || pd === 'yatti' ? 'yatti' : '', posAd:String(g(r,H.pn) ?? '').trim().slice(0,80), posBloke:readDays(g(r,H.pg) ?? ''),posBps:readRate(g(r,H.pc) ?? ''),posOto:low(g(r,H.pm))==='otomatik'} : {};
       // İçe alırken mevcut tarih değiştirilmez; otomatik işareti sadece tutarlıysa korunur.
