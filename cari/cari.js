@@ -96,7 +96,7 @@ function renderHome(act) {
   cek.push(...checkEntries(all()).filter(([,r])=>r.dur==='bekliyor'));
   const pending=posEntries(all()).pending;
   renderChecks(cek); renderPos(all()); renderSummary(act,cek,pending); setCalendar(cek,pending);
-  renderForecast(cek,pending);renderPlans(act);renderBankHistory(all());renderMonthly(act);renderBankBreakdown(cek,pending);renderGoal(act);renderRisk(act);
+  renderForecast(cek,pending);renderPlans(act);renderBankHistory(all());renderMonthly(act);renderBankBreakdown(cek,pending);renderRisk(act);
   $('son').innerHTML = son.sort((a, b) => (a[1].sd || '') < (b[1].sd || '') ? 1 : (a[1].sd || '') > (b[1].sd || '') ? -1 : (b[1].i || 0) - (a[1].i || 0)).slice(0, 12).map(([c, r]) =>
     `<div class="row"><span class="n dim">${tr(r.t) || 'Tarih yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><br><small class="dim">${esc(r.ac)}</small></span><b class="n ${r.g === 'a' ? 'credit' : 'red'}">${r.g === 'a' ? '− ' : ''}${uiTL(r.tut)}</b></div>`).join('') || '<p class="dim">Henüz hareket yok.</p>';
 }
@@ -282,18 +282,6 @@ function renderBankBreakdown(checks,pending) {
   $('bankBreakTotal').textContent=uiTL(total)+' TL';
   $('bankBreakNote').textContent='Çek tutarı + POS neti. Hedef bankası bilinmeyenler ayrı gösterilir.'+(unknown?' '+unknown+' POS kaydının neti bilinmediğinden toplam dışında.':'');
   $('bankBreakRows').innerHTML=groups.map(g=>`<div class="bank-break-row"><span class="bank-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 9 9-5 9 5M4 10h16M6 12v6m6-6v6m6-6v6M3 20h18"/></svg></span><div class="bank-break-info"><strong>${esc(g.name)}</strong><small>POS ${uiTL(g.pos)} TL · Çek ${uiTL(g.cek)} TL</small>${g.unknownCount?`<small>${g.unknownCount} neti belirsiz POS · Brüt ${uiTL(g.unknownGross)} TL</small>`:''}</div><b class="n">${uiTL(g.pos+g.cek)} TL</b></div>`).join('')||'<p class="dim pos-empty">Bekleyen banka ödemesi yok.</p>';
-}
-const GOAL_KEY='atis-cari-monthly-goal-v1';
-function getGoal(month) {try{const n=JSON.parse(localStorage.getItem(GOAL_KEY)||'{}')[month];return Number.isSafeInteger(n)&&n>0?n:0;}catch{return 0;}}
-function putGoal(month,n) {try{let obj=JSON.parse(localStorage.getItem(GOAL_KEY)||'{}');if(!obj||typeof obj!=='object'||Array.isArray(obj))obj={};if(n>0)obj[month]=n;else delete obj[month];localStorage.setItem(GOAL_KEY,JSON.stringify(obj));return true;}catch{return false;}}
-function monthCollection(cs,month) {return cs.reduce((sum,c)=>sum+c.rows.filter(r=>r.g==='a'&&(r.t||'').startsWith(month)).reduce((s,r)=>s+alt(r),0),0);}
-function renderGoal(cs) {
-  const month=today().slice(0,7), target=getGoal(month), collected=monthCollection(cs,month), left=Math.max(0,target-collected), ratio=target?Math.max(0,Math.min(100,collected/target*100)):0;
-  $('goalMonth').textContent=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T00:00:00Z'));
-  $('goalAmount').textContent=target?uiTL(target)+' TL':'Belirlenmedi';$('goalCollected').textContent=uiTL(collected)+' TL';
-  $('goalRemaining').textContent=target?uiTL(left)+' TL':'—';$('goalProgress').value=privateMode?0:ratio;
-  $('goalPercent').textContent=target?(privateMode?'Gizli':Math.round(collected/target*100)+'%'):'Hedef belirle';
-  $('goalNote').textContent=target?'Aktif müşterilerin brüt cari tahsilatları. Banka neti değildir.':'Bu ay için bir tahsilat hedefi belirleyebilirsin.';
 }
 function riskInfo(c) {
   if(!(c.K>0))return [];
@@ -792,8 +780,6 @@ document.querySelectorAll('[data-quick-open]').forEach(b=>b.onclick=openQuick);
 document.querySelectorAll('[data-trash-open]').forEach(b=>b.onclick=()=>{if(!loaded)return toast('Kayıtlar henüz yüklenmedi.');renderTrash();$('dTrash').showModal();});
 $('quickQuery').oninput=renderQuick;
 $('quickRows').onclick=e=>{const b=e.target.closest('[data-quick-c]');if(!b)return;const c=C.get(b.dataset.quickC);if(!c||c.arsiv)return toast('Müşteri artık aktif değil.');$('dQuick').close();openRec(c.id,'a');rec.quick=true;};
-$('goalEdit').onclick=()=>{const n=getGoal(today().slice(0,7));$('goalInput').value=n?tl(n):'';$('goalErr').textContent='';$('dGoal').showModal();};
-$('fGoal').onsubmit=e=>{e.preventDefault();const v=$('goalInput').value.trim(),n=v?parseTL(v):0;if(!Number.isSafeInteger(n)||n<0)return $('goalErr').textContent='Geçerli, sıfır veya pozitif bir TL hedefi gir.';if(!putGoal(today().slice(0,7),n))return $('goalErr').textContent='Hedef bu cihaza kaydedilemedi.';$('dGoal').close();renderGoal(active());toast(n?'Aylık hedef kaydedildi':'Aylık hedef kaldırıldı');};
 $('riskFilter').onclick=()=>{arsiv=false;$('q').value='';$('qBal').value='risk';render();if(matchMedia('(max-width:860px)').matches)navigateMobile('customers');};
 $('riskRows').onclick=e=>{const b=e.target.closest('[data-plan-wa]');if(b)openReminder(C.get(b.dataset.planWa));};
 $('trashRows').onclick=e=>{const restore=e.target.closest('[data-trash-restore]'),purge=e.target.closest('[data-trash-purge]'),b=restore||purge;if(!b)return;const [cid,rid]=(restore?b.dataset.trashRestore:b.dataset.trashPurge).split('/');if(purge){sor('Silinen kayıt kalıcı kaldırılsın mı?','Bu kayıt artık geri yüklenemez. Cari bakiyede değişiklik olmaz.','Kalıcı olarak sil',()=>restoreDeleted(cid,rid,true));}else{b.disabled=true;restoreDeleted(cid,rid).finally(()=>{b.disabled=false;});}};
@@ -891,5 +877,5 @@ window.claude?.use?.('desktop').then(async d => {
   const goster = s => { if (s === 'available' || (s === 'installed' && d.install.open)) { b.hidden = false; b.textContent = s === 'installed' ? 'Uygulamayı aç' : 'Mac’e kur'; b.onclick = () => d.install[s === 'installed' ? 'open' : 'request']().then(r => r === 'installed' && goster(r), console.error); } };
   goster(s);
 }).catch(() => {});
-if (location.hostname === 'a.test') window.__test = {oku, tablo, pdf, xls, yedek, C: () => C, parseTL, tarih, posDate, posNet, posCut, dueStatus, posProfiles,forecast,checkDate,bankBreakdown,monthCollection,riskInfo,deletedEntries};
+if (location.hostname === 'a.test') window.__test = {oku, tablo, pdf, xls, yedek, C: () => C, parseTL, tarih, posDate, posNet, posCut, dueStatus, posProfiles,forecast,checkDate,bankBreakdown,riskInfo,deletedEntries};
 }
