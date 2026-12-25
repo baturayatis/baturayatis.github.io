@@ -429,6 +429,91 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
   #dPdfPreview { width:calc(100% - 20px) }
 }
 
+/* V5 · cash flow, bank tracking, payment plans and mobile navigation */
+.cash-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cash-card {display:grid;gap:9px;border:1px solid var(--line);border-radius:13px;background:var(--surface-alt);padding:15px;min-width:0}
+.cash-card small,.cash-caption {font-size:12px;color:var(--dim);margin:0}
+.cash-card > b {font-size:clamp(19px,2.1vw,28px);text-align:right;letter-spacing:-.025em;overflow-wrap:anywhere}
+.cash-bar {height:8px;border-radius:8px;background:linear-gradient(90deg,var(--accent) 0 var(--pos-share,0%),light-dark(#24896c,#6bc9a8) var(--pos-share,0%) 100%)}
+.cash-legend {display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.cash-legend span:first-child::before,.cash-legend span:last-child::before {content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:var(--accent)}
+.cash-legend span:last-child::before {background:light-dark(#24896c,#6bc9a8)}
+.cash-late {display:flex;justify-content:space-between;align-items:center;gap:8px;margin:13px 0 10px;font-size:13px}
+.cash-late b {text-align:right;font-size:17px}
+#cekTotal {font-size:23px;color:var(--accent);font-weight:650;text-align:right}
+#cekCount {font-size:13px}
+#cekBankFilter {font-size:13px;max-width:185px;width:auto}
+#cek .check-row {display:grid;grid-template-columns:minmax(110px,1.1fr) minmax(120px,1.25fr) minmax(100px,1fr) minmax(90px,.85fr) auto;gap:12px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.check-who,.check-bank,.check-date,.check-amount {display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;font-size:13px}
+.check-who a,.bank-history-row a,.plan-row a {color:var(--ink);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.check-who a:hover,.bank-history-row a:hover,.plan-row a:hover {color:var(--accent);text-decoration:underline}
+.check-row small,.bank-history-row small,.plan-row small {display:block;color:var(--dim);font-size:12px;line-height:1.35}
+.check-date .due-badge {justify-self:start}
+.check-amount {text-align:right}
+.check-amount b {font-size:15px;color:var(--ink)}
+.check-actions {display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.check-actions button {font-size:12px;padding-inline:9px}
+.check-terms h3 {font-size:14px;margin:0}
+.plan-dot {display:inline-block;width:7px;height:7px;border-radius:50%;background:light-dark(#9270bd,#c6a4ec)}
+.cal-type.plan {color:light-dark(#6c4d9b,#d4b7f5);background:light-dark(#f0e9f8,#493957)}
+.plan-row,.bank-history-row {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+.plan-row b,.bank-history-row b {text-align:right;overflow-wrap:anywhere}
+.plan-row .due-badge {margin-top:5px}
+#checkUnknown,#bankHistory {border:1px solid var(--line);border-radius:12px;padding:12px}
+#checkUnknown summary,#bankHistory summary {cursor:pointer;font-size:14px;color:var(--accent);font-weight:600}
+#checkUnknown {margin-top:12px}
+#checkUnknown p {margin-top:8px}
+.history-tools {display:flex;gap:8px;margin:12px 0}
+.history-tools input {flex:1;min-width:0}
+.bank-history-row {grid-template-columns:auto minmax(0,1fr) minmax(95px,.65fr) minmax(0,.65fr)}
+#bankHistoryList {max-height:400px;overflow-y:auto;overscroll-behavior:contain}
+#reportMonth {width:auto;max-width:100%;min-height:40px;font-size:13px}
+.month-report {display:grid;font-size:13px}
+.month-report > div {display:grid;grid-template-columns:minmax(90px,1fr) repeat(3,minmax(0,1fr));gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.month-report > div > :not(:first-child) {text-align:right;overflow-wrap:anywhere}
+.month-labels {color:var(--dim);text-transform:capitalize;font-size:12px}
+#reportsSection .cash-caption,#planSection .cash-caption {margin:10px 0}
+#moveQuery {flex:1;min-width:100px;max-width:290px;min-height:36px;font-size:13px}
+#mobileNav {display:none}
+@media(max-width:1200px){
+ #cek .check-row {grid-template-columns:minmax(100px,1.1fr) minmax(100px,1.2fr) minmax(95px,1fr) minmax(90px,1fr)}
+ .check-actions {grid-column:1/-1}
+}
+@media(max-width:860px) {
+ #mobileNav {position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 5px calc(5px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);z-index:20;min-height:61px}
+ #mobileNav button {display:grid;align-content:center;justify-items:center;gap:4px;border:0;background:transparent;color:var(--dim);font-size:11px;min-height:50px;padding:3px 2px;white-space:nowrap;font-weight:550;border-radius:10px}
+ #mobileNav button[aria-current=true] {color:var(--accent);background:var(--selected)}
+ #mobileNav svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ #home {padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+ #cust {height:calc(100dvh - 61px - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
+ .sums {padding-bottom:8px}
+ body:has(#app[data-view=cust]:not([hidden])) #toast {bottom:calc(195px + env(safe-area-inset-bottom))}
+ body:has(#app[data-view=home]:not([hidden])) #toast {bottom:calc(75px + env(safe-area-inset-bottom))}
+ .movement-tools {gap:6px}
+ #moveQuery {order:4;max-width:none;flex:1 0 100%}
+}
+@media(max-width:560px) {
+ .cash-card {padding:11px;gap:7px}
+ .cash-card > b {font-size:18px}
+ .cash-legend {font-size:11px;display:grid}
+ #cek .check-row {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ #cek .check-who {grid-column:1/-1;font-size:14px}
+ .check-bank {grid-column:1}
+ .check-date {grid-column:2}
+ .check-amount {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+ .check-actions {grid-column:1/-1}
+ .check-actions button {min-height:44px}
+ #cekTotal {font-size:20px}
+ .plan-row {grid-template-columns:minmax(0,1fr) minmax(0,40%);gap:8px}
+ .plan-row button {grid-column:1/-1;justify-self:end}
+ .bank-history-row {grid-template-columns:auto minmax(0,1fr) minmax(0,36%);gap:7px}
+ .bank-history-row > div:nth-child(3) {grid-column:2}
+ .bank-history-row b {grid-column:3;grid-row:1/3}
+ .month-report > div {grid-template-columns:minmax(65px,.8fr) repeat(3,minmax(0,1fr));gap:5px;font-size:11px}
+ .month-report > div b {font-size:12px}
+ .month-labels {font-size:11px}
+}
+
 </style>
 <script>
 /* Yalnızca görünüm tercihi; hesap verilerine veya oturuma dokunmaz. */
@@ -462,10 +547,10 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
 
 <div id="giris" hidden><div class="giris-card"><h1>Atış Cari</h1><p>Müşteri hesaplarını görmek için Google hesabınla giriş yap.</p><button class="main" id="gir">Google ile giriş yap</button><p id="gMsg" role="alert"></p><div class="theme-control" role="group" aria-label="Renk teması"><button type="button" data-appearance="light" aria-label="Açık tema" title="Açık tema" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg></button><button type="button" data-appearance="dark" aria-label="Koyu tema" title="Koyu tema" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 14.8A9 9 0 0 1 9.2 3.4 9 9 0 1 0 20.6 14.8Z"/></svg></button><button type="button" data-appearance="system" aria-label="Sistem teması" title="Sistem teması" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></button></div></div></div>
 <div id="app" data-view="home" hidden>
-<aside>
+<aside id="customerSidebar">
   <div class="brand"><h1>Atış Cari</h1><button type="button" class="plain home-link" id="goOverview">Genel bakış</button><button class="plain" id="install" hidden>Mac’e kur</button><button class="plain" id="cik" hidden>Çıkış</button></div>
   <div class="total"><span>Toplam alacağım</span><b class="n" id="sum">…</b><span id="sumNote"></span></div>
-  <div class="find"><input id="q" type="search" placeholder="Müşteri ara" aria-label="Müşteri ara"><button class="main" id="newCust">+ Müşteri</button></div>
+  <div class="find"><input id="q" type="search" placeholder="Müşteri / fatura / iş ara" aria-label="Müşteri, fatura veya açıklama ara"><button class="main" id="newCust">+ Müşteri</button></div>
   <div class="customer-filter"><select id="qBal" aria-label="Müşteri bakiyesi filtresi"><option value="all">Tüm müşteriler</option><option value="debt">Borcu olanlar</option><option value="zero">Bakiyesi sıfır</option><option value="credit">Alacaklı müşteriler</option><option value="age30">30 günü aşan açık kayıtlar</option><option value="age60">60 günü aşan açık kayıtlar</option><option value="age90">90 günü aşan açık kayıtlar</option></select></div>
   <div id="list"><p class="empty dim">Kayıtlar yükleniyor…</p></div>
   <div class="foot"><button class="plain" id="genEks">Genel döküm</button><button class="plain" id="imp">Excel’den aktar</button><button class="plain" id="bak">Yedek indir</button><button class="plain" id="arcT" hidden></button><div class="theme-control" role="group" aria-label="Renk teması"><button type="button" data-appearance="light" aria-label="Açık tema" title="Açık tema" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg></button><button type="button" data-appearance="dark" aria-label="Koyu tema" title="Koyu tema" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 14.8A9 9 0 0 1 9.2 3.4 9 9 0 1 0 20.6 14.8Z"/></svg></button><button type="button" data-appearance="system" aria-label="Sistem teması" title="Sistem teması" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></button></div></div>
@@ -475,21 +560,26 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
   <div id="home">
     <button type="button" id="goCustomers" class="plain home-back">← Müşteri listesi</button>
     <div class="dashboard-summary"><div><small>Toplam alacak</small><b class="n red" id="dashReceivable"></b><small>Açık müşteri bakiyesi</small></div><div><small>Bu ay alınan</small><b class="n credit" id="dashReceived"></b><small>Cari tahsilat</small></div><div><small>Bekleyen çekler</small><b class="n" id="dashChecks"></b><small>Çek tutarı</small></div><div><small>Bekleyen POS</small><b class="n" id="dashPos"></b><small id="dashPosNote"></small></div></div>
-    <section id="cekS" hidden><h2>Bekleyen çekler</h2><div id="cek"></div></section>
+    <section id="cashSection"><div class="section-head"><h2>Nakit akışı tahmini</h2><span class="dim cash-caption">POS ve çek</span></div><div class="cash-grid"><div class="cash-card"><small>Önümüzdeki 7 gün</small><b class="n" id="cash7"></b><div class="cash-bar" id="cashBar7"></div><div class="cash-legend"><span id="cashPos7"></span><span id="cashCheck7"></span></div></div><div class="cash-card"><small>Önümüzdeki 30 gün</small><b class="n" id="cash30"></b><div class="cash-bar" id="cashBar30"></div><div class="cash-legend"><span id="cashPos30"></span><span id="cashCheck30"></span></div></div></div><div class="cash-late"><span>Geciken banka ödemeleri</span><b class="n red" id="cashLate"></b></div><p class="dim cash-caption" id="cashNote"></p></section>
+    <section id="cekS" hidden><div class="pos-heading"><div><h2>Bekleyen çekler</h2><span class="dim" id="cekCount"></span></div><div class="pos-head-actions"><b class="n" id="cekTotal"></b><select id="cekBankFilter" aria-label="Tahsil bankasına göre filtrele"><option value="">Tüm bankalar</option></select></div></div><p class="dim pos-note" id="cekFilteredTotal"></p><div id="cek"></div><details id="checkUnknown" hidden><summary id="checkUnknownCount"></summary><p class="dim cash-caption">Tahsil durumu belirtilmedikçe bekleyen bakiyeye dahil edilmez.</p><div id="checkUnknownList"></div></details></section>
     <section id="posS" hidden><div class="pos-heading"><div><h2>Bekleyen POS ödemeleri</h2><span class="dim" id="posCount"></span></div><div class="pos-head-actions"><b class="n" id="posTotal"></b><button id="posSettings" type="button">POS ayarları</button></div></div><p class="dim pos-note" id="posUnknownNet" hidden></p><div id="posList"></div><details id="posUnknown" hidden><summary id="posUnknownCount"></summary><p class="dim">Bu kayıtların bankaya yatış durumu henüz belirtilmedi. Bekleyen toplama dahil edilmez.</p><div id="posUnknownList"></div></details></section>
-    <section class="calendar-section"><div class="section-head"><h2>Ödeme takvimi</h2><span class="calendar-legend"><span><i class="check-dot"></i> Çek</span><span><i class="pos-dot"></i> POS</span></span></div><div class="calendar-layout"><div><div class="calendar-head"><button type="button" id="calPrev" aria-label="Önceki ay">‹</button><b id="calTitle"></b><button type="button" id="calNext" aria-label="Sonraki ay">›</button></div><div class="cal-week"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div><div id="calGrid" class="cal-grid"></div></div><div class="calendar-detail"><div class="section-head"><b id="calSelection"></b><button type="button" id="calAll">Tüm ay</button></div><div id="calRows"></div><p class="dim" id="calUndated"></p></div></div></section>
+    <section id="calendarSection" class="calendar-section"><div class="section-head"><h2>Ödeme takvimi</h2><span class="calendar-legend"><span><i class="check-dot"></i> Çek</span><span><i class="pos-dot"></i> POS</span><span><i class="plan-dot"></i> Hatırlatma</span></span></div><div class="calendar-layout"><div><div class="calendar-head"><button type="button" id="calPrev" aria-label="Önceki ay">‹</button><b id="calTitle"></b><button type="button" id="calNext" aria-label="Sonraki ay">›</button></div><div class="cal-week"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div><div id="calGrid" class="cal-grid"></div></div><div class="calendar-detail"><div class="section-head"><b id="calSelection"></b><button type="button" id="calAll">Tüm ay</button></div><div id="calRows"></div><p class="dim" id="calUndated"></p></div></div></section>
+    <section id="planSection"><div class="section-head"><h2>Müşteri ödeme planları</h2><span class="dim" id="planCount"></span></div><p class="dim cash-caption">Müşteri düzenle ekranında vade ve hatırlatma tarihi belirle. Uygulama dışına otomatik mesaj gönderilmez.</p><div id="planList"></div></section>
+    <section id="bankHistorySection"><div class="section-head"><h2>Bankaya yatan ödemeler</h2><span class="dim" id="bankHistoryCount"></span></div><details id="bankHistory"><summary>Tahsilat geçmişini aç</summary><div class="history-tools"><input id="bankHistoryQuery" type="search" placeholder="Müşteri, banka veya çek no" aria-label="Banka geçmişinde ara"><select id="bankHistoryKind" aria-label="Banka geçmişi türü"><option value="">Tümü</option><option value="pos">POS</option><option value="cek">Çek</option></select></div><div id="bankHistoryList"></div></details></section>
     <section><h2>Açık kayıt yaşlandırması</h2><p class="dim age-note">İşlem tarihinden itibaren geçen süre; aralıklar birbirini kapsar.</p><div class="age-cards" id="ageCards"><button type="button" data-age="30"><small>30+ gün</small><b class="n" id="age30"></b><small id="ageN30"></small></button><button type="button" data-age="60"><small>60+ gün</small><b class="n" id="age60"></b><small id="ageN60"></small></button><button type="button" data-age="90"><small>90+ gün</small><b class="n" id="age90"></b><small id="ageN90"></small></button></div></section>
+    <section id="reportsSection"><div class="section-head"><h2>Aylık karşılaştırma</h2><input id="reportMonth" type="month" aria-label="Rapor ayı"></div><div class="month-report"><div class="month-labels"><span></span><b id="monthCurrent"></b><span id="monthPrevious"></span><span>Fark</span></div><div><span>Yapılan iş</span><b class="n" id="monthWork"></b><span class="n" id="prevWork"></span><span class="n" id="diffWork"></span></div><div><span>Cari tahsilat</span><b class="n credit" id="monthPaid"></b><span class="n" id="prevPaid"></span><span class="n" id="diffPaid"></span></div></div><p class="dim cash-caption">Aktif müşterilerin işlem tarihine göre; tutarlar KDV dahil cari kayıtlardır, banka neti değildir.</p></section>
     <section><h2 id="yT"></h2><div class="fig" id="yF"></div><div class="bars" id="yB" role="img" aria-label="Aylara göre yapılan iş ve alınan para"></div></section>
     <section><h2>Son hareketler</h2><div id="son"></div></section>
   </div>
   <div id="cust" hidden>
     <div class="top"><button id="back" aria-label="Müşterilere dön">←</button><div><h2 id="cAd"></h2><p class="dim" id="cInfo"></p></div>
       <div class="acts"><button class="main" id="addB">İş ekle</button><button class="main" id="addA">Tahsilat</button><button id="eks">Ekstre</button><button id="edC">Düzenle</button></div></div>
-    <div class="movement-tools"><label><span>Hareketler</span><select id="moveFilter" aria-label="Hareket türü"><option value="all">Tümü</option><option value="fatura">Faturalı</option><option value="is">Faturasız iş</option><option value="nakit">Nakit</option><option value="havale">Havale</option><option value="pos">POS</option><option value="cek">Çek</option><option value="takas">Mal / takas</option><option value="other">Diğer tahsilat</option></select></label><small class="dim" id="moveCount"></small><button type="button" id="waReminder" hidden>Ödeme hatırlat</button></div>
+    <div class="movement-tools"><label><span>Hareketler</span><select id="moveFilter" aria-label="Hareket türü"><option value="all">Tümü</option><option value="fatura">Faturalı</option><option value="is">Faturasız iş</option><option value="nakit">Nakit</option><option value="havale">Havale</option><option value="pos">POS</option><option value="cek">Çek</option><option value="takas">Mal / takas</option><option value="other">Diğer tahsilat</option></select></label><input id="moveQuery" type="search" aria-label="Hesap hareketlerinde ara" placeholder="Fatura / açıklama ara"><small class="dim" id="moveCount"></small><button type="button" id="waReminder" hidden>Ödeme hatırlat</button></div>
     <div id="led" tabindex="0" aria-label="Hesap hareketleri"></div>
     <div class="sums"><div>Toplam borç<b class="n" id="sB"></b></div><div>Alınan<b class="n" id="sA"></b></div><div>Kalan<b class="n" id="sK"></b></div></div>
   </div>
 </main>
+<nav id="mobileNav" aria-label="Ana menü"><button type="button" data-mobile-tab="overview" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Genel Bakış</button><button type="button" data-mobile-tab="customers" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5v2"/></svg>Müşteriler</button><button type="button" data-mobile-tab="calendar" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg>Takvim</button><button type="button" data-mobile-tab="reports" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 17v-5m5 5V9m5 8V5"/></svg>Raporlar</button></nav>
 </div>
 
 <dialog id="dRec"><h2 id="rT"></h2><form id="fRec" novalidate>
@@ -500,7 +590,9 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
   <div class="two"><label>Tarih<input id="rTar" type="date"></label><label id="lNo">Fatura no<input id="rNo" autocomplete="off"></label><label id="lVade">Çek vadesi<input id="rVade" type="date"></label><label id="lPosVade" hidden>Beklenen yatış<input id="rPosVade" type="date"></label></div>
   <div id="posModeRow" class="pos-mode" hidden><small class="dim" id="posMode"></small><button type="button" id="rPosAuto">Otomatik tarih</button></div>
   <label id="lDur">Çek durumu<select id="rDur"><option value="bekliyor">Bekliyor</option><option value="">Belirtilmemiş</option><option value="tahsil">Tahsil edildi</option><option value="karsiliksiz">Karşılıksız (bakiyeden düşmez)</option></select></label>
+  <div class="pos-terms check-terms" id="checkTerms" hidden><h3>Çek ve banka takibi</h3><div class="two"><label>Çek no (isteğe bağlı)<input id="rCekNo" maxlength="80" autocomplete="off"></label><label>Çekin bankası<input id="rCekBanka" maxlength="80" autocomplete="off" placeholder="Düzenleyen banka"></label></div><label>Teslim durumu<select id="rCekTeslim"><option value="">Belirtilmemiş</option><option value="portfoy">Portföyde / elimde</option><option value="bankada">Bankaya verildi</option></select></label><div class="two"><label>Tahsilata verilen banka<input id="rCekTahsilBanka" maxlength="80" autocomplete="off" placeholder="Örn. QNB"></label><label>Yatacağı banka<input id="rCekHesapBanka" maxlength="80" autocomplete="off" placeholder="Örn. QNB"></label></div><label>Hedef hesap etiketi<input id="rCekHesap" maxlength="80" autocomplete="off" placeholder="Örn. Ticari TL"></label><div class="two"><label>Bankaya teslim tarihi<input id="rCekTeslimT" type="date"></label><label>Beklenen hesaba geçiş<input id="rCekYatis" type="date"></label></div><label id="lCekPaidOn" hidden>Fiilî hesaba geçiş<input id="rCekPaidOn" type="date"></label><p class="dim cash-caption">Yatış tarihi bilinmiyorsa vade tahmini kullanılır. Banka adı veya hesap etiketi yeterli, IBAN girmen gerekmez.</p></div>
   <label id="lPosDur" hidden>Bankaya yatış durumu<select id="rPosDur"><option value="">Belirtilmemiş</option><option value="bekliyor">Bekliyor</option><option value="yatti">Hesaba yattı</option></select></label>
+  <label id="lPosPaidOn" hidden>Fiilî hesaba geçiş<input id="rPosPaidOn" type="date"></label>
   <p id="posHelp" class="dim" hidden>Cari hesap brüt tutarı kullanır. Banka neti ve yatış durumu ayrı takip edilir.</p>
   <label>Açıklama<input id="rAc" autocomplete="off"></label>
   <label>Not (ekstrede çıkmaz)<input id="rNot" autocomplete="off"></label>
@@ -510,6 +602,7 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
 
 <dialog id="dCus"><h2 id="uT"></h2><form id="fCus" novalidate>
   <label>Müşteri adı<input id="uAd" autocomplete="off"></label><label>Telefon<input id="uTel" type="tel" autocomplete="off"></label><label>Not<textarea id="uNot" rows="2"></textarea></label>
+  <div class="two"><label>Ödeme vadesi<input id="uVade" type="date"></label><label>Hatırlatma tarihi<input id="uHatirlatma" type="date"></label></div><p class="dim cash-caption">İsteğe bağlı; açık bakiye için uygulama içi hatırlatma.</p>
   <p class="err" id="uErr" role="alert"></p>
   <div class="end"><button type="button" class="l" id="uSil">Sil</button><button type="button" id="uArs">Arşivle</button><button type="button" data-x>Vazgeç</button><button class="main">Kaydet</button></div>
 </form></dialog>
@@ -522,7 +615,7 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
   <div class="end"><button type="button" data-x>Kapat</button><button type="button" id="ePreview">Önizleme</button><button type="button" id="eX">Excel indir</button><button type="button" class="main" id="eP">PDF indir</button></div>
 </form></dialog>
 
-<dialog id="dPosSettings"><h2>POS ayarları</h2><form id="fPosSettings" novalidate><label>POS seç<select id="pProfile"></select></label><label>POS adı<input id="pAd" maxlength="80" autocomplete="off"></label><div class="two"><label>Bloke (takvim günü)<input id="pDays" inputmode="numeric"></label><label>Komisyon (%)<input id="pRate" inputmode="decimal"></label></div><p class="dim settings-note">Varsayılanlar bu cihazda saklanır. Önceden kaydedilen tahsilat koşulları değişmez.</p><p id="pErr" class="err" role="alert"></p><div class="end"><button type="button" data-x>Vazgeç</button><button class="main">Kaydet</button></div></form></dialog>
+<dialog id="dPosSettings"><h2>POS ayarları</h2><form id="fPosSettings" novalidate><label>POS seç<select id="pProfile"></select></label><label>POS adı<input id="pAd" maxlength="80" autocomplete="off"></label><div class="two"><label>Bloke (takvim günü)<input id="pDays" inputmode="numeric"></label><label>Komisyon (%)<input id="pRate" inputmode="decimal"></label></div><p class="dim settings-note">Varsayılan, bu koşullarla yeni POS işlemi kaydedildiğinde diğer cihazlara aktarılır. Geçmiş tahsilat koşulları değişmez.</p><p id="pErr" class="err" role="alert"></p><div class="end"><button type="button" data-x>Vazgeç</button><button class="main">Kaydet</button></div></form></dialog>
 <dialog id="dWa"><h2>Ödeme hatırlatması</h2><label>Telefon<input id="waTel" type="tel" autocomplete="off"></label><label>Mesaj<textarea id="waText" rows="5"></textarea></label><p class="dim settings-note">Mesaj gönderilmeden önce WhatsApp’ta kontrol edebilirsin.</p><p id="waErr" class="err" role="status"></p><div class="end"><button type="button" data-x>Kapat</button><button type="button" id="waCopy">Kopyala</button><button type="button" id="waOpen" class="main">WhatsApp</button></div></dialog>
 <dialog id="dPdfPreview"><h2>Ekstre önizlemesi</h2><iframe id="pdfFrame" title="PDF ekstre önizlemesi"></iframe><div class="end"><a id="pdfOpen" target="_blank" rel="noopener">Yeni sekmede aç</a><button type="button" data-x>Kapat</button></div></dialog>
 <dialog id="dImp"><h2>Excel’den aktar</h2><form id="fImp">
