@@ -66,6 +66,7 @@ function render() {
   $('app').dataset.view = sel ? 'cust' : 'home';
   $('home').hidden = !!sel; $('cust').hidden = !sel;
   sel ? renderCust(C.get(sel)) : renderHome(act);
+  globalThis.cariCiz?.();
   if($('dTrash').open)renderTrash();if($('dQuick').open)renderQuick();
 }
 function renderList() {
@@ -521,7 +522,7 @@ function renderCust(c) {
   box.scrollTop = shown !== c.id || end ? box.scrollHeight : keep;
   shown = c.id;
 }
-const homePanels=new Set(['overview','alacak','cek','pos','takvim','banka','rapor','hareket']);
+const homePanels=new Set(['overview','alacak','cek','pos','takvim','banka','rapor','hareket','faturalar']);
 const homePanelFromHash=()=>{const p=location.hash.slice(7);return location.hash.startsWith('#genel-')&&homePanels.has(p)?p:'overview';};
 function openHomePanel(panel){
   if(!homePanels.has(panel))return;
@@ -990,6 +991,9 @@ addEventListener('hashchange',()=>{
   }
 });
 
+/* Faturalar bölümünün (faturalar.js) kullandığı ortak yardımcılar */
+globalThis.cariApp = {$, esc, uiTL, tl, tr, low, toast, sor, hata, today, parseTL, validDate, needX, indir, C: () => C, git: go, gizli: () => privateMode};
+
 /* ---------- başlat ---------- */
 const hot = window.claude?.hot;
 hot?.snapshot(() => ({f: $('dRec').open ? {w: 'r', cid: rec.cid, g: rec.g, rid: rec.rid, yeni: rec.yeni, v: {tut: $('rTut').value, t: $('rTar').value, no: $('rNo').value, ac: $('rAc').value, not: $('rNot').value, vade: $('rVade').value, dur: $('rDur').value, posVade: $('rPosVade').value, posDur: $('rPosDur').value,posAd:$('rPosAd').value,posBanka:$('rPosBank').value,posBloke:readDays($('rPosDays').value),posBps:readRate($('rPosRate').value),posOto:rec.posOto,posPaidOn:$('rPosPaidOn').value,...checkForm(), tur: radio(rec.g === 'b' ? 'tur' : 'yon')}}
@@ -1005,6 +1009,7 @@ route();
   db = await window.claude?.use?.('db').catch(() => null) ?? null;
   if (!db) return durum('Kayıtlar açılamadı. Sayfayı yeniden aç.');
   const zaman = setTimeout(() => durum('Kayıtlara şu an ulaşılamıyor. İnternet gelince kendiliğinden açılacak.'), 12000);
+  globalThis.cariAc?.(db);
   db.collection('musteriler').onSnapshot(s => {
     if (!s.metadata.fromCache) clearTimeout(zaman); else if (s.empty) return;
     const ilk = !loaded; loaded = true;
