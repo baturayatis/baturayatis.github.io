@@ -345,6 +345,10 @@ function renderSummary(act, checks, pending) {
   $('dashChecks').textContent=uiTL(checks.reduce((s,[,r])=>s+r.tut,0))+' TL';
   $('dashPos').textContent=uiTL(p.net)+' TL';
   $('dashPosNote').textContent=p.unknownCount?p.unknownCount+' neti belirsiz kayıt':'Hesaplanan banka neti';
+  const receivables=act.filter(c=>c.K>0).sort((a,b)=>b.K-a.K||a.ad.localeCompare(b.ad,'tr'));
+  $('receivableCount').textContent=receivables.length+' müşteri';
+  $('receivableDetailTotal').textContent=$('dashReceivable').textContent;
+  $('receivableRows').innerHTML=receivables.map(c=>`<div class="receivable-row"><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><b class="n red">${uiTL(c.K)} TL</b></div>`).join('')||'<p class="dim">Açık müşteri bakiyesi yok.</p>';
   for (const d of [30,60,90]) {
     const rows=act.flatMap(c=>c.acik.filter(r=>ageOf(r)!==null&&ageOf(r)>d));
     $('age'+d).textContent=uiTL(rows.reduce((s,r)=>s+r.acik,0))+' TL';
@@ -401,8 +405,17 @@ function renderCust(c) {
   box.scrollTop = shown !== c.id || end ? box.scrollHeight : keep;
   shown = c.id;
 }
+const homePanels=new Set(['overview','alacak','cek','pos','takvim','banka','rapor','hareket']);
+const homePanelFromHash=()=>{const p=location.hash.slice(7);return location.hash.startsWith('#genel-')&&homePanels.has(p)?p:'overview';};
+function openHomePanel(panel){
+  if(!homePanels.has(panel))return;
+  const h=panel==='overview'?'#genel':'#genel-'+panel;
+  if(location.hash===h){route();$('home').scrollTop=0;$('home').scrollIntoView({block:'start'});}
+  else location.hash=h;
+}
 function route() {
   const h = location.hash;
+  $('home').dataset.homeView=homePanelFromHash();
   sel = h.startsWith('#m-') && (!loaded || C.has(h.slice(3))) ? h.slice(3) : '';
   if (!sel) shown = '';
   if (loaded) render();
@@ -790,7 +803,7 @@ $('reportMonth').value=today().slice(0,7);
 $('reportMonth').onchange=()=>renderMonthly(active());
 $('bankHistoryKind').onchange=$('bankHistoryQuery').oninput=()=>renderBankHistory(all());
 $('planList').onclick=e=>{const b=e.target.closest('[data-plan-wa]');if(b)openReminder(C.get(b.dataset.planWa));};
-$('ageCards').onclick=e=>{const b=e.target.closest('[data-age]');if(!b)return;arsiv=false;$('q').value='';$('qBal').value='age'+b.dataset.age;render();if(matchMedia('(max-width:860px)').matches)document.querySelector('aside').scrollIntoView({block:'start'});};
+$('ageCards').onclick=e=>{const b=e.target.closest('[data-age]');if(!b)return;arsiv=false;$('q').value='';$('qBal').value='age'+b.dataset.age;render();if(matchMedia('(max-width:860px)').matches)navigateMobile('customers');};
 $('posSettings').onclick=showPosSettings;
 $('fPosSettings').onsubmit=e=>{e.preventDefault();const p=profileFromForm($('pAd').value,$('pDays').value,$('pRate').value,$('pBank').value);if(!p)return $('pErr').textContent='POS adı, 0–3650 gün ve %0–100 komisyon gir.';if(!savePosProfile(p))return $('pErr').textContent='Bu cihazda varsayılan kaydedilemedi.';refreshPosProfiles();$('dPosSettings').close();toast('POS varsayılanı kaydedildi');};
 $('calPrev').onclick=()=>calendarMonth(-1);$('calNext').onclick=()=>calendarMonth(1);$('calAll').onclick=()=>{calDay='';renderCalendar();};
@@ -803,7 +816,8 @@ let previewUrl='';
 $('ePreview').onclick=async()=>{if(privateMode)return $('eErr').textContent='PDF önizlemesi için gizlilik modunu kapat.';const b=$('ePreview'),T=curT();b.disabled=true;$('eErr').textContent='';try{const bytes=await pdf(T);if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));$('pdfFrame').src=previewUrl;$('pdfOpen').href=previewUrl;$('dPdfPreview').showModal();}catch(e){console.error(e);$('eErr').textContent='PDF önizleme hazırlanamadı. Tekrar dene.';}finally{b.disabled=false;}};
 $('dPdfPreview').addEventListener('close',()=>{const old=previewUrl;previewUrl='';$('pdfFrame').removeAttribute('src');$('pdfOpen').removeAttribute('href');if(old)setTimeout(()=>URL.revokeObjectURL(old),60000);});
 $('list').onclick = e => { const b = e.target.closest('[data-c]'); if (b) go(b.dataset.c); };
-$('goOverview').onclick = () => { if(matchMedia('(max-width:860px)').matches)navigateMobile('overview');else if(sel)go('');else $('home').scrollTop=0; };
+$('goOverview').onclick = () => navigateMobile('overview');
+$('home').addEventListener('click',e=>{const b=e.target.closest('[data-home-panel]');if(b)openHomePanel(b.dataset.homePanel);});
 $('goCustomers').onclick = () => navigateMobile('customers');
 $('newCust').onclick = () => openCus(); $('edC').onclick = () => openCus(sel); $('back').onclick = () => go('');
 document.querySelector('.brand h1').onclick = () => go(''); document.querySelector('.brand h1').style.cursor = 'pointer';
@@ -830,13 +844,27 @@ $('posS').onclick = e => {
   write(cid, d => d.update({k: {[rid]: {posDur:'yatti',posPaidOn:today()}}})).then(() => toast('POS ödemesi hesaba yattı', () => write(cid, d => d.update({k: {[rid]: {posDur:'bekliyor',posPaidOn:r.posPaidOn||''}}})).catch(e => toast(hata(e)))), e => { paid.disabled = false; toast(hata(e)); });
 };
 let mobileTarget='';
-function navigateMobile(tab){
+function markMobileTab(tab){
   for(const b of $('mobileNav').querySelectorAll('[data-mobile-tab]'))b.setAttribute('aria-current',String(b.dataset.mobileTab===tab));
-  const target={overview:'home',customers:'customerSidebar',calendar:'calendarSection',reports:'reportsSection'}[tab];
-  if(sel){mobileTarget=target;go('');}else $(target)?.scrollIntoView({block:'start'});
+}
+function navigateMobile(tab){
+  markMobileTab(tab);
+  if(tab==='calendar'||tab==='reports'){openHomePanel(tab==='calendar'?'takvim':'rapor');return;}
+  const target=tab==='customers'?'customerSidebar':'home';
+  if(sel||$('home').dataset.homeView!=='overview'){mobileTarget=target;openHomePanel('overview');}
+  else {$(target)?.scrollIntoView({block:'start'});if(tab==='overview')$('home').scrollTop=0;}
 }
 $('mobileNav').onclick=e=>{const b=e.target.closest('[data-mobile-tab]');if(b)navigateMobile(b.dataset.mobileTab);};
-addEventListener('hashchange',()=>{route();if(!sel&&mobileTarget){const target=mobileTarget;mobileTarget='';requestAnimationFrame(()=>$(target)?.scrollIntoView({block:'start'}));}else if(sel){for(const b of $('mobileNav').querySelectorAll('[data-mobile-tab]'))b.setAttribute('aria-current',String(b.dataset.mobileTab==='customers'));window.scrollTo(0,0);}});
+addEventListener('hashchange',()=>{
+  const previous=$('home').dataset.homeView;route();
+  if(sel){markMobileTab('customers');window.scrollTo(0,0);return;}
+  const panel=$('home').dataset.homeView;
+  if(mobileTarget){const target=mobileTarget;mobileTarget='';requestAnimationFrame(()=>{$(target)?.scrollIntoView({block:'start'});if(target==='home')$('home').scrollTop=0;});}
+  else if(panel!=='overview'||previous!=='overview'){
+    markMobileTab(panel==='takvim'?'calendar':panel==='rapor'?'reports':'overview');
+    requestAnimationFrame(()=>{$('home').scrollTop=0;$('home').scrollIntoView({block:'start'});});
+  }
+});
 
 /* ---------- başlat ---------- */
 const hot = window.claude?.hot;
