@@ -82,17 +82,59 @@ function acikMetin(c) {
   return `${c.acik.length} ödenmemiş kayıt` + (d > 0 ? `, en eskisi ${d} günlük` : '');
 }
 const lastPaid=c=>c.rows.filter(r=>r.g==='a'&&r.dur!=='karsiliksiz'&&validDate(r.t)).reduce((d,r)=>r.t>d?r.t:d,'');
-function renderHome(act) {
-  const y = today().slice(0, 4), m = Array.from({length: 12}, () => [0, 0]), T = [0, 0], son = [], cek = [];
-  for (const c of act) for (const r of c.rows) {
-    son.push([c, r]);
-    
-    if ((r.sd || '').startsWith(y)) { const j = r.g === 'b' ? 0 : 1, v = alt(r); m[+r.sd.slice(5, 7) - 1][j] += v; T[j] += v; }
+let reportDetail=null;
+const reportMonthNames=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const reportMonthShort=['Oc','Şu','Ma','Ni','My','Ha','Te','Ağ','Ey','Ek','Ka','Ar'];
+const reportMonthLabel=m=>reportMonthNames[Number(m.slice(5,7))-1]+' '+m.slice(0,4);
+function renderAnnualReport(act) {
+  const current=today().slice(0,4), yearSelect=$('reportYear'), selected=yearSelect.value||current;
+  const years=[...new Set([current,...act.flatMap(c=>c.rows).map(r=>(r.sd||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y))])].sort((a,b)=>b.localeCompare(a));
+  yearSelect.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');
+  yearSelect.value=years.includes(selected)?selected:current;
+  const y=yearSelect.value,m=Array.from({length:12},()=>[0,0]),T=[0,0];
+  for(const c of act)for(const r of c.rows){
+    if((r.sd||'').startsWith(y)){const month=+r.sd.slice(5,7)-1;if(month<0||month>11||!Number.isInteger(month))continue;const j=r.g==='b'?0:1,v=alt(r);m[month][j]+=v;T[j]+=v;}
   }
-  $('yT').textContent = y + ' yılı';
-  $('yF').innerHTML = `<div><i></i>Yapılan iş<b class="n">${uiTL(T[0])} TL</b></div><div><i class="r"></i>Alınan<b class="n">${uiTL(T[1])} TL</b></div>`;
-  const mx = Math.max(1, ...m.flat());
-  $('yB').innerHTML = m.map((v, i) => `<div title="Yapılan iş ${uiTL(v[0])} TL, alınan ${uiTL(v[1])} TL"><span><i style="height:${v[0] / mx * 100}%"></i><i style="height:${v[1] / mx * 100}%"></i></span>${['Oc', 'Şu', 'Ma', 'Ni', 'My', 'Ha', 'Te', 'Ağ', 'Ey', 'Ek', 'Ka', 'Ar'][i]}</div>`).join('');
+  $('yT').textContent=y+' yılı';
+  $('yF').innerHTML=`<div><i></i>Yapılan iş<b class="n">${uiTL(T[0])} TL</b></div><div><i class="r"></i>Alınan<b class="n">${uiTL(T[1])} TL</b></div>`;
+  const mx=Math.max(1,...m.flat());
+  $('yB').innerHTML=m.map((v,i)=>{
+    const key=y+'-'+p2(i+1),label=reportMonthLabel(key),title=label+' · Yapılan iş '+uiTL(v[0])+' TL, cari tahsilat '+uiTL(v[1])+' TL';
+    return `<button type="button" class="report-bar-month" data-report-bar="${key}" aria-pressed="false" aria-label="${esc(title)}; hareketleri göster" title="${esc(title)}"><span class="report-bar-stack" aria-hidden="true"><i style="height:${v[0]/mx*100}%"></i><i style="height:${v[1]/mx*100}%"></i></span><span class="report-bar-label">${reportMonthShort[i]}</span></button>`;
+  }).join('');
+  $('reportBarMonth').innerHTML='<option value="">Ay seç</option>'+reportMonthNames.map((n,i)=>`<option value="${y}-${p2(i+1)}">${n}</option>`).join('');
+  syncReportMonth();
+}
+function syncReportMonth(){
+  const picked=reportDetail?.source==='sd'?reportDetail.month:'';
+  $('yB').querySelectorAll('[data-report-bar]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.reportBar===picked)));
+  $('reportBarMonth').value=picked.startsWith($('reportYear').value+'-')?picked:'';
+}
+function renderReportDetail(act){
+  const panel=$('reportDetail');panel.hidden=!reportDetail;syncReportMonth();if(!reportDetail)return;
+  const {month,source,kind}=reportDetail;
+  const matching=act.flatMap(c=>c.rows.filter(r=>(r[source]||'').startsWith(month)).map(r=>[c,r]));
+  const totals=matching.reduce((sum,[,r])=>{sum[r.g==='b'?'b':'a']+=alt(r);return sum;},{b:0,a:0});
+  $('reportDetailTitle').textContent=reportMonthLabel(month);
+  $('reportDetailBasis').textContent=source==='sd'?'Yıllık çizelge · sıralama tarihine göre':'Aylık karşılaştırma · işlem tarihine göre';
+  $('reportDetailWork').textContent=uiTL(totals.b)+' TL';$('reportDetailPaid').textContent=uiTL(totals.a)+' TL';
+  $('reportKind').value=kind;
+  const rows=matching.filter(([,r])=>kind==='all'||r.g===kind).sort((a,b)=>(b[1][source]||'').localeCompare(a[1][source]||'')||(b[1].i||0)-(a[1].i||0));
+  $('reportDetailCount').textContent=rows.length+' kayıt';
+  $('reportDetailRows').innerHTML=rows.map(([c,r])=>{
+    const type=r.g==='b'?(r.tur==='fatura'?'Fatura':'İş'):(YON[r.tur]||'Tahsilat'),rejected=r.g==='a'&&r.dur==='karsiliksiz';
+    return `<a class="report-detail-row" href="#m-${esc(c.id)}"><span class="report-detail-info"><strong>${esc(c.ad)}</strong><small>${esc(type)}${r.no?' · '+esc(r.no):''}${r.ac?' · '+esc(r.ac):''}${rejected?' · Karşılıksız':''}</small></span><span class="report-detail-value"><b class="n ${r.g==='a'?'credit':''}">${uiTL(alt(r))} TL</b><small>${esc(tr(r.t)||'Tarih yok')}</small></span></a>`;
+  }).join('')||'<p class="report-detail-empty">Bu seçimde hareket yok.</p>';
+}
+function openReportDetail(month,source,kind='all'){
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return;
+  reportDetail={month,source,kind};renderReportDetail(active());
+  $('reportDetailTitle').focus({preventScroll:true});
+  $('reportDetail').scrollIntoView({block:'start'});
+}
+function renderHome(act) {
+  const son=act.flatMap(c=>c.rows.map(r=>[c,r])),cek=[];
+  renderAnnualReport(act);renderReportDetail(act);
   cek.push(...checkEntries(all()).filter(([,r])=>r.dur==='bekliyor'));
   const pending=posEntries(all()).pending;
   renderChecks(cek); renderPos(all()); renderSummary(act,cek,pending); setCalendar(cek,pending);
@@ -281,7 +323,7 @@ function monthOffset(s,n) {const [y,m]=s.split('-').map(Number);return new Date(
 function renderMonthly(act) {
   const m=/^\d{4}-\d{2}$/.test($('reportMonth').value)?$('reportMonth').value:today().slice(0,7), prev=monthOffset(m,-1), sums=key=>act.flatMap(c=>c.rows).filter(r=>(r.t||'').startsWith(key)).reduce((x,r)=>{x[r.g==='b'?'b':'a']+=alt(r);return x;},{a:0,b:0});
   const cur=sums(m), old=sums(prev);$('monthCurrent').textContent=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T00:00:00Z'));$('monthPrevious').textContent=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(prev+'-01T00:00:00Z'));
-  for(const [key,name] of [['b','Work'],['a','Paid']]){$('month'+name).textContent=uiTL(cur[key])+' TL';$('prev'+name).textContent=uiTL(old[key])+' TL';const difference=cur[key]-old[key];$('diff'+name).textContent=(difference>0?'+':'')+uiTL(difference)+' TL';}
+  for(const [key,name] of [['b','Work'],['a','Paid']]){$('month'+name).textContent=uiTL(cur[key])+' TL';$('prev'+name).textContent=uiTL(old[key])+' TL';const difference=cur[key]-old[key];$('diff'+name).textContent=(difference>0?'+':'')+uiTL(difference)+' TL';const type=key==='b'?'Yapılan iş':'Cari tahsilat';$('month'+name).closest('button').setAttribute('aria-label',reportMonthLabel(m)+' '+type+' '+uiTL(cur[key])+' TL; ayrıntıları göster');$('prev'+name).closest('button').setAttribute('aria-label',reportMonthLabel(prev)+' '+type+' '+uiTL(old[key])+' TL; ayrıntıları göster');}
 }
 
 /* V6 — görsel gizlilik, hızlı işlem ve raporlama. Tüm tutarlar hesapta kuruş olarak kalır. */
@@ -816,7 +858,13 @@ $('moveFilter').onchange=()=>{ if(sel&&C.has(sel))renderCust(C.get(sel)); };
 $('moveQuery').oninput=$('moveFilter').onchange;
 $('cekBankFilter').onchange=renderFilteredChecks;
 $('reportMonth').value=today().slice(0,7);
-$('reportMonth').onchange=()=>renderMonthly(active());
+$('reportMonth').onchange=()=>{renderMonthly(active());if(reportDetail?.source==='t'){reportDetail=null;renderReportDetail(active());}};
+$('reportYear').onchange=()=>{reportDetail=null;renderAnnualReport(active());renderReportDetail(active());};
+$('yB').onclick=e=>{const b=e.target.closest('[data-report-bar]');if(b)openReportDetail(b.dataset.reportBar,'sd');};
+$('reportBarMonth').onchange=()=>{const month=$('reportBarMonth').value;if(month)openReportDetail(month,'sd');else{reportDetail=null;renderReportDetail(active());}};
+$('reportsSection').onclick=e=>{const b=e.target.closest('[data-report-period]');if(!b)return;const m=/^\d{4}-(0[1-9]|1[0-2])$/.test($('reportMonth').value)?$('reportMonth').value:today().slice(0,7);openReportDetail(b.dataset.reportPeriod==='previous'?monthOffset(m,-1):m,'t',b.dataset.reportKind);};
+$('reportKind').onchange=()=>{if(reportDetail){reportDetail.kind=$('reportKind').value;renderReportDetail(active());$('reportDetailRows').scrollTop=0;}};
+$('reportDetailClose').onclick=()=>{const previous=reportDetail;reportDetail=null;renderReportDetail(active());(previous?.source==='t'?$('reportsSection'):$('annualReport')).scrollIntoView({block:'start'});};
 $('bankHistoryKind').onchange=$('bankHistoryQuery').oninput=()=>renderBankHistory(all());
 $('planList').onclick=e=>{const b=e.target.closest('[data-plan-wa]');if(b)openReminder(C.get(b.dataset.planWa));};
 $('ageCards').onclick=e=>{const b=e.target.closest('[data-age]');if(!b)return;arsiv=false;$('q').value='';$('qBal').value='age'+b.dataset.age;render();if(matchMedia('(max-width:860px)').matches)navigateMobile('customers');};
