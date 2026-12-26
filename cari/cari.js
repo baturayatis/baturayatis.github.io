@@ -99,6 +99,22 @@ function renderHome(act) {
   renderForecast(cek,pending);renderPlans(act);renderBankHistory(all());renderMonthly(act);renderBankBreakdown(cek,pending);renderRisk(act);
   $('son').innerHTML = son.sort((a, b) => (a[1].sd || '') < (b[1].sd || '') ? 1 : (a[1].sd || '') > (b[1].sd || '') ? -1 : (b[1].i || 0) - (a[1].i || 0)).slice(0, 12).map(([c, r]) =>
     `<div class="row"><span class="n dim">${tr(r.t) || 'Tarih yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><br><small class="dim">${esc(r.ac)}</small></span><b class="n ${r.g === 'a' ? 'credit' : 'red'}">${r.g === 'a' ? '− ' : ''}${uiTL(r.tut)}</b></div>`).join('') || '<p class="dim">Henüz hareket yok.</p>';
+  renderHomeFeed(cek,pending,son);
+}
+/* Özet ekranı aynı mevcut kayıtları gösterir; hiçbir kayıt veya bakiye değiştirilmez. */
+function renderHomeFeed(checks,pending,recent) {
+  const payments=[
+    ...checks.map(([c,r])=>({c,kind:'Çek',date:checkDate(r),net:r.tut})),
+    ...pending.map(([c,r])=>({c,kind:'POS',date:r.posVade,net:posNet(r)}))
+  ].sort((a,b)=>(validDate(a.date)?a.date:'9999').localeCompare(validDate(b.date)?b.date:'9999'));
+  $('homeUpcomingRows').innerHTML=payments.slice(0,5).map(({c,kind,date,net})=>{
+    const status=dueStatus(date);
+    return `<a class="home-feed-row" href="#m-${esc(c.id)}"><span class="home-feed-info"><strong>${esc(c.ad)}</strong><small>${kind} · ${validDate(date)?esc(tr(date)):'Tarih belirtilmedi'}</small></span><span class="home-feed-value"><b class="n">${net===null?'Net belirsiz':uiTL(net)+' TL'}</b><span class="due-badge ${status.cls}">${status.text}</span></span></a>`;
+  }).join('')||'<p class="home-feed-empty">Bekleyen çek veya POS ödemesi yok.</p>';
+  $('homeRecentRows').innerHTML=recent.slice(0,5).map(([c,r])=>{
+    const type=r.g==='b'?(r.tur==='fatura'?'Fatura':'İş'):(YON[r.tur]||'Tahsilat');
+    return `<a class="home-feed-row" href="#m-${esc(c.id)}"><span class="home-feed-info"><strong>${esc(c.ad)}</strong><small title="${esc(r.ac||type)}">${esc(type)}${r.ac?' · '+esc(r.ac):''}</small></span><span class="home-feed-value"><b class="n ${r.g==='a'?'credit':'red'}">${r.g==='a'?'− ':''}${uiTL(r.tut)} TL</b><small>${esc(tr(r.t)||'Tarih yok')}</small></span></a>`;
+  }).join('')||'<p class="home-feed-empty">Henüz hareket yok.</p>';
 }
 /* POS koşulları sadece banka takibini etkiler; cari tahsilat tutarı brüt kalır. */
 const POS_DEFAULT = {ad: 'QNB VPOS Online', gun: 40, bps: 0, bank:'QNB'};
