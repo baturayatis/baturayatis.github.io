@@ -631,6 +631,34 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
   .home-shortcuts button svg {width:17px;height:17px}
 }
 
+
+/* Günlük takip için kısa listeler; tüm ayrıntılar ayrı ekranlarda kalır. */
+.home-feed {width:100%;max-width:1220px;margin-inline:auto;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:14px;align-items:start}
+.home-feed-card {min-width:0;padding:18px 20px 6px;background:var(--surface);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}
+.home-feed-head {display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px}
+#home .home-feed-head h2 {font-size:18px;margin:0;font-weight:650}
+.home-feed-head button {color:var(--accent);font-size:13px;white-space:nowrap;min-height:38px;padding-inline:7px}
+.home-feed-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:13px 1px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;border-radius:3px}
+.home-feed-row:hover {background:var(--surface-alt)}
+.home-feed-info,.home-feed-value {display:grid;gap:3px;min-width:0}
+.home-feed-info strong {font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-feed-info small,.home-feed-value small {font-size:12px;font-weight:400;color:var(--dim);line-height:1.45}
+.home-feed-info small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-feed-value {text-align:right;justify-items:end}
+.home-feed-value b {font-size:15px;font-weight:650;white-space:normal}
+.home-feed-value .due-badge {font-size:11px;max-width:100%;white-space:normal}
+.home-feed-empty {padding:16px 0;margin:0;color:var(--dim);font-size:13px;border-top:1px solid var(--line)}
+@media(max-width:1100px) {.home-feed {grid-template-columns:1fr}}
+@media(max-width:860px) {
+  .home-feed {gap:12px}
+  .home-feed-card {padding:12px 13px 3px;border-radius:14px}
+  #home .home-feed-head h2 {font-size:17px}
+  .home-feed-row {padding:11px 0;gap:8px}
+  .home-feed-info strong {font-size:13px}
+  .home-feed-value b {font-size:14px}
+  .home-feed-row:nth-child(n+4) {display:none}
+}
+
 </style>
 <script>
 /* Yalnızca görünüm tercihi; hesap verilerine veya oturuma dokunmaz. */
@@ -690,6 +718,16 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
       <button type="button" data-home-panel="rapor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m4 4V9m4 7V5"/></svg><span>Raporlar</span><span class="summary-arrow" aria-hidden="true">›</span></button>
       <button type="button" data-home-panel="hareket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg><span>Son hareketler</span><span class="summary-arrow" aria-hidden="true">›</span></button>
     </nav>
+    <div class="home-feed" data-home-group="overview">
+      <article class="home-feed-card" aria-labelledby="homeUpcomingTitle">
+        <div class="home-feed-head"><h2 id="homeUpcomingTitle">Yaklaşan ödemeler</h2><button type="button" class="plain" data-home-panel="takvim">Takvim</button></div>
+        <div id="homeUpcomingRows"></div>
+      </article>
+      <article class="home-feed-card" aria-labelledby="homeRecentTitle">
+        <div class="home-feed-head"><h2 id="homeRecentTitle">Son hareketler</h2><button type="button" class="plain" data-home-panel="hareket">Tümünü gör</button></div>
+        <div id="homeRecentRows"></div>
+      </article>
+    </div>
     <div class="home-panel-back"><button type="button" class="plain" data-home-panel="overview">‹ Genel bakış</button></div>
     <section data-home-group="alacak"><div class="section-head"><div><h2>Alacaklı olduğum müşteriler</h2><span class="dim" id="receivableCount"></span></div><b class="n red" id="receivableDetailTotal"></b></div><div id="receivableRows"></div></section>
     <section id="bankBreakSection" data-home-group="banka"><div class="pos-heading"><h2>Beklenen banka ödemeleri</h2><b class="n" id="bankBreakTotal"></b></div><div id="bankBreakRows"></div><p class="dim cash-caption" id="bankBreakNote"></p></section>
