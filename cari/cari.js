@@ -175,7 +175,8 @@ function renderDashboardFlow(checks,pending) {
   $('dashToday').textContent=dashDateLong(now);$('dashToday').dateTime=now;
   $('dashFlowTotal').textContent=uiTL(data.days30.pos+data.days30.cek)+' TL';
   $('dashFlowLate').textContent=data.late>0?'Geciken: '+uiTL(data.late)+' TL':'';
-  $('dashFlowHint').textContent=items.length?'Tarih aralığına dokun · Ayrıntıları gör':'Bu dönemde tarihli ve tutarı belirli ödeme yok';
+  $('dashFlowHint').textContent=items.length?'Tarih aralığına dokun · Ayrıntıları gör':(data.unknown?'Bu dönemde tarihli ve tutarı belirli ödeme yok':'Önümüzdeki 30 günde beklenen ödeme yok');
+  $('dashFlowBins').closest('.dash-flow-card').classList.toggle('flow-empty',!items.length);
   $('dashFlowAxis').innerHTML=[1,2/3,1/3,0].map(k=>`<span>${privateMode?'':axisFmt.format(axisMax*k/100)}</span>`).join('');
   $('dashFlowBins').innerHTML=dashboardFlowBins.map((b,i)=>{
     const label=dashDateShort(b.start)+' – '+dashDateShort(b.end),amount=b.pos+b.cek;
