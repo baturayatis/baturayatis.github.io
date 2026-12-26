@@ -659,6 +659,52 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
   .home-feed-row:nth-child(n+4) {display:none}
 }
 
+
+/* Etkileşimli raporlar: ay seçimi, filtrelenebilir kayıt ayrıntıları. */
+#annualReport .section-head h2,#reportDetail .section-head h2 {margin:0}
+#reportYear {width:auto;max-width:100%;min-height:40px;font-size:14px}
+.report-chart-hint {font-size:13px;margin:0 0 10px}
+.bars .report-bar-month {display:grid;grid-template-rows:minmax(0,1fr) 26px;gap:4px;min-height:0;min-width:0;padding:3px 4px 0;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--dim);font:inherit;font-size:12px;text-align:center;cursor:pointer}
+.bars .report-bar-month:hover,.bars .report-bar-month:focus-visible {background:var(--surface-alt);border-color:var(--line)}
+.bars .report-bar-month[aria-pressed="true"] {background:var(--selected);border-color:var(--accent);color:var(--accent);font-weight:650}
+.bars .report-bar-month .report-bar-label {display:block;border:0;line-height:22px}
+.bars .report-bar-month .report-bar-stack {height:100%;min-height:0}
+.bars .report-bar-month .report-bar-stack i {min-width:0}
+#reportBarMonth {display:none}
+.report-amount {display:flex;justify-content:flex-end;align-items:center;gap:4px;min-height:36px;border:0;border-radius:8px;padding:4px 2px;background:transparent;font-size:inherit;text-align:right;line-height:1.25;color:var(--accent)}
+.report-amount:hover {background:var(--selected);text-decoration:underline}
+.report-amount .n {white-space:normal;overflow-wrap:anywhere}
+.report-amount > span[aria-hidden] {font-size:16px;color:var(--accent);flex-shrink:0}
+.report-totals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.report-totals > div {padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-alt)}
+.report-totals small {display:block;color:var(--dim);font-size:12px}
+.report-totals b {display:block;text-align:right;font-size:clamp(19px,2vw,24px);white-space:normal;overflow-wrap:anywhere;margin-top:5px}
+.report-detail-tools {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
+.report-detail-tools select {width:auto;max-width:65%;font-size:14px}
+#reportDetailRows {max-height:365px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.report-detail-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(86px,auto);align-items:center;gap:12px;padding:12px 2px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.report-detail-row:hover {background:var(--surface-alt)}
+.report-detail-info,.report-detail-value {display:grid;gap:3px;min-width:0}
+.report-detail-info strong {font-size:14px;overflow-wrap:anywhere}
+.report-detail-info small,.report-detail-value small {color:var(--dim);font-size:12px;overflow-wrap:anywhere}
+.report-detail-value {text-align:right}
+.report-detail-value b {white-space:normal;overflow-wrap:anywhere;font-size:14px}
+.report-detail-empty {padding:13px;color:var(--dim)}
+.report-close {color:var(--accent);white-space:nowrap}
+#reportDetail .cash-caption {margin:10px 0 0}
+@media(max-width:860px) {
+  .bars .report-bar-month {padding:2px 1px 0;font-size:10px;gap:2px}
+  .bars .report-bar-month .report-bar-stack {gap:2px}
+  #reportBarMonth {display:block;margin-top:13px;min-height:44px}
+  .report-totals > div {padding:10px}
+  .report-totals b {font-size:17px}
+  #reportDetailRows {max-height:400px}
+}
+@media(max-width:560px) {
+  .report-amount > span[aria-hidden] {display:none}
+  .report-amount {min-height:44px}
+}
+
 </style>
 <script>
 /* Yalnızca görünüm tercihi; hesap verilerine veya oturuma dokunmaz. */
@@ -739,8 +785,21 @@ body:has(#app[data-view=cust]:not([hidden])) #toast { bottom: calc(122px + env(s
     <section data-home-group="alacak"><h2>Açık kayıt yaşlandırması</h2><p class="dim age-note">İşlem tarihinden itibaren geçen süre; aralıklar birbirini kapsar.</p><div class="age-cards" id="ageCards"><button type="button" data-age="30"><small>30+ gün</small><b class="n" id="age30"></b><small id="ageN30"></small></button><button type="button" data-age="60"><small>60+ gün</small><b class="n" id="age60"></b><small id="ageN60"></small></button><button type="button" data-age="90"><small>90+ gün</small><b class="n" id="age90"></b><small id="ageN90"></small></button></div></section>
     <section id="planSection" data-home-group="alacak"><div class="section-head"><h2>Müşteri ödeme planları</h2><span class="dim" id="planCount"></span></div><p class="dim cash-caption">Müşteri düzenle ekranında vade ve hatırlatma tarihi belirle. Uygulama dışına otomatik mesaj gönderilmez.</p><div id="planList"></div></section>
     <section id="bankHistorySection" data-home-group="banka"><div class="section-head"><h2>Bankaya yatan ödemeler</h2><span class="dim" id="bankHistoryCount"></span></div><details id="bankHistory"><summary>Tahsilat geçmişini aç</summary><div class="history-tools"><input id="bankHistoryQuery" type="search" placeholder="Müşteri, banka veya çek no" aria-label="Banka geçmişinde ara"><select id="bankHistoryKind" aria-label="Banka geçmişi türü"><option value="">Tümü</option><option value="pos">POS</option><option value="cek">Çek</option></select></div><div id="bankHistoryList"></div></details></section>
-    <section id="reportsSection" data-home-group="rapor"><div class="section-head"><h2>Aylık karşılaştırma</h2><input id="reportMonth" type="month" aria-label="Rapor ayı"></div><div class="month-report"><div class="month-labels"><span></span><b id="monthCurrent"></b><span id="monthPrevious"></span><span>Fark</span></div><div><span>Yapılan iş</span><b class="n" id="monthWork"></b><span class="n" id="prevWork"></span><span class="n" id="diffWork"></span></div><div><span>Cari tahsilat</span><b class="n credit" id="monthPaid"></b><span class="n" id="prevPaid"></span><span class="n" id="diffPaid"></span></div></div><p class="dim cash-caption">Aktif müşterilerin işlem tarihine göre; tutarlar KDV dahil cari kayıtlardır, banka neti değildir.</p></section>
-    <section data-home-group="rapor"><h2 id="yT"></h2><div class="fig" id="yF"></div><div class="bars" id="yB" role="img" aria-label="Aylara göre yapılan iş ve alınan para"></div></section>
+    <section id="reportsSection" data-home-group="rapor"><div class="section-head"><h2>Aylık karşılaştırma</h2><input id="reportMonth" type="month" aria-label="Rapor ayı"></div><div class="month-report"><div class="month-labels"><span></span><b id="monthCurrent"></b><span id="monthPrevious"></span><span>Fark</span></div><div><span>Yapılan iş</span><button type="button" class="report-amount" data-report-period="current" data-report-kind="b" aria-label="Seçili ay yapılan işler ayrıntılarını gör" title="Ayrıntıları gör"><b class="n" id="monthWork"></b><span aria-hidden="true">›</span></button><button type="button" class="report-amount" data-report-period="previous" data-report-kind="b" aria-label="Önceki ay yapılan işler ayrıntılarını gör" title="Ayrıntıları gör"><span class="n" id="prevWork"></span><span aria-hidden="true">›</span></button><span class="n" id="diffWork"></span></div><div><span>Cari tahsilat</span><button type="button" class="report-amount" data-report-period="current" data-report-kind="a" aria-label="Seçili ay cari tahsilatlar ayrıntılarını gör" title="Ayrıntıları gör"><b class="n credit" id="monthPaid"></b><span aria-hidden="true">›</span></button><button type="button" class="report-amount" data-report-period="previous" data-report-kind="a" aria-label="Önceki ay cari tahsilatlar ayrıntılarını gör" title="Ayrıntıları gör"><span class="n" id="prevPaid"></span><span aria-hidden="true">›</span></button><span class="n" id="diffPaid"></span></div></div><p class="dim cash-caption">Aktif müşterilerin işlem tarihine göre; tutarlar KDV dahil cari kayıtlardır, banka neti değildir.</p></section>
+    <section id="annualReport" data-home-group="rapor">
+      <div class="section-head"><h2 id="yT"></h2><select id="reportYear" aria-label="Çizelge yılı"></select></div>
+      <div class="fig" id="yF"></div>
+      <p class="dim report-chart-hint">Ayrıntılarını görmek için bir ayı seç.</p>
+      <div class="bars" id="yB" role="group" aria-label="Aylara göre yapılan iş ve alınan para"></div>
+      <select id="reportBarMonth" aria-label="Çizelgeden ay seç"><option value="">Ay seç</option></select>
+    </section>
+    <section id="reportDetail" data-home-group="rapor" hidden>
+      <div class="section-head"><div><h2 id="reportDetailTitle" tabindex="-1"></h2><span class="dim" id="reportDetailBasis"></span></div><button type="button" class="plain report-close" id="reportDetailClose">Kapat</button></div>
+      <div class="report-totals"><div><small>Yapılan iş</small><b class="n" id="reportDetailWork"></b></div><div><small>Cari tahsilat</small><b class="n credit" id="reportDetailPaid"></b></div></div>
+      <div class="report-detail-tools"><select id="reportKind" aria-label="Rapor hareket türü"><option value="all">Tüm hareketler</option><option value="b">Yapılan işler</option><option value="a">Cari tahsilatlar</option></select><span class="dim" id="reportDetailCount" aria-live="polite"></span></div>
+      <div id="reportDetailRows" tabindex="0" aria-label="Seçilen aya ait hareketler"></div>
+      <p class="dim cash-caption">Cari tahsilat tutarları banka neti değildir. Karşılıksız çekler toplama dahil edilmez.</p>
+    </section>
     <section data-home-group="hareket"><h2>Son hareketler</h2><div id="son"></div></section>
   </div>
   <div id="cust" hidden>
