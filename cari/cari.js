@@ -141,8 +141,61 @@ function renderHome(act) {
   renderForecast(cek,pending);renderPlans(act);renderBankHistory(all());renderMonthly(act);renderBankBreakdown(cek,pending);renderRisk(act);
   $('son').innerHTML = son.sort((a, b) => (a[1].sd || '') < (b[1].sd || '') ? 1 : (a[1].sd || '') > (b[1].sd || '') ? -1 : (b[1].i || 0) - (a[1].i || 0)).slice(0, 12).map(([c, r]) =>
     `<div class="row"><span class="n dim">${tr(r.t) || 'Tarih yok'}</span><span><a href="#m-${esc(c.id)}">${esc(c.ad)}</a><br><small class="dim">${esc(r.ac)}</small></span><b class="n ${r.g === 'a' ? 'credit' : 'red'}">${r.g === 'a' ? '− ' : ''}${uiTL(r.tut)}</b></div>`).join('') || '<p class="dim">Henüz hareket yok.</p>';
-  renderHomeFeed(cek,pending,son);
+  renderHomeFeed(cek,pending,son);renderDashboardFlow(cek,pending);
 }
+/* V13 · Yalnızca ekrana yansıyan, mevcut bekleyen kayıtların görsel özeti. */
+let dashboardFlowRange = null, dashboardFlowBins = [];
+const dashDateShort = d => validDate(d) ? new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z')) : '—';
+const dashDateLong = d => new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'long',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
+const dashIcon = (kind,klass='') => {
+  const paths={
+    fatura:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
+    is:'<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+    cek:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M6 9h6m-6 6h3l2-3 2 3h5"/>',
+    pos:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3m4 0h3"/>',
+    nakit:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h1m10 0h1"/>',
+    havale:'<path d="m3 9 9-5 9 5M4 20h16M6 11v6m6-6v6m6-6v6"/>',
+    default:'<path d="M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4"/>'
+  };
+  return `<span class="dash-feed-icon ${klass}" aria-hidden="true"><svg viewBox="0 0 24 24">${paths[kind]||paths.default}</svg></span>`;
+};
+function renderDashboardFlow(checks,pending) {
+  const now=today(), data=forecast(checks,pending);
+  const items=[
+    ...checks.map(([c,r])=>({c,kind:'cek',date:checkDate(r),net:r.tut})),
+    ...pending.map(([c,r])=>({c,kind:'pos',date:r.posVade,net:posNet(r)}))
+  ].filter(x=>validDate(x.date)&&x.net!==null&&gun(now,x.date)>=0&&gun(now,x.date)<=30);
+  dashboardFlowBins=Array.from({length:5},(_,i)=>{
+    const start=i*7,end=i===4?30:start+6;
+    const rows=items.filter(x=>gun(now,x.date)>=start&&gun(now,x.date)<=end).sort((a,b)=>a.date.localeCompare(b.date));
+    return {start:posDate(now,start),end:posDate(now,end),rows,pos:rows.filter(r=>r.kind==='pos').reduce((sum,r)=>sum+r.net,0),cek:rows.filter(r=>r.kind==='cek').reduce((sum,r)=>sum+r.net,0)};
+  });
+  const max=Math.max(0,...dashboardFlowBins.map(b=>b.pos+b.cek)),unit=max>0?Math.pow(10,Math.floor(Math.log10(max))):1,
+    axisMax=max>0?Math.ceil(max/unit)*unit:0,axisFmt=new Intl.NumberFormat('tr-TR',{notation:'compact',maximumFractionDigits:1});
+  $('dashToday').textContent=dashDateLong(now);$('dashToday').dateTime=now;
+  $('dashFlowTotal').textContent=uiTL(data.days30.pos+data.days30.cek)+' TL';
+  $('dashFlowLate').textContent=data.late>0?'Geciken: '+uiTL(data.late)+' TL':'';
+  $('dashFlowHint').textContent=items.length?'Tarih aralığına dokun · Ayrıntıları gör':'Bu dönemde tarihli ve tutarı belirli ödeme yok';
+  $('dashFlowAxis').innerHTML=[1,2/3,1/3,0].map(k=>`<span>${privateMode?'':axisFmt.format(axisMax*k/100)}</span>`).join('');
+  $('dashFlowBins').innerHTML=dashboardFlowBins.map((b,i)=>{
+    const label=dashDateShort(b.start)+' – '+dashDateShort(b.end),amount=b.pos+b.cek;
+    const parts=[['pos',b.pos],['cek',b.cek]].filter(([,v])=>v>0);
+    const bar=parts.map(([kind,v])=>`<i class="flow-${kind}" style="height:${axisMax?v/axisMax*100:0}%"></i>`).join('');
+    const accessible=label+': '+uiTL(amount)+' TL; POS '+uiTL(b.pos)+' TL, çek '+uiTL(b.cek)+' TL';
+    return `<button type="button" class="dash-flow-bin" data-flow-range="${i}" aria-pressed="false" title="${esc(accessible)}" aria-label="${esc(accessible)}"><span class="dash-flow-bars" aria-hidden="true">${bar}</span><small>${esc(dashDateShort(b.start))}</small></button>`;
+  }).join('');
+  if(privateMode)dashboardFlowRange=null;
+  renderDashboardFlowSelection();
+}
+function renderDashboardFlowSelection() {
+  const b=dashboardFlowBins[dashboardFlowRange];
+  $('dashFlowBins').querySelectorAll('[data-flow-range]').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.flowRange)===dashboardFlowRange)));
+  $('dashFlowDetail').hidden=!b;
+  if(!b)return;
+  $('dashFlowDetailTitle').textContent=dashDateShort(b.start)+' – '+dashDateShort(b.end)+' · '+uiTL(b.pos+b.cek)+' TL';
+  $('dashFlowRows').innerHTML=b.rows.map(x=>`<a href="#m-${esc(x.c.id)}"><span><strong>${esc(x.c.ad)}</strong><small>${x.kind==='pos'?'POS':'Çek'} · ${tr(x.date)}</small></span><b class="n">${uiTL(x.net)} TL</b></a>`).join('')||'<p>Bu tarih aralığında ödeme beklenmiyor.</p>';
+}
+
 /* Özet ekranı aynı mevcut kayıtları gösterir; hiçbir kayıt veya bakiye değiştirilmez. */
 function renderHomeFeed(checks,pending,recent) {
   const payments=[
@@ -151,11 +204,13 @@ function renderHomeFeed(checks,pending,recent) {
   ].sort((a,b)=>(validDate(a.date)?a.date:'9999').localeCompare(validDate(b.date)?b.date:'9999'));
   $('homeUpcomingRows').innerHTML=payments.slice(0,5).map(({c,kind,date,net})=>{
     const status=dueStatus(date);
-    return `<a class="home-feed-row" href="#m-${esc(c.id)}"><span class="home-feed-info"><strong>${esc(c.ad)}</strong><small>${kind} · ${validDate(date)?esc(tr(date)):'Tarih belirtilmedi'}</small></span><span class="home-feed-value"><b class="n">${net===null?'Net belirsiz':uiTL(net)+' TL'}</b><span class="due-badge ${status.cls}">${status.text}</span></span></a>`;
+    const dated=validDate(date),diff=dated?gun(today(),date):null;
+    return `<a class="home-feed-row" href="#m-${esc(c.id)}"><span class="dash-timeline-date ${diff===0?'today':diff!==null&&diff<0?'overdue':''}" aria-hidden="true"><b>${dated?date.slice(8,10):'–'}</b><small>${dated?esc(dashDateShort(date).split(' ').slice(1).join(' ')):'Tarih'}</small></span><span class="home-feed-info"><strong>${esc(c.ad)}</strong><small>${kind} · ${dated?esc(tr(date)):'Tarih belirtilmedi'}</small></span><span class="home-feed-value"><b class="n">${net===null?'Net belirsiz':uiTL(net)+' TL'}</b><span class="due-badge ${status.cls}">${status.text}</span></span></a>`;
   }).join('')||'<p class="home-feed-empty">Bekleyen çek veya POS ödemesi yok.</p>';
   $('homeRecentRows').innerHTML=recent.slice(0,5).map(([c,r])=>{
     const type=r.g==='b'?(r.tur==='fatura'?'Fatura':'İş'):(YON[r.tur]||'Tahsilat');
-    return `<a class="home-feed-row" href="#m-${esc(c.id)}"><span class="home-feed-info"><strong>${esc(c.ad)}</strong><small title="${esc(r.ac||type)}">${esc(type)}${r.ac?' · '+esc(r.ac):''}</small></span><span class="home-feed-value"><b class="n ${r.g==='a'?'credit':'red'}">${r.g==='a'?'− ':''}${uiTL(r.tut)} TL</b><small>${esc(tr(r.t)||'Tarih yok')}</small></span></a>`;
+    const rejected=r.g==='a'&&r.dur==='karsiliksiz',incoming=r.g==='a'&&!rejected;
+    return `<a class="home-feed-row" href="#m-${esc(c.id)}">${dashIcon(r.tur,incoming?'credit':'receivable')}<span class="home-feed-info"><strong>${esc(c.ad)}</strong><small title="${esc(r.ac||type)}">${incoming?'Tahsilat · ':''}${esc(type)}${rejected?' · Karşılıksız':r.ac?' · '+esc(r.ac):''}</small></span><span class="home-feed-value"><b class="n ${incoming?'credit':'red'}">${uiTL(r.tut)} TL</b><small>${esc(tr(r.t)||'Tarih yok')}</small></span></a>`;
   }).join('')||'<p class="home-feed-empty">Henüz hareket yok.</p>';
 }
 /* POS koşulları sadece banka takibini etkiler; cari tahsilat tutarı brüt kalır. */
@@ -402,7 +457,9 @@ function renderSummary(act, checks, pending) {
   $('dashReceivable').textContent=uiTL(act.reduce((s,c)=>s+Math.max(c.K,0),0))+' TL';
   $('dashChecks').textContent=uiTL(checks.reduce((s,[,r])=>s+r.tut,0))+' TL';
   $('dashPos').textContent=uiTL(p.net)+' TL';
-  $('dashPosNote').textContent=p.unknownCount?p.unknownCount+' neti belirsiz kayıt':'Hesaplanan banka neti';
+  $('dashPosNote').textContent=p.unknownCount?p.unknownCount+' neti belirsiz kayıt':pending.length+' bekleyen ödeme · Net tutar';
+  $('dashReceivableMeta').textContent=act.filter(c=>c.K>0).length+' müşteride açık bakiye';
+  $('dashCheckMeta').textContent=checks.length+' bekleyen çek';
   const receivables=act.filter(c=>c.K>0).sort((a,b)=>b.K-a.K||a.ad.localeCompare(b.ad,'tr'));
   $('receivableCount').textContent=receivables.length+' müşteri';
   $('receivableDetailTotal').textContent=$('dashReceivable').textContent;
@@ -882,6 +939,8 @@ $('dPdfPreview').addEventListener('close',()=>{const old=previewUrl;previewUrl='
 $('list').onclick = e => { const b = e.target.closest('[data-c]'); if (b) go(b.dataset.c); };
 $('goOverview').onclick = () => navigateMobile('overview');
 $('home').addEventListener('click',e=>{const b=e.target.closest('[data-home-panel]');if(b)openHomePanel(b.dataset.homePanel);});
+$('dashFlowBins').addEventListener('click',e=>{const b=e.target.closest('[data-flow-range]');if(!b||privateMode)return;const i=Number(b.dataset.flowRange);dashboardFlowRange=dashboardFlowRange===i?null:i;renderDashboardFlowSelection();});
+$('dashFlowClose').onclick=()=>{dashboardFlowRange=null;renderDashboardFlowSelection();};
 $('goCustomers').onclick = () => navigateMobile('customers');
 $('newCust').onclick = () => openCus(); $('edC').onclick = () => openCus(sel); $('back').onclick = () => go('');
 document.querySelector('.brand h1').onclick = () => go(''); document.querySelector('.brand h1').style.cursor = 'pointer';
