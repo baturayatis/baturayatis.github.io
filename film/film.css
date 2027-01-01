@@ -663,3 +663,5 @@ body{overflow-x:clip}
 .crew-text b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crew-text small{color:var(--accent);font-size:12px;font-weight:650}
 @media(max-width:480px){.crew-cards{grid-template-columns:1fr 1fr}.crew-photo{width:44px;height:44px}.crew-card{gap:9px;padding:7px}}
+.stars .section-head{margin-bottom:10px}.stars .section-head h3{margin:0}
+.stars .crew-text small{color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
