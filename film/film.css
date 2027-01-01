@@ -627,3 +627,14 @@ body{overflow-x:clip}
 .person-hit-row>.person{flex:none;width:130px}
 .person-hit-known{flex:1;min-width:0}.person-hit-known>small{display:block;margin-bottom:8px}
 @media(max-width:600px){.person-hit-row{flex-direction:column}.person-hit-row>.person{width:110px}}
+/* Performance: smooth detail open/close on desktop.
+   - no page-wide blur behind dialogs (blurring a page full of posters every frame is very expensive)
+   - small badges on cards use solid backgrounds instead of per-card blur
+   - the page itself is not snapshotted for the poster morph, only the poster
+   - background animations pause while a dialog is open */
+.dialog::backdrop{background:#05080dd9;backdrop-filter:none;-webkit-backdrop-filter:none}
+.card-score,.quick-add,.quick-watch{backdrop-filter:none;-webkit-backdrop-filter:none}
+.card-score{background:#09101be6}.quick-add,.quick-watch{background:#0d1424f0}
+:root{view-transition-name:none}
+::view-transition-group(vt-poster){animation-duration:.36s}
+#detail{will-change:transform,opacity}
