@@ -1,6 +1,8 @@
 // Sinevu motion helpers: poster → detail view transitions, watch celebrations, card tilt.
 const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-const canVT=()=>typeof document!=='undefined'&&typeof document.startViewTransition==='function'&&!reduced();
+// View transitions were measured at 150–300 ms frames on desktop (the browser snapshots and rasterises both states), so they are off; the dialog uses its own light CSS animation.
+const VT_ENABLED=false;
+const canVT=()=>VT_ENABLED&&typeof document!=='undefined'&&typeof document.startViewTransition==='function'&&!reduced();
 const waitFor=(sel,ms)=>new Promise(res=>{const t0=performance.now();const tick=()=>{const el=document.querySelector(sel);if(el||performance.now()-t0>ms)return res(el);setTimeout(tick,16)};tick()});
 const VT='vt-poster';
 
