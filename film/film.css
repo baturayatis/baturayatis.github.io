@@ -716,3 +716,28 @@ dialog.poster-zoom[open]{display:grid;place-items:center}
 .heat-tall .heat-row>.heat-label:first-child{position:sticky;left:-6px;z-index:1;background:var(--bg)}
 .heat-tall .heat-row.heat-avg{position:sticky;bottom:-6px;z-index:2;background:var(--bg);padding:3px 0 6px}
 .heat-jump{margin-left:auto;font-weight:700}
+/* Keşfet: chip filters */
+.dpanel{display:flex;flex-direction:column;gap:14px;margin:6px 0 22px;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 92%,transparent),color-mix(in srgb,var(--surface) 60%,transparent))}
+.drow{display:flex;align-items:center;gap:12px;min-width:0}
+.drow-top{justify-content:space-between;flex-wrap:wrap}
+.drow-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 22px;align-items:start}
+.drow-split>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.dlabel{flex:none;width:64px;font-size:12px;font-weight:750;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.drow-split .dlabel{width:auto}
+.dchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0;min-width:0;flex:1;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.drow-split .dchips{flex-wrap:wrap;overflow:visible;mask-image:none}
+.dchips::-webkit-scrollbar{display:none}
+.dchip{flex:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,transparent);color:var(--text);font:inherit;font-size:14px;font-weight:650;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.dchip:hover{border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}
+.dchip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.dchip img{width:22px;height:22px;border-radius:6px;margin-left:-6px}
+.dseg{display:inline-flex;padding:4px;gap:4px;border-radius:99px;background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid var(--line)}
+.dseg .dchip{height:32px;border:0;background:transparent}
+.dseg .dchip.active{background:var(--accent)}
+.dselect{position:relative;padding-right:30px}
+.dselect select{appearance:none;-webkit-appearance:none;background:transparent;border:0;color:inherit;font:inherit;font-weight:650;cursor:pointer;outline:none;padding:0}
+.dselect::after{content:'▾';position:absolute;right:12px;top:50%;translate:0 -50%;font-size:11px;pointer-events:none}
+.dselect option{color:#000}
+.dclear{font-weight:700}
+.skeleton-chip{width:86px;background:linear-gradient(90deg,#ffffff08,#ffffff14,#ffffff08);background-size:200% 100%;animation:shimmer 1.2s infinite linear;border-color:transparent}
+@media(max-width:700px){.dpanel{padding:14px 12px;gap:12px}.drow:not(.drow-split){flex-direction:column;align-items:stretch;gap:6px}.dlabel{width:auto}.dseg{align-self:flex-start}}
