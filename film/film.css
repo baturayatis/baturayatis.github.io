@@ -981,3 +981,51 @@ dialog.poster-zoom[open]{display:grid;place-items:center}
  #detail-scores .score{min-width:74px;padding:7px 10px}
 }
 .status-seg{grid-template-columns:none!important}
+/* Bölümler v2 */
+#seasons{display:flex;flex-direction:column;gap:10px}
+.season{margin:0;border-radius:16px;background:color-mix(in srgb,var(--surface) 88%,transparent)}
+.season summary{display:flex;align-items:center;gap:14px;padding:14px 16px;list-style:none}
+.season summary::-webkit-details-marker{display:none}
+.season-name{display:flex;flex-direction:column;gap:1px;min-width:0;flex:none;width:170px;font-size:16px;font-weight:750}
+.season-meta{font-size:12.5px;font-weight:600;color:var(--muted)}
+.season-bar{flex:1;height:6px;border-radius:99px;background:color-mix(in srgb,var(--text) 9%,transparent);overflow:hidden;min-width:40px}
+.season-bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .3s}
+.season.done .season-bar i{background:#4cc38a}
+.season-count{flex:none;min-width:58px;text-align:right;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums;color:var(--muted)}
+.season.done .season-count{color:#4cc38a}
+.season-caret{flex:none;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);rotate:45deg;translate:0 -3px;transition:rotate .2s,translate .2s}
+.season[open] .season-caret{rotate:225deg;translate:0 2px}
+.season summary .season-soon{margin-left:auto;margin-right:4px}
+.season-body{border-top:1px solid var(--line)}
+.ep-action{display:flex;justify-content:flex-end;padding:10px 14px;border-top:0}
+.episode{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);cursor:pointer;transition:background .15s}
+.ep-action+.episode,.season-wait+.episode{border-top-color:var(--line)}
+.episode:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+.episode input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.ep-check{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid color-mix(in srgb,var(--text) 28%,transparent);display:grid;place-items:center;transition:background .15s,border-color .15s}
+.episode input:checked+.ep-check{background:#4cc38a;border-color:#4cc38a}
+.episode input:checked+.ep-check::after{content:'';width:6px;height:11px;border-right:2.5px solid #0b1410;border-bottom:2.5px solid #0b1410;rotate:45deg;translate:0 -1px}
+.episode input:focus-visible+.ep-check{outline:2px solid var(--accent);outline-offset:2px}
+.ep-num{flex:none;width:28px;font-size:14px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.episode .ep-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.episode .ep-copy b{font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.episode .ep-copy small{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.episode.watched .ep-copy b{color:color-mix(in srgb,var(--text) 60%,transparent)}
+.episode.watched{background:transparent}
+.episode.next{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.episode.next .ep-check{border-color:var(--accent)}
+.ep-next{font-style:normal;padding:0 7px;border-radius:99px;background:var(--accent);color:#fff;font-size:11px;font-weight:800}
+.episode.upcoming{cursor:default;opacity:.55}
+.episode.upcoming .ep-check{border-style:dashed}
+.episode .future{flex:none;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,#f5b94a 16%,transparent);color:#f5b94a;font-size:11.5px;font-weight:750}
+.episode .fin-badge{flex:none}
+@media(max-width:700px){
+ .season summary{gap:10px;padding:12px 12px;flex-wrap:wrap}
+ .season-name{width:auto;flex:1}
+ .season-bar{order:5;flex-basis:100%;height:5px}
+ .episode{gap:10px;padding:9px 12px;min-height:56px}
+ .ep-num{width:22px;font-size:13px}
+ .ep-check{width:24px;height:24px}
+}
+.season summary:after,.season[open] summary:after{content:none!important;display:none!important}
+.ep-num{width:auto;font-size:inherit;color:var(--muted);margin-right:2px}
