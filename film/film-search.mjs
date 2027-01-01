@@ -48,9 +48,9 @@ export function rankSearchRows(q,rows){const {title,year}=splitSearch(q);const s
 export function fallbackQueries(query){
   const q=String(query).trim(),f=foldTitle(q),words=f.split(' ').filter(Boolean),out=[];
   if(f&&f!==q.toLowerCase())out.push(f);
-  if(words.length>1){out.push(words.filter(w=>w.length>=3).slice(0,2).join(' '));out.push(words.reduce((a,b)=>a.length>=b.length?a:b,''))}
+  if(words.length>1){out.push(words.filter(w=>w.length>=3).slice(0,2).join(' '));for(const w of [...words].filter(w=>w.length>=3).sort((a,b)=>b.length-a.length))out.push(w)}
   else if(f.length>=5){out.push(f.slice(0,Math.max(3,f.length-2)));if(f.length>=8)out.push(f.slice(0,Math.max(4,f.length-4)))}
-  return [...new Set(out.filter(x=>x.length>=3&&x.toLowerCase()!==q.toLowerCase()))].slice(0,2);
+  return [...new Set(out.filter(x=>x.length>=3&&x.toLowerCase()!==q.toLowerCase()))].slice(0,4);
 }
 export function createSearchSession(query){
   const q=String(query).trim().slice(0,120);

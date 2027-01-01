@@ -623,3 +623,7 @@ body{overflow-x:clip}
 /* Trailer button: always show the word, tap to play */
 @media(max-width:480px){.hero-trailer{padding-inline:12px}.hero-trailer .trailer-text{display:inline}}
 @media (prefers-reduced-motion:reduce){.continue-card.just-done,.continue-card.just-done .continue-done{animation:none}}
+.person-hit-row{display:flex;gap:18px;align-items:flex-start}
+.person-hit-row>.person{flex:none;width:130px}
+.person-hit-known{flex:1;min-width:0}.person-hit-known>small{display:block;margin-bottom:8px}
+@media(max-width:600px){.person-hit-row{flex-direction:column}.person-hit-row>.person{width:110px}}
