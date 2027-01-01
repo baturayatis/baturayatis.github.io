@@ -702,3 +702,11 @@ dialog.poster-zoom::backdrop{background:#000c}
 dialog.poster-zoom{padding:20px;box-sizing:border-box;overflow:hidden}
 dialog.poster-zoom img{max-height:calc(100dvh - 40px);max-width:calc(100vw - 40px);width:auto;height:auto}
 dialog.poster-zoom[open]{display:grid;place-items:center}
+.suggest-recent{display:flex;align-items:center}
+.suggest-recent .recent-row{flex:1;min-height:44px}
+.recent-ico{width:34px;display:grid;place-items:center;color:var(--muted);font-size:18px;flex:none}
+.recent-del{flex:none;width:36px;height:36px;border-radius:50%;color:var(--muted);font-size:14px;margin-right:4px}
+.recent-del:hover{background:#2b384b;color:var(--text)}
+.quick-genres{display:flex;flex-wrap:wrap;gap:8px;padding:4px 10px 12px}
+.quick-genre{padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-weight:650;font-size:13px}
+.quick-genre:hover{border-color:var(--accent);color:var(--accent)}
