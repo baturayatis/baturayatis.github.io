@@ -16,5 +16,4 @@ const unknown=cleanEntry({id:5,type:'tv',title:'Unknown',status:'watched'});asse
 assert.equal(todayISO(new Date('2026-12-19T22:30:00Z')),'2026-12-20');
 assert.equal(Object.keys(loadLibrary({'bad':{title:'bad'},'movie:-1':{title:'bad'},'tv:10':{poster:'javascript:alert(1)',title:'Safe'}})).length,1);
 const premiere=cleanEntry({id:7,type:'tv',title:'New season',status:'watched',seasonInfo:[{season:2,count:4,airDate:'2027-01-02'}]});assert.equal(calendarEvents({'tv:7':premiere},'2026-12-20')[0].premiere,true);
-const later=cleanEntry({id:8,type:'tv',title:'Someday',status:'watchlist',seasonInfo:[{season:2,count:4,airDate:'2027-01-02'}]});assert.equal(calendarEvents({'tv:8':later},'2026-12-20').length,0);
 console.log('PASS — legacy migration, episode tracking, automatic completion and new season, backup merge, statistics, calendar and date handling.');

@@ -932,3 +932,9 @@ dialog.poster-zoom[open]{display:grid;place-items:center}
 }
 @media(max-width:380px){.lib-status button span{font-size:12px}}
 @media(max-width:700px){.lib-status button{flex:1 1 auto;padding:0 8px}}
+.cb-wrap{position:relative}
+.cb-hide{position:absolute;top:5px;right:5px;z-index:2;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:0;background:#000000a6;color:#fff;font-size:17px;line-height:1;cursor:pointer;opacity:0;transition:opacity .15s}
+.cb-wrap:hover .cb-hide,.cb-hide:focus-visible{opacity:1}
+.cal-x{font-size:20px;opacity:.6}.cal-ev:hover .cal-x{opacity:1}
+@media(hover:none){.cb-hide{opacity:.85}}
+@media(max-width:700px){.cb-hide{top:50%;right:10px;translate:0 -50%;opacity:.7;background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--muted)}.cb-item{padding-right:46px}}
