@@ -938,3 +938,5 @@ dialog.poster-zoom[open]{display:grid;place-items:center}
 .cal-x{font-size:20px;opacity:.6}.cal-ev:hover .cal-x{opacity:1}
 @media(hover:none){.cb-hide{opacity:.85}}
 @media(max-width:700px){.cb-hide{top:50%;right:10px;translate:0 -50%;opacity:.7;background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--muted)}.cb-item{padding-right:46px}}
+.season summary .season-soon{margin-left:auto;margin-right:10px;font-style:normal;font-size:13px;font-weight:650;color:#f5b94a}
+.season-wait{margin:2px 0;font-size:14px}
