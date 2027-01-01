@@ -741,3 +741,20 @@ dialog.poster-zoom[open]{display:grid;place-items:center}
 .dclear{font-weight:700}
 .skeleton-chip{width:86px;background:linear-gradient(90deg,#ffffff08,#ffffff14,#ffffff08);background-size:200% 100%;animation:shimmer 1.2s infinite linear;border-color:transparent}
 @media(max-width:700px){.dpanel{padding:14px 12px;gap:12px}.drow:not(.drow-split){flex-direction:column;align-items:stretch;gap:6px}.dlabel{width:auto}.dseg{align-self:flex-start}}
+/* Keşfet v2: tidy grid, wrapping chips on desktop */
+.dpanel{gap:0;padding:6px 20px}
+.dpanel .drow{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:14px;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.dpanel .drow-top{display:flex;justify-content:space-between;border-top:0;padding:14px 0}
+.dpanel .dlabel{width:auto;font-size:11.5px}
+.dpanel .dchips{flex-wrap:wrap;overflow:visible;mask-image:none;gap:8px}
+.dpanel .dchip{height:34px;padding:0 13px;font-size:13.5px}
+.dpanel .dchip img{width:20px;height:20px;margin-left:-5px}
+.dpanel .dseg .dchip{height:32px}
+@media(max-width:700px){
+ .dpanel{padding:4px 12px}
+ .dpanel .drow{grid-template-columns:1fr;gap:8px;padding:11px 0}
+ .dpanel .drow-top{flex-direction:row;flex-wrap:wrap;gap:8px}
+ .dpanel .dchips{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:2px 12px;mask-image:linear-gradient(90deg,#000 88%,transparent)}
+ .dpanel .dseg{max-width:100%;overflow-x:auto;scrollbar-width:none}
+}
+.dpanel .dselect{padding-right:30px}
