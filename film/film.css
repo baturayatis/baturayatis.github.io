@@ -653,3 +653,13 @@ body{overflow-x:clip}
 .crew-list dd{margin:0;font-weight:650}
 .crew-name{padding:0;font:inherit;color:var(--text);text-decoration:underline;text-decoration-color:#ffffff33;text-underline-offset:3px}
 .crew-name:hover{color:var(--accent);text-decoration-color:var(--accent)}
+.crew h3{margin-bottom:10px}
+.crew-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.crew-card{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;color:var(--text);text-align:left;cursor:pointer;transition:border-color .15s,transform .15s}
+.crew-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.crew-photo{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;background:#263240}
+.crew-initial{display:grid;place-items:center;font-weight:800;font-size:20px;color:var(--muted)}
+.crew-text{display:flex;flex-direction:column;min-width:0}
+.crew-text b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crew-text small{color:var(--accent);font-size:12px;font-weight:650}
+@media(max-width:480px){.crew-cards{grid-template-columns:1fr 1fr}.crew-photo{width:44px;height:44px}.crew-card{gap:9px;padding:7px}}

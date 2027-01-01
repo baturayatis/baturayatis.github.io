@@ -1073,4 +1073,5 @@ function crewMarkup(d,type){if(!d)return '';const crew=(d.credits?.crew||[]).fil
  const mus=pick(['Original Music Composer','Music'],1);if(mus.length)rows.push(['Müzik',mus]);
  const dop=pick(['Director of Photography'],1);if(dop.length)rows.push(['Görüntü',dop]);
  if(!rows.length)return '';
- return '<div class="section crew"><dl class="crew-list">'+rows.map(([label,ps])=>'<div><dt>'+label+'</dt><dd>'+ps.map(p=>'<button class="link crew-name" data-person="'+(+p.id)+'">'+esc(p.name)+'</button>').join(', ')+'</dd></div>').join('')+'</dl></div>'}
+ const seen=new Map();for(const [label,ps] of rows)for(const p of ps){const r=label.replace(/ler$/,'');if(seen.has(p.id)){seen.get(p.id).roles.push(r)}else seen.set(p.id,{p,roles:[r]})}
+ return '<div class="section crew"><h3>Yapım ekibi</h3><div class="crew-cards">'+[...seen.values()].map(({p,roles})=>'<button class="crew-card" data-person="'+(+p.id)+'">'+(image(p.profile_path,'w185','crew-photo')||'<span class="crew-photo crew-initial">'+esc((p.name||'?').trim().charAt(0))+'</span>')+'<span class="crew-text"><b>'+esc(p.name)+'</b><small>'+esc(roles.join(' · '))+'</small></span></button>').join('')+'</div></div>'}
