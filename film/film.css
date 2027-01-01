@@ -699,3 +699,6 @@ dialog.poster-zoom::backdrop{background:#000c}
  #detail .detail-top>div:last-child>p:not(.detail-original){grid-row:4}
  #detail .detail-top .scores{grid-row:5}
 }
+dialog.poster-zoom{padding:20px;box-sizing:border-box;overflow:hidden}
+dialog.poster-zoom img{max-height:calc(100dvh - 40px);max-width:calc(100vw - 40px);width:auto;height:auto}
+dialog.poster-zoom[open]{display:grid;place-items:center}
