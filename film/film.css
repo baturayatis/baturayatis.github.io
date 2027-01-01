@@ -672,3 +672,30 @@ body{overflow-x:clip}
 .bio-clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
 .bio-clamp.open{display:block;-webkit-line-clamp:unset}
 .bio-more{margin-top:6px;font-weight:700}
+/* Detail header on phones: poster + title side by side, scores as an even 3-column grid underneath */
+@media(max-width:720px){
+ #detail .detail-top{display:grid;grid-template-columns:104px minmax(0,1fr);column-gap:14px;row-gap:0;align-items:end}
+ #detail .detail-top>.detail-poster{grid-column:1;grid-row:1/span 3;width:104px;align-self:end}
+ #detail .detail-top>div:last-child{display:contents}
+ #detail .detail-top h2,#detail .detail-top>div:last-child>p{grid-column:2}
+ #detail .detail-top h2{font-size:24px;align-self:end}
+ #detail .detail-top .scores{grid-column:1/-1;grid-row:4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+ #detail .detail-top .score{min-height:0;padding:9px 10px;display:flex;flex-direction:column;justify-content:center}
+ #detail .detail-top .score b{font-size:21px}
+ #detail .detail-top .score span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* Tap the poster to see it large */
+#detail .detail-poster{cursor:zoom-in}
+.poster-zoom{position:fixed;inset:0;z-index:300;background:#000e;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px);cursor:zoom-out;animation:appear .18s ease-out}
+.poster-zoom img{max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 20px 60px #000;object-fit:contain}
+.poster-zoom .close-button{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px}
+dialog.poster-zoom{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;background:#000e}
+dialog.poster-zoom::backdrop{background:#000c}
+@media(max-width:720px){
+ #detail .detail-top{grid-template-rows:1fr auto auto auto auto}
+ #detail .detail-top>.detail-poster{grid-row:1/span 4}
+ #detail .detail-top h2{grid-row:2}
+ #detail .detail-top .detail-original{grid-row:3}
+ #detail .detail-top>div:last-child>p:not(.detail-original){grid-row:4}
+ #detail .detail-top .scores{grid-row:5}
+}
