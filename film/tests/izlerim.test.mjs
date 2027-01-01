@@ -17,3 +17,5 @@ assert.equal(todayISO(new Date('2026-12-19T22:30:00Z')),'2026-12-20');
 assert.equal(Object.keys(loadLibrary({'bad':{title:'bad'},'movie:-1':{title:'bad'},'tv:10':{poster:'javascript:alert(1)',title:'Safe'}})).length,1);
 const premiere=cleanEntry({id:7,type:'tv',title:'New season',status:'watched',seasonInfo:[{season:2,count:4,airDate:'2027-01-02'}]});assert.equal(calendarEvents({'tv:7':premiere},'2026-12-20')[0].premiere,true);
 console.log('PASS — legacy migration, episode tracking, automatic completion and new season, backup merge, statistics, calendar and date handling.');
+
+{const lib={'movie:9':cleanEntry({id:9,type:'movie',title:'Dune',status:'watchlist',releaseDate:'2027-01-05'}),'movie:10':cleanEntry({id:10,type:'movie',title:'Old',status:'watchlist',releaseDate:'2020-01-05'}),'movie:11':cleanEntry({id:11,type:'movie',title:'Seen',status:'watched',releaseDate:'2027-02-01'})};const ev=calendarEvents(lib,'2027-01-01');assert.equal(ev.length,1);assert.equal(ev[0].movie,true);assert(icsEvent(ev[0]).includes('SUMMARY:Dune — vizyon'))}
