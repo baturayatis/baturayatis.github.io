@@ -643,3 +643,7 @@ body{overflow-x:clip}
 @media(max-width:600px){.continue-done{width:40px;height:40px;margin-right:10px}.continue-open{padding:9px 6px 9px 9px;gap:10px}.continue-card img,.continue-card .mini-poster{width:56px}}
 @media(pointer:coarse){.hero-dot{min-width:32px;width:32px;min-height:44px}}
 .suggest-person img,.suggest-person .suggest-placeholder{border-radius:50%;aspect-ratio:1;object-fit:cover}
+/* Detail close button stays reachable while scrolling the dialog */
+#detail-body>.close-button{position:sticky;top:12px;float:right;margin:12px 12px -54px auto;z-index:20;box-shadow:0 4px 14px #0008;background:#131820f0}
+@media(max-width:720px){#detail-body>.close-button{top:calc(env(safe-area-inset-top) + 9px);margin:9px 10px -51px auto}}
+.overview-lang{display:block;margin-top:6px;font-size:12px}
