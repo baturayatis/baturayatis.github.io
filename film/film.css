@@ -610,3 +610,16 @@ body{overflow-x:clip}
 .match-join-card{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
 .match-code-input{width:100%;margin-top:6px;text-align:center;font:800 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4em;padding:14px 10px 14px 24px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--text)}
 .match-code-input:focus{outline:none;border-color:var(--accent)}
+/* Kaldığın yerden devam et: one-tap next episode */
+.continue-card{position:relative;align-items:center;padding:0}
+.continue-open{display:flex;gap:12px;flex:1;min-width:0;padding:10px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:12px}
+.continue-done{flex:none;width:44px;height:44px;margin-right:12px;border-radius:50%;border:2px solid var(--accent);background:transparent;color:var(--accent);font-size:20px;font-weight:900;cursor:pointer;display:grid;place-items:center;transition:background .15s,color .15s,transform .15s}
+.continue-done:hover{background:var(--accent);color:#fff;transform:scale(1.06)}
+.continue-card.just-done .continue-done{background:var(--accent);color:#fff;animation:done-pop .35s ease}
+.continue-card.just-done{animation:done-flash .6s ease}
+@keyframes done-pop{50%{transform:scale(1.25)}}
+@keyframes done-flash{30%{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}}
+.toast-undo{margin-left:10px;background:none;border:0;color:var(--accent);font:inherit;font-weight:800;cursor:pointer;padding:4px 6px}
+/* Trailer button: always show the word, tap to play */
+@media(max-width:480px){.hero-trailer{padding-inline:12px}.hero-trailer .trailer-text{display:inline}}
+@media (prefers-reduced-motion:reduce){.continue-card.just-done,.continue-card.just-done .continue-done{animation:none}}
