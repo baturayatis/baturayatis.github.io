@@ -50,7 +50,7 @@ const moods=[['','Tüm türler'],['28','Aksiyon'],['35','Komedi'],['18','Dram'],
 const fmtDate=d=>validDate(d)?new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',weekday:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z')):'Tarih belli değil';
 const fmtTime=t=>t?new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Istanbul'}).format(new Date(t)):'';
 const stateText=s=>({watchlist:'İzleyeceğim',watching:'İzliyorum',watched:'İzledim'})[s]||'';
-const save=()=>{
+const save=()=>{libRev++;
  if(activeCloudUID){const durable=cloud.save(cloudBaseline,lib);cloudBaseline=loadLibrary(lib);if(!durable)toast('Cihazdaki kayıt alanı dolu. Bulut aktarımı için bağlantını açık tut ve yedek al.');}
  else if(!store.set('lib',lib))toast('Kayıt alanı dolu. Önce yedeğini indir.');
  schedulePushSync();
@@ -69,7 +69,7 @@ function refreshCloudUI(){
  const b=$('#account-shortcut');if(b){b.textContent=cloudState.user?'Hesabım':'Giriş yap';b.classList.toggle('connected',!!cloudState.user)}
  const panel=$('#account-panel');if(panel)panel.innerHTML=accountMarkup();
 }
-function acceptCloudLibrary(next,uid){
+function acceptCloudLibrary(next,uid){libRev++;
  const changedAccount=activeCloudUID!==uid;
  if(changedAccount){importCancel++;importDraft=null;mubiDraft=null;personalRows=null;personalStatus="";personalBusy=false;personalGeneration++;personalPartial=false;trackView=defaultTrackView();trackAlertsPage=1;trackData=null;trackSection='list';libPage=1;libQuery='';libYear='';libFilter='all';libType='all';libRating='';sourceAuto=false;sourceCache.clear();sourcePending.clear();hideSuggestions();if($('#v4-dialog')?.open)$('#v4-dialog').close();} if(changedAccount&&$('#detail').open){$('#detail').close();detailToken++;detailState=null}
  const selected=uid?loadLibrary(next):loadLibrary(store.get('lib',{}));
@@ -347,11 +347,15 @@ function untintDetail(){const d=$('#detail');if(!d)return;d.classList.remove('ti
 function tintDetail(item,token){filmColor(imgPath(item?.poster,'w92')).then(c=>{if(token!==detailToken||!c)return;const d=$('#detail');if(!d?.open)return;d.style.setProperty('--film','rgb('+c.accent.join(',')+')');d.style.setProperty('--film-bg','rgb('+c.bg.join(',')+')');d.classList.add('tinted')})}
 function setScores(d,o){const el=$('#detail-scores');if(el)el.innerHTML=scoreHTML(d,o);const a=$('#detail-awards');if(a&&o)a.innerHTML=awardsMarkup(o)}
 function awardsMarkup(o){const a=awardsTR(o?.Awards);return a?'<p class="awards'+(a.big?' big':'')+'"><span aria-hidden="true">🏆</span> '+esc(a.text)+'</p>':''}
-function closeDialog(id){const el=$(id);if(id==='#detail'&&el.open){const key=detailState?.k;morphClose(key,()=>{el.close();detailToken++;detailState=null;render()});return}if(el.open)el.close();if(id==='#detail'){detailToken++;detailState=null;render()}}
+// Re-render the page behind the detail only if the library changed while it was open, and only after the close animation:
+// a full render on every close caused a ~200 ms freeze on desktop.
+let detailSig=-1,libRev=0;const libSig=()=>libRev;
+function afterDetailClose(key){const changed=libSig()!==detailSig;detailToken++;detailState=null;if(changed)setTimeout(()=>{if(!document.querySelector('dialog[open]'))render()},420)}
+function closeDialog(id){const el=$(id);if(id==='#detail'&&el.open){const key=detailState?.k;morphClose(key,()=>{el.close();afterDetailClose(key)});return}if(el.open)el.close();if(id==='#detail'){afterDetailClose(detailState?.k)}}
 function celebrate(entry,prev,btn){if(!entry||entry.status!=='watched'||prev==='watched')return '';const n=watchedCountThisYear(snapshot(),entry.type),r=btn?.getBoundingClientRect?.();confetti(r?r.left+r.width/2:innerWidth/2,r?r.top+r.height/2:innerHeight/2,MILESTONES.includes(n));requestAnimationFrame(()=>{for(const el of document.querySelectorAll('[data-open="'+CSS.escape(entry.type+':'+entry.id)+'"] .poster')){el.classList.remove('celebrate');void el.offsetWidth;el.classList.add('celebrate')}});return celebrateText(entry.type,n)}
 function openDialog(id){const el=$(id);if(!el.open)el.showModal()}
 const closeMarkup='<button class="close-button" data-action="close-detail" aria-label="Kapat">×</button>';
-async function openDetail(type,id,cont=false){
+async function openDetail(type,id,cont=false){if(!$('#detail').open)detailSig=libSig();
  if(!MEDIA.includes(type)||!validId(id))return;const k=keyOf(type,id),token=++detailToken,body=$('#detail-body'),local=lib[k]||catalog.get(k);detailState={type,id:+id,k,token,data:null,item:local,cont};untintDetail();openDialog('#detail');$('#detail').scrollTop=0;
  body.innerHTML=closeMarkup+'<div class="detail-loading">'+loader()+'</div>';
  let d=null;try{d=await tmdb('/'+type+'/'+id,{append_to_response:'external_ids,watch/providers,credits,videos,recommendations'},{ttl:8*3600e3})}catch(e){if(!local){if(token===detailToken)body.innerHTML=closeMarkup+'<div class="detail-loading">'+empty(msgFor(e),'','<button class="btn" data-action="detail-retry">Tekrar dene</button>')+'</div>';return}}
