@@ -1029,3 +1029,18 @@ dialog.poster-zoom[open]{display:grid;place-items:center}
 }
 .season summary:after,.season[open] summary:after{content:none!important;display:none!important}
 .ep-num{width:auto;font-size:inherit;color:var(--muted);margin-right:2px}
+/* Bölüm puanları satır içinde */
+.ep-score{flex:none;display:inline-grid;place-items:center;min-width:42px;height:28px;padding:0 8px;border-radius:8px;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;color:#111;background:#252c38}
+.ep-score.h9{background:#1fa463;color:#fff}.ep-score.h8{background:#5cc46a}.ep-score.h7{background:#c3d95a}.ep-score.h6{background:#f1c74c}.ep-score.h5{background:#f08a3c}.ep-score.h4{background:#e0474c;color:#fff}.ep-score.na{background:#252c38;color:#7e8898}
+.season-avg{height:26px;font-size:12.5px;padding:0 9px}
+.season-avg[hidden]{display:none}
+.ep-heat-line:empty{display:none}
+.ep-heat-line .heat-facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px}
+.hf{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--surface) 85%,transparent);color:var(--text);font:inherit;font-size:13.5px;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hf b{order:-1;padding-left:6px;color:var(--muted);font-weight:700}
+.hf .ep-score{height:24px;min-width:38px;font-size:12.5px}
+.hf:hover{border-color:var(--accent)}
+.ep-heat-line small{color:var(--muted);font-size:12px}.ep-heat-line small a{color:inherit}
+.episode.flash{animation:epflash 1.6s ease}
+@keyframes epflash{0%,60%{background:color-mix(in srgb,var(--accent) 22%,transparent)}100%{background:transparent}}
+@media(max-width:700px){.season-avg{order:4}.ep-score{min-width:38px;height:26px;font-size:12.5px}}
