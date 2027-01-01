@@ -758,3 +758,51 @@ dialog.poster-zoom[open]{display:grid;place-items:center}
  .dpanel .dseg{max-width:100%;overflow-x:auto;scrollbar-width:none}
 }
 .dpanel .dselect{padding-right:30px}
+/* Takvim v2 */
+.cal-week{margin:4px 0 26px;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--surface) 80%,transparent)}
+.cal-week-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+.cal-week-head b{font-size:20px;letter-spacing:-.01em}
+.cal-week-head span{color:var(--muted);font-size:14px}
+.cal-week-days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.cal-wd{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0 9px;border-radius:14px;border:1px solid transparent;background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--muted);font:inherit;cursor:pointer}
+.cal-wd:disabled{cursor:default;opacity:.55}
+.cal-wd span{font-size:12px;font-weight:650}
+.cal-wd b{font-size:20px;color:var(--text);font-variant-numeric:tabular-nums}
+.cal-wd i{display:flex;gap:3px;height:6px}
+.cal-wd em{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.cal-wd.has:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.cal-wd.today{border-color:var(--accent);color:var(--accent)}
+.cal-bucket{margin:26px 0 10px;font-size:13px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cal-list{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.cal-day{display:grid;grid-template-columns:118px minmax(0,1fr);scroll-margin-top:90px}
+.cal-day+.cal-day{border-top:1px solid var(--line)}
+.cal-date{display:flex;flex-direction:column;padding:16px 18px;border-right:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.cal-date b{font-size:30px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cal-date span{margin-top:5px;font-size:13px;color:var(--muted);text-transform:capitalize}
+.cal-date em{margin-top:8px;font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+.cal-day.today .cal-date b,.cal-day.today .cal-date em{color:var(--accent)}
+.cal-day.today{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.cal-evs{display:flex;flex-direction:column;min-width:0}
+.cal-ev{display:flex;align-items:center;gap:10px;padding:10px 14px 10px 14px;min-width:0}
+.cal-ev+.cal-ev{border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.cal-ev-main{flex:1;display:flex;align-items:center;gap:14px;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cal-ev-poster{flex:none;width:46px;height:69px;border-radius:8px;object-fit:cover;background:#ffffff10}
+.cal-ev-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.cal-ev-copy b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-ev-copy small{display:flex;align-items:center;gap:8px;min-width:0;color:var(--muted);font-size:13px}
+.cal-ep{flex:none;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.cal-ep-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-badge{flex:none;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);font-size:11.5px;font-weight:750}
+.cal-ev-main:hover b{color:var(--accent)}
+.cal-ics{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.cal-ics:hover{color:var(--text);border-color:var(--accent)}
+@media(max-width:700px){
+ .cal-week{padding:14px 12px}
+ .cal-week-days{gap:4px}.cal-wd{padding:8px 0}.cal-wd b{font-size:17px}.cal-wd span{font-size:11px}
+ .cal-day{grid-template-columns:1fr}
+ .cal-date{flex-direction:row;align-items:baseline;gap:8px;padding:12px 14px 4px;border-right:0}
+ .cal-date b{font-size:20px}.cal-date span{margin:0}.cal-date em{margin:0 0 0 auto}
+ .cal-ev{padding:8px 10px 8px 14px}
+ .cal-ev-poster{width:40px;height:60px}
+}
+.cal-note{margin:16px 2px 0;font-size:13px;color:var(--muted)}
