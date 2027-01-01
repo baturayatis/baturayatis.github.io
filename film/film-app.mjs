@@ -698,12 +698,14 @@ function hideSuggestions(){suggestSeq++;clearTimeout(suggestTimer);const box=$('
 async function suggestSearch(q,seq){
  const box=$('#search-suggestions');if(!box||seq!==suggestSeq)return;
  const term=splitSearch(q).title;
- let rows=snapshot().filter(x=>titleScore(term,x.title)>=480||titleScore(term,x.originalTitle)>=480).slice(0,5);
+ let rows=snapshot().filter(x=>titleScore(term,x.title)>=480||titleScore(term,x.originalTitle)>=480).slice(0,5),people=[];
  function show(){if(seq!==suggestSeq||$('#q').value.trim()!==q)return;
-  box.hidden=false;box.innerHTML='<div class="suggest-title">Arama önerileri</div>'+rows.slice(0,8).map(x=>'<button class="suggest-row" data-open="'+keyOf(x.type,x.id)+'">'+(image(x.poster,'w185')||'<span class="suggest-placeholder">▶</span>')+'<span><b>'+esc(x.title)+'</b><small>'+esc(x.year||'')+' · '+(x.type==='tv'?'Dizi':'Film')+'</small></span></button>').join('')+'<button class="suggest-all" data-suggest-query="'+esc(q)+'">“'+esc(q)+'” için tüm sonuçları gör →</button>';
+  const personRow=x=>'<button class="suggest-row suggest-person" data-person="'+(+x.id)+'">'+(image(x.profile_path,'w185')||'<span class="suggest-placeholder">👤</span>')+'<span><b>'+esc(x.name)+'</b><small>'+(x.known_for_department==='Directing'?'Yönetmen':'Oyuncu')+((x.known_for||[]).length?' · '+esc((x.known_for||[]).slice(0,2).map(k=>k.title||k.name).filter(Boolean).join(', ')):'')+'</small></span></button>';
+  const starFirst=people.length&&titleScore(term,people[0].name)>=760;
+  box.hidden=false;box.innerHTML='<div class="suggest-title">Arama önerileri</div>'+(starFirst?people.slice(0,3).map(personRow).join(''):'')+rows.slice(0,starFirst?5:8).map(x=>'<button class="suggest-row" data-open="'+keyOf(x.type,x.id)+'">'+(image(x.poster,'w185')||'<span class="suggest-placeholder">▶</span>')+'<span><b>'+esc(x.title)+'</b><small>'+esc(x.year||'')+' · '+(x.type==='tv'?'Dizi':'Film')+'</small></span></button>').join('')+(!starFirst?people.slice(0,2).map(personRow).join(''):'')+'<button class="suggest-all" data-suggest-query="'+esc(q)+'">“'+esc(q)+'” için tüm sonuçları gör →</button>';
  }
  show();if(!hasTMDB())return;
- try{const res=await Promise.allSettled([tmdb('/search/movie',{query:term,include_adult:'false'},{ttl:300000}),tmdb('/search/tv',{query:term,include_adult:'false'},{ttl:300000})]);
+ try{const [res,pr]=await Promise.all([Promise.allSettled([tmdb('/search/movie',{query:term,include_adult:'false'},{ttl:300000}),tmdb('/search/tv',{query:term,include_adult:'false'},{ttl:300000})]),term.length>=3?tmdb('/search/person',{query:term,include_adult:'false'},{ttl:300000}).catch(()=>null):null]);people=(pr?.results||[]).filter(x=>!x.adult&&validId(x.id)&&titleScore(term,x.name||'')>=480).sort((a,b)=>(b.popularity||0)-(a.popularity||0));
  if(seq!==suggestSeq)return;const candidates=rankSearchRows(q,res.flatMap((x,i)=>x.status==='fulfilled'?(x.value.results||[]).filter(r=>!r.adult).map(r=>({...r,media_type:i?'tv':'movie'})):[]));rows=[...new Map([...rows,...fromResults({results:candidates})].map(x=>[keyOf(x.type,x.id),x])).values()];show()}catch{}
 }
 function v4Dialog(title,body){$('#v4-body').innerHTML='<div class="v4-panel"><button class="close-button" data-action="close-v4" aria-label="Kapat">×</button><h2 id="v4-title">'+esc(title)+'</h2>'+body+'</div>';openDialog('#v4-dialog')}
