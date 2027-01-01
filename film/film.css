@@ -1044,3 +1044,9 @@ dialog.poster-zoom[open]{display:grid;place-items:center}
 .episode.flash{animation:epflash 1.6s ease}
 @keyframes epflash{0%,60%{background:color-mix(in srgb,var(--accent) 22%,transparent)}100%{background:transparent}}
 @media(max-width:700px){.season-avg{order:4}.ep-score{min-width:38px;height:26px;font-size:12.5px}}
+.home-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px;flex-wrap:wrap}
+.home-top .home-switch{margin:0}
+@media(max-width:700px){.home-top{margin:2px 0 12px}.home-top .btn{height:40px;padding:0 14px;font-size:14px}}
+.home-top .pick-long{text-transform:none}
+@media(max-width:700px){.home-top{flex-wrap:nowrap}.home-top .pick-long{display:none}.home-top .btn{white-space:nowrap;flex:none}.home-top .home-switch button{padding-left:12px;padding-right:12px}}
+.pick-short{display:none}@media(max-width:700px){.home-top .pick-short{display:inline}}
