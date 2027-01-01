@@ -3,6 +3,7 @@ import {pushSupported,enablePush,disablePush,syncPush,currentSubscription} from 
 import {unzip,readTVTime} from './film-tvtime.mjs?v=1';
 import {initInstallBanner,install as installApp,isStandalone,canInstall} from './film-install.mjs?v=3';
 import {installRailArrows} from './film-rails.mjs?v=1';
+import {installEdgeSwipe} from './film-swipe.mjs?v=1';
 import {MatchRooms,cleanCode,buildPool,mergePool,nextCard,progressOf,matchesOf,MAX_POOL} from './film-match.mjs?v=2';
 import {morphOpen,morphClose,confetti,MILESTONES,watchedCountThisYear,celebrateText,installTilt,filmColor} from './film-motion.mjs?v=4';
 import {MEDIA,STATUS,keyOf,validId,validDate,todayISO,normalizeMedia,cleanEntry,loadLibrary,mergeLibrary,epKey,airedKeys,progress,nextUnwatched,recalculate,enrich,markStatus,markEpisodes,libraryStats,calendarEvents,icsEvent} from './film-model.mjs?v=15';
@@ -351,9 +352,13 @@ function awardsMarkup(o){const a=awardsTR(o?.Awards);return a?'<p class="awards'
 // a full render on every close caused a ~200 ms freeze on desktop.
 let detailSig=-1,libRev=0;const libSig=()=>libRev;
 function afterDetailClose(key){const changed=libSig()!==detailSig;detailToken++;detailState=null;if(changed)setTimeout(()=>{if(!document.querySelector('dialog[open]'))render()},420)}
-function closeDialog(id){const el=$(id);if(id==='#detail'&&el.open){const key=detailState?.k;morphClose(key,()=>{el.close();afterDetailClose(key)});return}if(el.open)el.close();if(id==='#detail'){afterDetailClose(detailState?.k)}}
+function closeDialog(id,fromHistory=false){const el=$(id);if(id==='#detail'&&!fromHistory)popModalSilently();if(id==='#detail'&&el.open){const key=detailState?.k;morphClose(key,()=>{el.close();afterDetailClose(key)});return}if(el.open)el.close();if(id==='#detail'){afterDetailClose(detailState?.k)}}
 function celebrate(entry,prev,btn){if(!entry||entry.status!=='watched'||prev==='watched')return '';const n=watchedCountThisYear(snapshot(),entry.type),r=btn?.getBoundingClientRect?.();confetti(r?r.left+r.width/2:innerWidth/2,r?r.top+r.height/2:innerHeight/2,MILESTONES.includes(n));requestAnimationFrame(()=>{for(const el of document.querySelectorAll('[data-open="'+CSS.escape(entry.type+':'+entry.id)+'"] .poster')){el.classList.remove('celebrate');void el.offsetWidth;el.classList.add('celebrate')}});return celebrateText(entry.type,n)}
-function openDialog(id){const el=$(id);if(!el.open)el.showModal()}
+// Back button / back gesture closes the detail first: opening it adds a history step, closing it removes that step.
+let suppressPop=0;
+function pushModal(){try{if(history.state?.sinevuModal)return;history.pushState({...(history.state||{}),sinevuModal:1},'',location.href)}catch{}}
+function popModalSilently(){try{if(history.state?.sinevuModal){suppressPop++;history.back()}}catch{}}
+function openDialog(id){const el=$(id);if(!el.open){el.showModal();if(id==='#detail')pushModal()}}
 const closeMarkup='<button class="close-button" data-action="close-detail" aria-label="Kapat">×</button>';
 async function openDetail(type,id,cont=false){if(!$('#detail').open)detailSig=libSig();
  if(!MEDIA.includes(type)||!validId(id))return;const k=keyOf(type,id),token=++detailToken,body=$('#detail-body'),local=lib[k]||catalog.get(k);detailState={type,id:+id,k,token,data:null,item:local,cont};untintDetail();openDialog('#detail');$('#detail').scrollTop=0;
@@ -461,7 +466,7 @@ $('#search-form').addEventListener('submit',e=>{e.preventDefault();runSearch($('
 $('#q').addEventListener('input',e=>{clearTimeout(suggestTimer);const q=e.target.value.trim();const seq=++suggestSeq;if(q.length<2){hideSuggestions();return}suggestTimer=setTimeout(()=>suggestSearch(q,seq),320)});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Escape')hideSuggestions()});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#search-form,#search-suggestions'))hideSuggestions()});
-window.addEventListener('popstate',()=>go(location.hash.slice(1),false));window.addEventListener('hashchange',()=>{if(openFromHash())return;const id=location.hash.slice(1);if(id!==tab)go(id,false)});
+window.addEventListener('popstate',()=>{if(suppressPop){suppressPop--;return}if($('#detail').open){closeDialog('#detail',true);return}if(history.state?.sinevuModal){history.back();return}go(location.hash.slice(1),false)});window.addEventListener('hashchange',()=>{if(openFromHash())return;const id=location.hash.slice(1);if(id!==tab)go(id,false)});
 function addFromHash(){const m=/^#add\/([a-z0-9_]{3,20})$/.exec(location.hash);if(!m)return false;try{sessionStorage.setItem('sinevu-invite',m[1])}catch{}history.replaceState(null,'',location.pathname+location.search+'#friends');go('friends',false);return true}
 function openFromHash(){if(addFromHash()||matchFromHash())return true;const m=/^#open\/(movie|tv):(\d{1,10})$/.exec(location.hash);if(!m)return false;history.replaceState(null,'',location.pathname+location.search+'#'+(tab||'home'));openDetail(m[1],+m[2]);return true}
 for(const id of ['#detail','#pick'])$(id).addEventListener('cancel',e=>{e.preventDefault();closeDialog(id)});
@@ -699,7 +704,7 @@ async function loadCollection(st){const c=st.data?.belongs_to_collection,box=$('
 // ---- Scroll reveal: sections glide in as they enter the screen ----
 const revealObs='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const x of es)if(x.isIntersecting){x.target.classList.add('in');revealObs.unobserve(x.target)}},{rootMargin:'0px 0px -6% 0px'}):null;
 new MutationObserver(()=>{for(const sec of document.querySelectorAll('#main .section:not(.rv):not(.sk-section)')){sec.classList.add('rv');if(revealObs)revealObs.observe(sec);else sec.classList.add('in')}}).observe($('#main'),{childList:true,subtree:true});
-async function start(){installRailArrows();if(PUBLIC_API_URL){$('#main').innerHTML=loader();Object.assign(shared,await publicHealth())}appStarted=true;const deep=/^#(open|add|match)\//.test(location.hash)?location.hash:'';go(deep?'home':(location.hash.slice(1)||'home'),false);if(deep){history.replaceState(null,'',location.pathname+location.search+deep);setTimeout(openFromHash,400)}setTimeout(()=>{if(typeof Notification!=='undefined'&&Notification.permission==='granted')syncPush(snapshot())},6000);cloud.start();setTimeout(()=>checkTracking(false),2500);trackingTimer=setInterval(()=>{if(!document.hidden)checkTracking(false)},20*60e3)}
+async function start(){installRailArrows();installEdgeSwipe({target:()=>document.querySelector('dialog[open]')||$('#main'),onBack:()=>{if($('#detail').open){closeDialog('#detail');return}const other=document.querySelector('dialog[open]');if(other){other.close();return}history.back()}});if(PUBLIC_API_URL){$('#main').innerHTML=loader();Object.assign(shared,await publicHealth())}appStarted=true;const deep=/^#(open|add|match)\//.test(location.hash)?location.hash:'';go(deep?'home':(location.hash.slice(1)||'home'),false);if(deep){history.replaceState(null,'',location.pathname+location.search+deep);setTimeout(openFromHash,400)}setTimeout(()=>{if(typeof Notification!=='undefined'&&Notification.permission==='granted')syncPush(snapshot())},6000);cloud.start();setTimeout(()=>checkTracking(false),2500);trackingTimer=setInterval(()=>{if(!document.hidden)checkTracking(false)},20*60e3)}
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
 $('#track-shortcut').innerHTML=ico('bell');
