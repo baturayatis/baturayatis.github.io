@@ -638,3 +638,7 @@ body{overflow-x:clip}
 :root{view-transition-name:none}
 ::view-transition-group(vt-poster){animation-duration:.36s}
 #detail{will-change:transform,opacity}
+/* Audit fixes (mobile): keep the next-episode line on one line; bigger tap area for hero slide dots */
+.continue-copy .strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.continue-done{width:40px;height:40px;margin-right:10px}.continue-open{padding:9px 6px 9px 9px;gap:10px}.continue-card img,.continue-card .mini-poster{width:56px}}
+@media(pointer:coarse){.hero-dot{min-width:32px;width:32px;min-height:44px}}
