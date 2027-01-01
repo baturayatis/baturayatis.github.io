@@ -710,3 +710,9 @@ dialog.poster-zoom[open]{display:grid;place-items:center}
 .quick-genres{display:flex;flex-wrap:wrap;gap:8px;padding:4px 10px 12px}
 .quick-genre{padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-weight:650;font-size:13px}
 .quick-genre:hover{border-color:var(--accent);color:var(--accent)}
+/* Long shows (anime etc.): the ratings map scrolls inside a box so the season/episode list stays close */
+.heat-scroll.heat-tall{max-height:min(46vh,380px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--bg)}
+.heat-tall .heat-row:first-child{position:sticky;top:-6px;z-index:2;background:var(--bg);padding:6px 0 3px}
+.heat-tall .heat-row>.heat-label:first-child{position:sticky;left:-6px;z-index:1;background:var(--bg)}
+.heat-tall .heat-row.heat-avg{position:sticky;bottom:-6px;z-index:2;background:var(--bg);padding:3px 0 6px}
+.heat-jump{margin-left:auto;font-weight:700}
