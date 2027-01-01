@@ -1050,3 +1050,12 @@ dialog.poster-zoom[open]{display:grid;place-items:center}
 .home-top .pick-long{text-transform:none}
 @media(max-width:700px){.home-top{flex-wrap:nowrap}.home-top .pick-long{display:none}.home-top .btn{white-space:nowrap;flex:none}.home-top .home-switch button{padding-left:12px;padding-right:12px}}
 .pick-short{display:none}@media(max-width:700px){.home-top .pick-short{display:inline}}
+/* Fragman penceresi: telefonda ortada, çentiğin altında kapat düğmesi */
+dialog.trailer-dialog[open]{display:flex;flex-direction:column;justify-content:center}
+dialog.trailer-dialog::backdrop{background:#000000e6}
+@media(max-width:700px){
+ dialog.trailer-dialog[open]{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:calc(env(safe-area-inset-top) + 64px) 0 calc(env(safe-area-inset-bottom) + 24px);border:0;border-radius:0;background:#000;transform:none;translate:none}
+ dialog.trailer-dialog .trailer-frame{flex:none;width:100%;aspect-ratio:16/9}
+ dialog.trailer-dialog .close-button{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:14px;width:44px;height:44px;z-index:3;background:#ffffff1f;border:1px solid #ffffff33;color:#fff}
+ dialog.trailer-dialog .trailer-out{margin-top:18px;align-self:center;padding:10px 16px;border-radius:99px;background:#ffffff14;color:#ffffffcc;text-decoration:none;font-size:14px}
+}
