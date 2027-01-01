@@ -665,3 +665,6 @@ body{overflow-x:clip}
 @media(max-width:480px){.crew-cards{grid-template-columns:1fr 1fr}.crew-photo{width:44px;height:44px}.crew-card{gap:9px;padding:7px}}
 .stars .section-head{margin-bottom:10px}.stars .section-head h3{margin:0}
 .stars .crew-text small{color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Cast/crew cards: four per row on wide screens so 4 cards fit one row; link sits next to the heading, away from the close button */
+@media(min-width:700px){#detail .crew-cards{grid-template-columns:repeat(4,minmax(0,1fr))}#detail .crew-card{gap:10px;padding:7px 10px 7px 7px}#detail .crew-photo{width:46px;height:46px}}
+.stars .section-head{justify-content:flex-start;gap:14px}
