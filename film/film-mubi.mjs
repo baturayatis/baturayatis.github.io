@@ -1,6 +1,6 @@
 // Sinevu · MUBI / CSV / JSON library import helpers.
 // Text-only parsing: HTML is never executed, no URLs are loaded and no account data is read.
-import {cleanEntry,keyOf} from './film-model.mjs?v=15';
+import {cleanEntry,keyOf} from './film-model.mjs?v=16';
 import {fold,webArchiveHTML} from './film-v4.mjs?v=16';
 
 const ENT={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '};
