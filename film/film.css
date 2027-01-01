@@ -1059,3 +1059,9 @@ dialog.trailer-dialog::backdrop{background:#000000e6}
  dialog.trailer-dialog .close-button{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:14px;width:44px;height:44px;z-index:3;background:#ffffff1f;border:1px solid #ffffff33;color:#fff}
  dialog.trailer-dialog .trailer-out{margin-top:18px;align-self:center;padding:10px 16px;border-radius:99px;background:#ffffff14;color:#ffffffcc;text-decoration:none;font-size:14px}
 }
+.cal-ev-copy>em,.cal-ev-copy>i,.cal-ev-copy>.fin-badge{align-self:flex-start;margin-top:2px;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:750;font-style:normal;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.cal-ev-copy>i{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--muted)}
+.cal-ev-copy>.fin-badge{background:#f5b94a24;color:#f5b94a}
+.cal-ev .cal-ics{width:36px;height:36px;border-radius:10px;border-color:transparent;background:color-mix(in srgb,var(--text) 6%,transparent)}
+.cal-ev .cal-x{font-size:18px}
+@media(max-width:700px){.cal-ev .cal-ics{width:34px;height:34px}.cal-ev{gap:6px}.cal-date{padding:12px 14px 2px}.cal-date b{font-size:18px}}
